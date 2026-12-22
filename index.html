@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Nội các bóng đêm 2.2</title>
+    <title>Nội các bóng đêm 2.0 v2.1</title>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#2c1e16">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Nội Các v2.2">
+    <meta name="apple-mobile-web-app-title" content="Nội Các v2.1">
     <link rel="apple-touch-icon" href="./icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -231,7 +231,7 @@
             <div class="w-9 h-9 rounded bg-amber-900/60 border-2 border-amber-500 flex items-center justify-center text-xl shrink-0">🏛️</div>
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <h1 class="font-pixel text-2xl sm:text-3xl leading-none text-amber-400 tracking-wider">Nội các bóng đêm 2.2</h1>
+                    <h1 class="font-pixel text-2xl sm:text-3xl leading-none text-amber-400 tracking-wider">Nội các bóng đêm 2.0 v2.1</h1>
                     <span id="uiSponsorBadge" class="text-[10px] sm:text-xs px-2 py-0.5 rounded font-bold bg-amber-900/80 border border-amber-500 text-amber-200">
                         VÁN CỜ QUYỀN LỰC
                     </span>
@@ -356,9 +356,9 @@
                     <div id="voteProgressText" class="text-xs text-amber-200/85 mt-1">Đang chờ biểu quyết... (Quá bán ≥ 8/15 thắng)</div>
                 </div>
 
-                <!-- Bảng Người chơi tự bỏ phiếu -->
+                <!-- Bảng Người chơi tự bỏ phiếu (Luôn là phiếu thứ 15 cuối cùng) -->
                 <div id="playerVoteBox" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 rpg-box p-4 border-amber-400 bg-black/95 text-center w-[92%] max-w-md shadow-2xl">
-                    <div class="font-pixel text-2xl text-amber-300 tracking-wide">⚖️ ĐẾN LƯỢT BỎ PHIẾU CỦA BẠN!</div>
+                    <div class="font-pixel text-2xl text-amber-300 tracking-wide">⚖️ PHIẾU QUYẾT ĐỊNH CUỐI CÙNG (15/15)!</div>
                     <p id="playerVoteSummary" class="text-xs sm:text-sm text-amber-100 mt-1 mb-3"></p>
                     <div class="flex items-center justify-center gap-3">
                         <button id="btnVoteYes" class="rpg-btn rpg-btn-yes flex-1 py-2.5 rounded font-pixel text-2xl">✓ THUẬN</button>
@@ -620,7 +620,7 @@
         <div class="rpg-box max-w-2xl w-full p-5 sm:p-6 flex flex-col gap-4 border-amber-500 my-auto">
             <div class="text-center">
                 <div class="text-4xl sm:text-5xl mb-1">🏛️</div>
-                <h1 class="font-pixel text-4xl sm:text-5xl text-amber-400 tracking-wider leading-none">Nội các bóng đêm 2.2</h1>
+                <h1 class="font-pixel text-4xl sm:text-5xl text-amber-400 tracking-wider leading-none">Nội các bóng đêm 2.0 v2.1</h1>
                 <p class="font-pixel text-xl text-amber-200/90 mt-1">PHE CÁNH LIÊN MINH &amp; PHỦ QUYẾT ĐỀ ÁN ĐỐI LẬP</p>
             </div>
 
@@ -964,7 +964,7 @@ const SKIN_COLORS = ["#fde0c5", "#f5cba7", "#eac086", "#f0c8a0"];
 const REPLACEMENT_NAMES = ["Ông Đạt", "Bà Vy", "Ông Trung", "Bà Linh", "Ông Lâm", "Bà Trang", "Ông Quang", "Bà Ngọc", "Ông Nam", "Bà Hà", "Ông Khoa", "Bà My"];
 
 // ============================================================================
-// 3. TRẠNG THÁI GAME & HELPER PHE ĐA SỐ / THIỂU SỐ / PHE CÁNH NGƯỜI CHƠI
+// 3. TRẠNG THÁI GAME, LỊCH TRÌNH ĐỀ ÁN & PHE CÁNH NGƯỜI CHƠI
 // ============================================================================
 const state = {
     phase: 'start',
@@ -976,6 +976,10 @@ const state = {
     streakCount: 0,
     playerFaction: null,
     pendingVetoContext: null,
+    vetoActiveOnRound: false,
+    ministerStreakTarget: 0,
+    ministerStreakDone: 0,
+    lastMinisterFaction: null,
     usedCoolDownThisRound: false,
     usedPublicCallThisRound: false,
     usedCampaignThisRound: false,
@@ -1093,6 +1097,15 @@ function detectTopic(text) {
     return 'law';
 }
 
+function pickNextMinisterSponsor() {
+    const active = state.ministers.filter(m => !m.vacant);
+    const pool = active.filter(m => m.faction !== state.lastMinisterFaction);
+    const list = pool.length > 0 ? pool : active;
+    const chosen = list[Math.floor(Math.random() * list.length)];
+    state.lastMinisterFaction = chosen.faction;
+    return chosen;
+}
+
 function createCabinet(freshNames = false) {
     const seatCoords = [
         { nx: 0.20, ny: 0.27 }, { nx: 0.32, ny: 0.27 }, { nx: 0.44, ny: 0.27 },
@@ -1134,6 +1147,10 @@ function initGame(playerProposal, topic) {
     state.streakCount = 0;
     state.playerFaction = null;
     state.pendingVetoContext = null;
+    state.vetoActiveOnRound = false;
+    state.ministerStreakTarget = 0;
+    state.ministerStreakDone = 0;
+    state.lastMinisterFaction = null;
     state.publicSupport = diff.publicStart;
     state.noConfCooldown = 0;
     state.antiCorruptionCooldown = 0;
@@ -1155,6 +1172,7 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
     state.usedCampaignThisRound = false;
     state.dmAcceptedThisRound = 0;
     state.softConflictDoneThisRound = false;
+    state.vetoActiveOnRound = false;
     state.proposal = proposalTitle;
     state.topic = topic;
     state.sponsorId = sponsorId;
@@ -1282,7 +1300,7 @@ function triggerFactionVetoPrompt(proposerFaction, proposalTitle) {
     addLog(`🛡️ <strong>PHE CÁNH PHỦ QUYẾT TRƯỚC:</strong> ${allyMembers.length} Bộ trưởng phe <strong>${allyName}</strong> đã phủ quyết đề án của phe <strong>${oppName}</strong>!`, "text-rose-300 font-bold");
 
     document.getElementById('vetoSummary').textContent =
-        `Phe ${allyName} (${allyMembers.length} ghế) đã phủ quyết đề án "${shortProposal(proposalTitle)}" của phe ${oppName}. Bạn có cùng phe cánh phủ quyết chặn đứng đề án không?`;
+        `Phe ${allyName} (${allyMembers.length} ghế) đã phủ quyết đề án "${shortProposal(proposalTitle)}" của phe ${oppName}. Bạn có cùng phe cánh phủ quyết và tiếp tục vận động hành lang trước khi bỏ phiếu cuối không?`;
     document.getElementById('vetoBox').classList.remove('hidden');
 }
 
@@ -1297,25 +1315,29 @@ function resolvePlayerVeto(shouldVeto) {
     const oppName = FACTIONS[ctxVeto.proposerFaction].name;
 
     if (shouldVeto) {
-        state.tension = Math.min(100, state.tension + 6);
-        state.power = Math.max(0, state.power - 3);
+        state.vetoActiveOnRound = true;
+        state.tension = Math.min(100, state.tension + 5);
+        state.power = Math.max(0, state.power - 2);
+        let allyBoosted = 0;
+        state.ministers.forEach(m => {
+            if (!m.vacant && m.faction === state.playerFaction) {
+                m.support = Math.min(100, m.support + 16);
+                allyBoosted++;
+            } else if (!m.vacant && m.faction === ctxVeto.proposerFaction) {
+                m.support = Math.max(5, m.support - 10);
+            }
+        });
         sfx.playFireGavel();
         triggerShake();
-        addLog(`🚫 <strong>PHỦ QUYẾT THÀNH CÔNG:</strong> Bạn cùng phe <strong>${allyName}</strong> đã phủ quyết đề án của phe <strong>${oppName}</strong> (+6%🔥, -3⚡). Chuyển phiên mới...`, "text-rose-400 font-bold");
-        updateUI();
-        state.phase = 'ended';
-        setTimeout(() => {
-            state.round++;
-            const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
-            startRound("Đề xuất mới: " + prop.title, prop.topic, -1, false);
-            updateUI();
-        }, 900);
+        addLog(`🚫 <strong>PHỦ QUYẾT CÙNG PHE CÁNH:</strong> Bạn cùng phe <strong>${allyName}</strong> (${allyBoosted} ghế +16% đồng thuận) đã phủ quyết đề án phe <strong>${oppName}</strong>. Tiếp tục vận động hành lang và bỏ phiếu cuối!`, "text-rose-300 font-bold");
     } else {
-        state.phase = 'lobby';
+        state.vetoActiveOnRound = false;
         sfx.playPaper();
-        addLog(`⏭️ Bạn chọn <strong>không phủ quyết</strong> cùng phe <strong>${allyName}</strong>, tiếp tục phiên họp với đề án của phe <strong>${oppName}</strong>.`, "text-amber-200");
-        updateUI();
+        addLog(`⏭️ Bạn chọn <strong>không phủ quyết</strong> cùng phe <strong>${allyName}</strong>, tiếp tục vận động hành lang và bỏ phiếu cho đề án phe <strong>${oppName}</strong>.`, "text-amber-200");
     }
+
+    state.phase = 'lobby';
+    updateUI();
 }
 
 // ============================================================================
@@ -1615,6 +1637,7 @@ function updateUrgentBar() {
     const maj = getMajorityFaction();
     if (maj) alerts.push(`👑 Phe <strong>${maj.name}</strong> đang nắm đa số (${maj.count}/14)`);
     if (state.playerFaction) alerts.push(`🛡️ Phe cánh của bạn: <strong>${FACTIONS[state.playerFaction].name}</strong>`);
+    if (state.vetoActiveOnRound) alerts.push(`🚫 Đã cùng phe cánh phủ quyết đề án đối lập (tiếp tục vận động & bỏ phiếu cuối)`);
     if (state.tension >= 80) alerts.push(`🔥 Căng thẳng ${Math.round(state.tension)}%: Nguy cơ Bất tín nhiệm!`);
     if (state.publicSupport >= 70) alerts.push(`📣 Dư luận đạt ${Math.round(state.publicSupport)}% (đủ Kêu gọi hóa giải Bất tín nhiệm)`);
     const maxed = state.ministers.filter(m => !m.vacant && m.warnCount >= 2).length;
@@ -2062,7 +2085,7 @@ function openAppointModal(vacantId, role) {
 }
 
 // ============================================================================
-// 8. BIỂU QUYẾT & TÍNH TOÁN BỘ DANH HIỆU 2.0
+// 8. BIỂU QUYẾT (BẠN LÀ NGƯỜI BỎ PHIẾU CUỐI) & TÍNH TOÁN BỘ DANH HIỆU 2.0
 // ============================================================================
 function evaluateTitles(won) {
     const counts = getFactionCounts();
@@ -2098,6 +2121,7 @@ function startVoting() {
     selectMinister(null);
     document.getElementById('dmPopup').classList.add('hidden');
     document.getElementById('antiCorruptionModal').classList.add('hidden');
+    document.getElementById('vetoBox').classList.add('hidden');
     document.getElementById('btnCallVote').classList.add('hidden');
     document.getElementById('btnCoolDown').classList.add('hidden');
     document.getElementById('btnAntiCorruption').classList.add('hidden');
@@ -2105,7 +2129,7 @@ function startVoting() {
     document.getElementById('votingBanner').classList.remove('hidden');
     document.getElementById('votingBannerTitle').textContent = state.isNoConfidence
         ? "BIỂU QUYẾT BẤT TÍN NHIỆM CHỦ TỌA!"
-        : "BIỂU QUYẾT NỘI CÁC (14+1 PHIẾU)";
+        : "BIỂU QUYẾT NỘI CÁC (14 BỘ + BẠN CUỐI)";
     document.getElementById('voteYesCount').textContent = 0;
     document.getElementById('voteNoCount').textContent = 0;
     sfx.playGavel(); triggerShake();
@@ -2113,7 +2137,7 @@ function startVoting() {
     const step = () => {
         if (state.voteIndex >= 14) {
             state.phase = 'playerVote';
-            document.getElementById('playerVoteSummary').textContent = `Tạm tính: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Hãy bỏ lá phiếu thứ 15!`;
+            document.getElementById('playerVoteSummary').textContent = `14 Bộ trưởng đã bỏ phiếu: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Bạn là người bỏ phiếu cuối (15/15)!`;
             const showPublicCall = state.isNoConfidence && state.publicSupport >= state.publicThreshold;
             document.getElementById('btnUseSeal').classList.toggle('hidden', !showPublicCall);
             document.getElementById('playerVoteBox').classList.remove('hidden');
@@ -2121,7 +2145,9 @@ function startVoting() {
         }
         const m = state.ministers[state.voteIndex];
         const popExtra = m.faction === 'populist' ? getPopulistBonus() : 0;
-        const isYes = m.support >= 65 ? true : (m.support < 40 ? false : (Math.random() * 100 < (m.support + popExtra - state.tension * 0.14)));
+        const vetoBias = (state.vetoActiveOnRound && state.playerFaction && m.faction === state.playerFaction) ? -12 : 0;
+        const effectiveSupport = m.support + popExtra + vetoBias;
+        const isYes = effectiveSupport >= 65 ? true : (effectiveSupport < 40 ? false : (Math.random() * 100 < (effectiveSupport - state.tension * 0.14)));
         m.voteResult = isYes;
         if (isYes) { state.voteYes++; spawnParticle(m.nx, m.ny, "THUẬN ✓", "#4ade80"); }
         else { state.voteNo++; spawnParticle(m.nx, m.ny, "CHỐNG ✕", "#f87171"); }
@@ -2206,7 +2232,7 @@ function castPlayerVote(isYes) {
             ? (state.isNoConfidence ? "GIỮ VỮNG CHIẾC GHẾ!" : "ĐỀ ÁN THÔNG QUA!")
             : (state.isNoConfidence ? "BỊ PHẾ TRUẤT!" : "ĐỀ ÁN BỊ BÁC BỎ!");
         document.getElementById('endTitle').className = `font-pixel text-4xl ${won ? 'text-emerald-400' : 'text-rose-400'}`;
-        document.getElementById('endNote').textContent = `Phiếu bạn: ${isYes ? 'THUẬN ✓' : 'CHỐNG ✕'} | Dư luận: ${Math.round(state.publicSupport)}% | CD: ${state.noConfCooldown}`;
+        document.getElementById('endNote').textContent = `Phiếu cuối của bạn: ${isYes ? 'THUẬN ✓' : 'CHỐNG ✕'} | Dư luận: ${Math.round(state.publicSupport)}% | CD: ${state.noConfCooldown}`;
         document.getElementById('endDesc').textContent = won
             ? `Đạt ${state.voteYes}/15 phiếu thuận. Nhận +25💰, +12⚡, +25%📣.`
             : `Chỉ đạt ${state.voteYes}/15 phiếu thuận (cần ≥8).`;
@@ -2549,16 +2575,35 @@ document.getElementById('btnNextRound').addEventListener('click', () => {
     state.round++;
     if (state.noConfCooldown > 0) state.noConfCooldown--;
     if (state.antiCorruptionCooldown > 0) state.antiCorruptionCooldown--;
+
     if (state.tension >= 100 && state.noConfCooldown === 0) {
         startRound("BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA", 'law', Math.floor(Math.random() * 14), true);
-    } else if (state.round % 2 === 0) {
-        const spId = Math.floor(Math.random() * 14);
+        sfx.playGavel();
+        return;
+    }
+
+    if (state.sponsorId === -1) {
+        state.ministerStreakTarget = 1 + Math.floor(Math.random() * 3);
+        state.ministerStreakDone = 0;
+        const sp = pickNextMinisterSponsor();
         const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
-        startRound(prop.title, prop.topic, spId, false);
+        state.ministerStreakDone = 1;
+        addLog(`📌 Chuỗi đề án Bộ trưởng: ${state.ministerStreakDone}/${state.ministerStreakTarget} (không trùng phe liên tiếp).`, "text-amber-200/80");
+        startRound(prop.title, prop.topic, sp.id, false);
+    } else if (state.ministerStreakDone < state.ministerStreakTarget) {
+        const sp = pickNextMinisterSponsor();
+        const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
+        state.ministerStreakDone += 1;
+        addLog(`📌 Chuỗi đề án Bộ trưởng: ${state.ministerStreakDone}/${state.ministerStreakTarget} (không trùng phe liên tiếp).`, "text-amber-200/80");
+        startRound(prop.title, prop.topic, sp.id, false);
     } else {
+        state.ministerStreakTarget = 0;
+        state.ministerStreakDone = 0;
+        state.lastMinisterFaction = null;
         const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
         startRound("Đề xuất mới: " + prop.title, prop.topic, -1, false);
     }
+
     sfx.playGavel();
 });
 
