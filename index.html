@@ -58,7 +58,7 @@
         .rpg-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 
         .rpg-btn-gold {
-            background: linear-gradient(180deg, #ca8a04 0%, #854d0e 100%);
+            background: linear-gradient(180deg, #d4a024 0%, #9b6c11 100%);
             border-color: #facc15;
             color: #fffbeb;
             box-shadow: 0 3px 0 #422006;
@@ -79,7 +79,7 @@
             color: #fee2e2;
         }
         .rpg-btn-cool {
-            background: linear-gradient(180deg, #2b6cb0 0%, #1e3a8a 100%);
+            background: linear-gradient(180deg, #2b6cb0 0%, #1e4b8a 100%);
             border-color: #60a5fa;
             color: #eff6ff;
             box-shadow: 0 3px 0 #172554;
@@ -175,7 +175,7 @@
         </div>
     </div>
 
-    <header class="rpg-box p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col gap-2 z-20">
+    <header class="rpg-box p-2 sm:px-3.5 sm:py-2 flex flex-col gap-1.5 z-20">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded bg-amber-950/90 border border-amber-600/80 flex items-center justify-center text-xl shrink-0">🏛️</div>
@@ -194,91 +194,115 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5">
-                <button id="btnTitlesLog" class="rpg-btn px-2 py-1 rounded text-xs flex items-center gap-1" title="Danh hiệu">
-                    <span>🏅</span><span id="uiTitleCount" class="font-pixel text-base">0</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-2 text-xs sm:text-sm font-bold">
+                    <span id="uiDiffBadge" class="font-pixel text-lg leading-none px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/70">DỄ</span>
+                    <span class="font-pixel text-xl leading-none text-amber-200" id="uiRound">PHIÊN 1</span>
+                    <span class="text-amber-600/80">|</span>
+                    <span class="font-pixel text-xl leading-none text-amber-100" id="uiDay">N1/3</span>
+                    <span class="text-amber-600/80">|</span>
+                    <span class="font-pixel text-xl leading-none text-yellow-300" id="uiActions">Lượt: 3</span>
+                </div>
+
+                <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-1.5" title="Ngân sách">
+                    <span class="text-sm">💰</span>
+                    <span id="uiBudget" class="font-pixel text-2xl leading-none text-amber-300">185</span>
+                </div>
+
+                <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-1.5" title="Quyền lực">
+                    <span class="text-sm text-orange-400">⚡</span>
+                    <span id="uiPower" class="font-pixel text-2xl leading-none text-sky-300">85</span>
+                </div>
+
+                <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-2" title="Căng thẳng">
+                    <span class="text-sm">🔥</span>
+                    <div class="w-12 sm:w-16 h-2.5 bg-[#0f0a07] rounded-full overflow-hidden border border-[#5c4329]">
+                        <div id="uiTensionBar" class="h-full bg-gradient-to-r from-orange-500 to-rose-600 transition-all duration-300" style="width: 15%"></div>
+                    </div>
+                    <span id="uiTensionText" class="font-pixel text-xl leading-none text-rose-400">15%</span>
+                    <span id="uiCooldownBadge" class="hidden font-pixel text-sm px-1 rounded bg-sky-950 border border-sky-400 text-sky-300">CD:3</span>
+                </div>
+
+                <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-2" title="Dư luận xã hội">
+                    <span class="text-sm">📣</span>
+                    <div class="w-14 sm:w-20 h-2.5 bg-[#0f0a07] rounded-full overflow-hidden border border-[#5c4329]">
+                        <div id="uiPublicBar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-lime-300 transition-all duration-300" style="width: 35%"></div>
+                    </div>
+                    <span id="uiPublicText" class="font-pixel text-xl leading-none text-emerald-300">35%</span>
+                </div>
+
+                <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-1.5 font-pixel text-2xl leading-none" title="Dự báo phiếu (Thuận / Do dự / Chống)">
+                    <span class="text-emerald-400">✓<span id="uiYesEst">7</span></span>
+                    <span class="text-stone-500">/</span>
+                    <span class="text-amber-300">?<span id="uiMaybeEst">5</span></span>
+                    <span class="text-stone-500">/</span>
+                    <span class="text-rose-400">✕<span id="uiNoEst">2</span></span>
+                </div>
+
+                <button id="btnAudio" class="rpg-btn px-2 py-1 rounded text-sm flex items-center justify-center" title="Bật/Tắt âm thanh">
+                    <span id="audioIcon">🔇</span>
                 </button>
-                <button id="btnResignMenu" class="rpg-btn rpg-btn-danger px-2 py-1 rounded text-xs flex items-center gap-1" title="Từ chức & thoát ván">
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-amber-900/40">
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btnSaveLoad" class="rpg-btn px-2 py-0.5 rounded text-xs font-bold flex items-center gap-1">
+                    <span>💾</span><span>LƯU/TẢI</span>
+                </button>
+                <button id="tabViewCanvas" class="view-tab active rpg-btn px-2 py-0.5 rounded text-xs font-bold flex items-center gap-1">
+                    <span>🏛️</span> Bàn họp 2D
+                </button>
+                <button id="tabViewList" class="view-tab rpg-btn px-2 py-0.5 rounded text-xs font-bold flex items-center gap-1">
+                    <span>📋</span> Danh sách 14 Bộ
+                </button>
+                <button id="btnAntiCorruption" class="rpg-btn px-2.5 py-0.5 rounded text-xs font-bold flex items-center gap-1 border-sky-500/80 text-sky-200">
+                    <span>🚓</span> Xóa tham nhũng
+                </button>
+                <span id="majorityBadge" class="text-[11px] text-amber-200/80 px-2 py-0.5 rounded bg-black/35 border border-amber-800/60">
+                    Ghế mở: 14/14 | Quá bán cần: 8/15
+                </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button id="btnTitlesLog" class="rpg-btn px-2 py-0.5 rounded text-xs flex items-center gap-1" title="Danh hiệu">
+                    <span>🏅</span><span id="uiTitleCount" class="font-pixel text-base leading-none">0</span>
+                </button>
+                <button id="btnResignMenu" class="rpg-btn rpg-btn-danger px-2 py-0.5 rounded text-xs flex items-center gap-1" title="Từ chức & thoát ván">
                     <span>🚪</span><span class="hidden sm:inline">TỪ CHỨC</span>
                 </button>
             </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-            <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-2 text-xs sm:text-sm font-bold">
-                <span id="uiDiffBadge" class="font-pixel text-lg leading-none px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/70">DỄ</span>
-                <span class="font-pixel text-xl leading-none text-amber-200" id="uiRound">PHIÊN 1</span>
-                <span class="text-amber-600/80">|</span>
-                <span class="font-pixel text-xl leading-none text-amber-100" id="uiDay">N1/3</span>
-                <span class="text-amber-600/80">|</span>
-                <span class="font-pixel text-xl leading-none text-yellow-300" id="uiActions">Lượt: 3</span>
-            </div>
-
-            <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-1.5" title="Ngân sách">
-                <span class="text-sm">💰</span>
-                <span id="uiBudget" class="font-pixel text-2xl leading-none text-amber-300">185</span>
-            </div>
-
-            <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-1.5" title="Quyền lực">
-                <span class="text-sm text-orange-400">⚡</span>
-                <span id="uiPower" class="font-pixel text-2xl leading-none text-sky-300">85</span>
-            </div>
-
-            <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-2" title="Căng thẳng">
-                <span class="text-sm">🔥</span>
-                <div class="w-14 sm:w-20 h-2.5 bg-[#0f0a07] rounded-full overflow-hidden border border-[#5c4329]">
-                    <div id="uiTensionBar" class="h-full bg-gradient-to-r from-orange-500 to-rose-600 transition-all duration-300" style="width: 15%"></div>
-                </div>
-                <span id="uiTensionText" class="font-pixel text-xl leading-none text-rose-400">15%</span>
-                <span id="uiCooldownBadge" class="hidden font-pixel text-sm px-1 rounded bg-sky-950 border border-sky-400 text-sky-300">CD:3</span>
-            </div>
-
-            <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-2" title="Dư luận xã hội">
-                <span class="text-sm">📣</span>
-                <div class="w-16 sm:w-24 h-2.5 bg-[#0f0a07] rounded-full overflow-hidden border border-[#5c4329]">
-                    <div id="uiPublicBar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-lime-300 transition-all duration-300" style="width: 35%"></div>
-                </div>
-                <span id="uiPublicText" class="font-pixel text-xl leading-none text-emerald-300">35%</span>
-            </div>
-
-            <div class="bg-[#18100b] border border-[#7c5d3b] rounded px-2.5 py-1 flex items-center gap-1.5 font-pixel text-2xl leading-none" title="Dự báo phiếu (Thuận / Do dự / Chống)">
-                <span class="text-emerald-400">✓<span id="uiYesEst">7</span></span>
-                <span class="text-stone-500">/</span>
-                <span class="text-amber-300">?<span id="uiMaybeEst">5</span></span>
-                <span class="text-stone-500">/</span>
-                <span class="text-rose-400">✕<span id="uiNoEst">2</span></span>
-            </div>
-
-            <button id="btnAudio" class="rpg-btn px-2.5 py-1 rounded text-sm flex items-center justify-center" title="Bật/Tắt âm thanh">
-                <span id="audioIcon">🔇</span>
-            </button>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap">
-            <button id="btnSaveLoad" class="rpg-btn px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1.5">
-                <span>💾</span><span>LƯU/TẢI</span>
-            </button>
-            <button id="tabViewCanvas" class="view-tab active rpg-btn px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1">
-                <span>🏛️</span> Bàn họp 2D
-            </button>
-            <button id="tabViewList" class="view-tab rpg-btn px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1">
-                <span>📋</span> Danh sách 14 Bộ
-            </button>
-            <span id="majorityBadge" class="text-[11px] text-amber-200/80 px-2 py-0.5 rounded bg-black/35 border border-amber-800/60">
-                Ghế mở: 14/14 | Quá bán cần: 8/15
-            </span>
         </div>
     </header>
 
     <div id="urgentAlertBar" class="hidden rpg-box px-3 py-1.5 border-amber-400 bg-amber-950/85 text-xs font-semibold text-amber-100 flex flex-wrap items-center gap-2"></div>
 
-    <main id="mainWorkspace" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-h-[470px]">
-        <section id="leftColumn" class="lg:col-span-12 flex flex-col gap-2">
-            <div id="canvasWrapper" class="rpg-box relative overflow-hidden flex-1 min-h-[370px] sm:min-h-[440px] bg-[#2a140e]">
+    <main id="mainWorkspace" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-h-[490px]">
+        <section id="leftColumn" class="lg:col-span-8 flex flex-col gap-2">
+            <div id="canvasWrapper" class="rpg-box relative overflow-hidden flex-1 min-h-[400px] sm:min-h-[470px] bg-[#2a140e]">
                 <canvas id="gameCanvas"></canvas>
                 <div id="tensionOverlay" class="pointer-events-none absolute inset-0 z-10"></div>
 
-                <div id="vetoBox" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 rpg-box p-4 border-rose-400 bg-black/95 text-center w-[92%] max-w-md shadow-2xl">
+                <!-- Chú thích 4 phe phái ở góc trên bên trái giống ảnh -->
+                <div class="absolute top-2.5 left-2.5 z-20 bg-[#140d09]/92 border border-[#8b6842] rounded px-2.5 py-1 flex items-center gap-2.5 text-[11px] font-semibold shadow-lg pointer-events-none">
+                    <span class="flex items-center gap-1 text-yellow-200"><span class="w-2.5 h-2.5 rounded-full bg-[#facc15] inline-block"></span>Kinh tế</span>
+                    <span class="flex items-center gap-1 text-red-200"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] inline-block"></span>Bảo thủ</span>
+                    <span class="flex items-center gap-1 text-emerald-200"><span class="w-2.5 h-2.5 rounded-full bg-[#4ade80] inline-block"></span>Dân túy</span>
+                    <span class="flex items-center gap-1 text-sky-200"><span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8] inline-block"></span>Kỹ trị</span>
+                </div>
+
+                <!-- 2 nút hành động lớn ở góc dưới bên phải phòng họp giống ảnh -->
+                <div id="canvasBottomActions" class="absolute bottom-3 right-3 z-20 flex items-center gap-2">
+                    <button id="btnCoolDown" class="rpg-btn rpg-btn-cool py-2 px-3.5 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-1.5 shadow-xl">
+                        <span>🧊</span>
+                        <span>HẠ NHIỆT SỚM</span>
+                    </button>
+                    <button id="btnCallVote" class="rpg-btn rpg-btn-gold py-2 px-4 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-1.5 shadow-xl">
+                        <span>🔨</span>
+                        <span>BỎ PHIẾU NGAY</span>
+                    </button>
+                </div>
+
+                <div id="vetoBox" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rpg-box p-4 border-rose-400 bg-black/95 text-center w-[92%] max-w-md shadow-2xl">
                     <div class="font-pixel text-2xl text-rose-300 tracking-wide">🛡️ PHỦ QUYẾT ĐỀ ÁN PHE ĐỐI LẬP</div>
                     <p id="vetoSummary" class="text-xs sm:text-sm text-amber-100 mt-1 mb-3 leading-relaxed"></p>
                     <div class="flex items-center justify-center gap-3">
@@ -297,7 +321,7 @@
                     <div id="voteProgressText" class="text-xs text-amber-200/85 mt-1">Đang kiểm phiếu...</div>
                 </div>
 
-                <div id="playerVoteBox" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 rpg-box p-4 border-amber-400 bg-black/95 text-center w-[92%] max-w-md shadow-2xl">
+                <div id="playerVoteBox" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rpg-box p-4 border-amber-400 bg-black/95 text-center w-[92%] max-w-md shadow-2xl">
                     <div class="font-pixel text-2xl text-amber-300 tracking-wide">⚖️ PHIẾU QUYẾT ĐỊNH CUỐI CÙNG!</div>
                     <p id="playerVoteSummary" class="text-xs sm:text-sm text-amber-100 mt-1 mb-3"></p>
                     <div class="flex items-center justify-center gap-3">
@@ -309,7 +333,7 @@
                     </button>
                 </div>
 
-                <div id="dmPopup" class="hidden absolute bottom-4 left-4 z-30 rpg-box p-3.5 border-amber-400 bg-[#1a110d]/95 max-w-sm shadow-2xl">
+                <div id="dmPopup" class="hidden absolute bottom-16 left-4 z-30 rpg-box p-3.5 border-amber-400 bg-[#1a110d]/95 max-w-sm shadow-2xl">
                     <div class="flex items-center justify-between mb-1">
                         <span class="font-pixel text-lg text-amber-300">📩 MẬT BÁO ĐI ĐÊM</span>
                         <span id="dmSender" class="text-[11px] text-amber-200/80 font-bold"></span>
@@ -322,7 +346,7 @@
                 </div>
             </div>
 
-            <div id="listViewWrapper" class="hidden rpg-box p-2.5 flex-1 flex flex-col gap-2 min-h-[360px] max-h-[60vh] lg:max-h-none overflow-y-auto">
+            <div id="listViewWrapper" class="hidden rpg-box p-2.5 flex-1 flex flex-col gap-2 min-h-[380px] max-h-[60vh] lg:max-h-none overflow-y-auto">
                 <div class="flex flex-wrap gap-1.5" id="listFilterBar">
                     <button class="filter-chip active rpg-btn px-2.5 py-1 rounded text-xs font-bold" data-filter="all">Tất cả (14)</button>
                     <button class="filter-chip rpg-btn px-2.5 py-1 rounded text-xs font-bold" data-filter="economy">Kinh tế</button>
@@ -336,139 +360,142 @@
                 <div id="ministerCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2.5">
-                <button id="btnAntiCorruption" class="rpg-btn py-2.5 px-3 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2">
-                    <span class="w-3 h-3 rounded-full bg-sky-400 inline-block shrink-0"></span>
-                    <span>CHIẾN DỊCH XÓA THAM NHŨNG</span>
-                </button>
-                <button id="btnCoolDown" class="rpg-btn rpg-btn-cool py-2.5 px-3 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2">
-                    <span>🧊</span>
-                    <span>HẠ NHIỆT SỚM</span>
-                </button>
-                <button id="btnCallVote" class="rpg-btn rpg-btn-gold py-2.5 px-3 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-2">
-                    <span>🔨</span>
-                    <span>BỎ PHIẾU NGAY</span>
-                </button>
-            </div>
-
-            <div id="logBox" class="hidden rpg-box p-2.5 h-28 overflow-y-auto flex flex-col gap-1 text-xs">
+            <div id="logBox" class="hidden rpg-box p-2.5 h-24 overflow-y-auto flex flex-col gap-1 text-xs">
                 <div class="text-amber-400 font-semibold border-b border-amber-900/60 pb-1 mb-1">📜 BIÊN BẢN NỘI CÁC</div>
                 <div id="logList" class="flex flex-col gap-1"></div>
             </div>
         </section>
 
-        <aside id="rightColumn" class="hidden lg:col-span-4 rpg-box p-3 sm:p-3.5 flex-col gap-2 overflow-y-auto max-h-[82vh] lg:max-h-none">
-            <div class="flex items-start justify-between border-b border-amber-900/70 pb-1.5">
-                <div>
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <span id="mRole" class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">BỘ TRƯỞNG</span>
-                        <span id="mFactionBadge" class="text-[10px] px-1.5 py-0.5 rounded font-bold border">Kinh tế</span>
-                        <span id="mAllyFactionTag" class="hidden text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 border border-amber-400 text-amber-200">🛡️ PHE BẠN</span>
+        <!-- Cột phải luôn hiển thị: khi chưa chọn hiện BÀN CỜ QUYỀN LỰC giống ảnh -->
+        <aside id="rightColumn" class="lg:col-span-4 rpg-box p-3.5 sm:p-4 flex flex-col gap-2 overflow-y-auto max-h-[82vh] lg:max-h-none bg-[#17110d]">
+            <div id="idlePanel" class="flex-1 flex flex-col items-center justify-center text-center gap-3 py-4 px-2">
+                <div class="text-5xl">⚖️</div>
+                <h2 class="font-pixel text-3xl text-amber-300 tracking-wide">BÀN CỜ QUYỀN LỰC</h2>
+                <p class="text-xs sm:text-sm text-amber-100/80 leading-relaxed max-w-xs">
+                    Nhấp vào một Bộ trưởng để thương lượng, điều tra <strong class="text-amber-200">Vi phạm pháp luật</strong>, cảnh cáo hoặc thực thi lệnh <strong class="text-amber-200">ÁP GIẢI &amp; NIÊM PHONG</strong>!
+                </p>
+                <div class="w-full bg-[#1e1510] border border-[#6b4f35] rounded-md p-3 text-left text-xs space-y-2 mt-1">
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span><span class="text-amber-100"><strong class="text-emerald-300">Đồng thuận (≥65%):</strong> Bỏ THUẬN</span></div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span><span class="text-amber-100"><strong class="text-amber-300">Do dự (40–64%):</strong> Dễ bị đi đêm tác động</span></div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span><span class="text-amber-100"><strong class="text-rose-300">Phản đối (&lt;40%):</strong> Bỏ CHỐNG</span></div>
+                    <div class="flex items-center gap-2 pt-1 border-t border-amber-900/50"><span>📣</span><span class="text-amber-100/90">Dư luận ≥70%: Mở nút Kêu gọi khi Bất tín nhiệm</span></div>
+                    <div class="flex items-center gap-2"><span>🧊</span><span class="text-amber-100/90">Dùng <strong>Hạ Nhiệt Sớm</strong> để giảm Căng thẳng cuộc họp</span></div>
+                </div>
+            </div>
+
+            <div id="ministerDetailPanel" class="hidden flex-col gap-2">
+                <div class="flex items-start justify-between border-b border-amber-900/70 pb-1.5">
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span id="mRole" class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">BỘ TRƯỞNG</span>
+                            <span id="mFactionBadge" class="text-[10px] px-1.5 py-0.5 rounded font-bold border">Kinh tế</span>
+                            <span id="mAllyFactionTag" class="hidden text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 border border-amber-400 text-amber-200">🛡️ PHE BẠN</span>
+                        </div>
+                        <h2 id="mName" class="font-pixel text-2xl sm:text-3xl text-amber-100 leading-none mt-0.5">Ông Hoàng</h2>
                     </div>
-                    <h2 id="mName" class="font-pixel text-2xl sm:text-3xl text-amber-100 leading-none mt-0.5">Ông Hoàng</h2>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <span id="mStatusBadge" class="px-2 py-0.5 rounded text-xs font-bold border">Trung lập</span>
-                    <button id="btnClosePanel" class="rpg-btn px-2 py-0.5 rounded text-xs font-bold" title="Đóng bảng">✕</button>
-                </div>
-            </div>
-
-            <div id="mLuredBanner" class="hidden bg-purple-950/85 border border-purple-400 rounded px-2 py-1 text-[11px] text-purple-200 font-bold flex items-center gap-1.5">
-                <span>🎯</span>
-                <span id="mLuredText">Đang bị phe đối lập lôi kéo</span>
-            </div>
-
-            <div class="bg-black/40 p-2 rounded border border-amber-900/50 space-y-1">
-                <div class="flex justify-between text-xs">
-                    <span class="text-amber-200">Tính cách: <strong id="mTrait" class="text-amber-100">Thực dụng</strong></span>
-                    <span id="mSupportText" class="font-pixel text-lg text-amber-300">50%</span>
-                </div>
-                <div class="w-full h-2.5 bg-stone-900 rounded-full overflow-hidden border border-stone-700">
-                    <div id="mSupportBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%"></div>
-                </div>
-                <div class="flex items-center justify-between text-[11px] text-amber-200/80 pt-0.5">
-                    <span>Cảnh báo: <strong id="mWarnCountText" class="text-amber-300">0/2</strong></span>
-                    <span id="mForceResignTag" class="hidden text-rose-400 font-bold">⚠️ ĐỦ NGƯỠNG ÁP GIẢI 10S</span>
-                </div>
-                <div id="mScandalBanner" class="hidden bg-rose-950/90 border border-rose-500 rounded px-2 py-1 text-[11px] text-rose-200 font-bold flex flex-col gap-0.5 mt-1">
                     <div class="flex items-center gap-1.5">
-                        <span>⚖️🚓</span>
-                        <span id="mScandalTitle">VI PHẠM PHÁP LUẬT</span>
+                        <span id="mStatusBadge" class="px-2 py-0.5 rounded text-xs font-bold border">Trung lập</span>
+                        <button id="btnClosePanel" class="rpg-btn px-2 py-0.5 rounded text-xs font-bold" title="Đóng bảng">✕</button>
                     </div>
-                    <span id="mScandalDetail" class="text-[10px] font-normal text-rose-100/90"></span>
                 </div>
-            </div>
 
-            <div class="bg-amber-950/35 border border-amber-700/50 rounded p-2 text-xs space-y-1">
-                <div class="text-amber-300 font-semibold flex items-center justify-between">
-                    <span>📌 Yêu sách:</span>
-                    <span id="mDemandTag" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-200 border border-amber-700/60">Ngân sách</span>
+                <div id="mLuredBanner" class="hidden bg-purple-950/85 border border-purple-400 rounded px-2 py-1 text-[11px] text-purple-200 font-bold flex items-center gap-1.5">
+                    <span>🎯</span>
+                    <span id="mLuredText">Đang bị phe đối lập lôi kéo</span>
                 </div>
-                <p id="mDemand" class="text-amber-100 italic leading-snug">"..."</p>
-                <div class="flex items-center justify-between pt-1 text-[11px] text-amber-200/80 border-t border-amber-900/40">
-                    <span>Thân với: <strong id="mAllyName" class="text-sky-300">...</strong></span>
-                    <span id="mDealtTag" class="hidden text-emerald-400 font-bold">✓ Đã chốt</span>
-                </div>
-            </div>
 
-            <div class="grid grid-cols-1 gap-1.5">
-                <button id="actComply" class="rpg-btn p-2 rounded text-left flex justify-between items-center">
-                    <div>
-                        <div class="font-bold text-xs text-emerald-300">🤝 Chấp nhận yêu sách</div>
-                        <div class="text-[10px] text-amber-100/70">Tăng mạnh thiện cảm (+36%~45%), giảm 🔥</div>
+                <div class="bg-black/40 p-2 rounded border border-amber-900/50 space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-amber-200">Tính cách: <strong id="mTrait" class="text-amber-100">Thực dụng</strong></span>
+                        <span id="mSupportText" class="font-pixel text-lg text-amber-300">50%</span>
                     </div>
-                    <span id="costComply" class="font-pixel text-base text-amber-200">-28💰</span>
-                </button>
+                    <div class="w-full h-2.5 bg-stone-900 rounded-full overflow-hidden border border-stone-700">
+                        <div id="mSupportBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-amber-200/80 pt-0.5">
+                        <span>Cảnh báo: <strong id="mWarnCountText" class="text-amber-300">0/2</strong></span>
+                        <span id="mForceResignTag" class="hidden text-rose-400 font-bold">⚠️ ĐỦ NGƯỠNG ÁP GIẢI 10S</span>
+                    </div>
+                    <div id="mScandalBanner" class="hidden bg-rose-950/90 border border-rose-500 rounded px-2 py-1 text-[11px] text-rose-200 font-bold flex flex-col gap-0.5 mt-1">
+                        <div class="flex items-center gap-1.5">
+                            <span>⚖️🚓</span>
+                            <span id="mScandalTitle">VI PHẠM PHÁP LUẬT</span>
+                        </div>
+                        <span id="mScandalDetail" class="text-[10px] font-normal text-rose-100/90"></span>
+                    </div>
+                </div>
 
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button id="actNegotiate" class="rpg-btn p-2 rounded text-left">
-                        <div class="font-bold text-xs text-sky-300">🗣️ Thỏa hiệp</div>
-                        <div id="chanceNegotiate" class="text-[10px] text-sky-200/85">Tỷ lệ: 65%</div>
+                <div class="bg-amber-950/35 border border-amber-700/50 rounded p-2 text-xs space-y-1">
+                    <div class="text-amber-300 font-semibold flex items-center justify-between">
+                        <span>📌 Yêu sách:</span>
+                        <span id="mDemandTag" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-200 border border-amber-700/60">Ngân sách</span>
+                    </div>
+                    <p id="mDemand" class="text-amber-100 italic leading-snug">"..."</p>
+                    <div class="flex items-center justify-between pt-1 text-[11px] text-amber-200/80 border-t border-amber-900/40">
+                        <span>Thân với: <strong id="mAllyName" class="text-sky-300">...</strong></span>
+                        <span id="mDealtTag" class="hidden text-emerald-400 font-bold">✓ Đã chốt</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button id="actComply" class="rpg-btn p-2 rounded text-left flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-xs text-emerald-300">🤝 Chấp nhận yêu sách</div>
+                            <div class="text-[10px] text-amber-100/70">Tăng mạnh thiện cảm (+36%~45%), giảm 🔥</div>
+                        </div>
+                        <span id="costComply" class="font-pixel text-base text-amber-200">-28💰</span>
                     </button>
-                    <button id="actThreat" class="rpg-btn p-2 rounded text-left">
-                        <div class="font-bold text-xs text-rose-300">⚡ Đe dọa quyền lực</div>
-                        <div class="text-[10px] text-rose-200/85">Rủi ro tăng 🔥 Căng thẳng</div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="actNegotiate" class="rpg-btn p-2 rounded text-left">
+                            <div class="font-bold text-xs text-sky-300">🗣️ Thỏa hiệp</div>
+                            <div id="chanceNegotiate" class="text-[10px] text-sky-200/85">Tỷ lệ: 65%</div>
+                        </button>
+                        <button id="actThreat" class="rpg-btn p-2 rounded text-left">
+                            <div class="font-bold text-xs text-rose-300">⚡ Đe dọa quyền lực</div>
+                            <div class="text-[10px] text-rose-200/85">Rủi ro tăng 🔥 Căng thẳng</div>
+                        </button>
+                    </div>
+
+                    <button id="actProxy" class="rpg-btn p-2 rounded text-left flex justify-between items-center border-purple-500/70">
+                        <div>
+                            <div class="font-bold text-xs text-purple-300">🕊️ Nhờ vận động đồng minh</div>
+                            <div class="text-[10px] text-purple-100/75">Yêu cầu thiện cảm ≥65% | +26% cho bạn thân</div>
+                        </div>
+                        <span class="font-pixel text-base text-purple-200">-10⚡</span>
                     </button>
                 </div>
 
-                <button id="actProxy" class="rpg-btn p-2 rounded text-left flex justify-between items-center border-purple-500/70">
-                    <div>
-                        <div class="font-bold text-xs text-purple-300">🕊️ Nhờ vận động đồng minh</div>
-                        <div class="text-[10px] text-purple-100/75">Yêu cầu thiện cảm ≥65% | +26% cho bạn thân</div>
-                    </div>
-                    <span class="font-pixel text-base text-purple-200">-10⚡</span>
-                </button>
-            </div>
+                <div class="border-t border-amber-900/70 pt-1.5 mt-0.5 space-y-1.5">
+                    <div class="font-pixel text-sm text-rose-300 tracking-wider">⚖️ KỶ LUẬT &amp; CQĐT BỘ CÔNG AN</div>
 
-            <div class="border-t border-amber-900/70 pt-1.5 mt-0.5 space-y-1.5">
-                <div class="font-pixel text-sm text-rose-300 tracking-wider">⚖️ KỶ LUẬT &amp; CQĐT BỘ CÔNG AN</div>
-
-                <button id="actPreWarn" class="rpg-btn p-2 rounded text-left border-yellow-500/70 w-full flex justify-between items-center">
-                    <div>
-                        <div class="font-bold text-[11px] text-yellow-300">🔔 Cảnh cáo trước khi điều tra</div>
-                        <div class="text-[10px] text-amber-100/75">Có thể lo sợ &amp; ủng hộ, hoặc cứng đầu phản ứng</div>
-                    </div>
-                    <span class="font-pixel text-base text-yellow-200">MIỄN PHÍ</span>
-                </button>
-
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button id="actInvestigate" class="rpg-btn p-2 rounded text-left border-amber-500/70">
-                        <div class="font-bold text-[11px] text-amber-300">🕵️ Gọi CQĐT Công an</div>
-                        <div class="text-[10px] text-amber-100/75">-20💰 | Điều tra phạm pháp</div>
+                    <button id="actPreWarn" class="rpg-btn p-2 rounded text-left border-yellow-500/70 w-full flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-[11px] text-yellow-300">🔔 Cảnh cáo trước khi điều tra</div>
+                            <div class="text-[10px] text-amber-100/75">Có thể lo sợ &amp; ủng hộ, hoặc cứng đầu phản ứng</div>
+                        </div>
+                        <span class="font-pixel text-base text-yellow-200">MIỄN PHÍ</span>
                     </button>
-                    <button id="actWarn" class="rpg-btn p-2 rounded text-left border-orange-500/70">
-                        <div id="warnBtnTitle" class="font-bold text-[11px] text-orange-300">⚠️ Cảnh cáo (0/2)</div>
-                        <div id="warnBtnSub" class="text-[10px] text-amber-100/75">Răn đe giữ ghế</div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="actInvestigate" class="rpg-btn p-2 rounded text-left border-amber-500/70">
+                            <div class="font-bold text-[11px] text-amber-300">🕵️ Gọi CQĐT Công an</div>
+                            <div class="text-[10px] text-amber-100/75">-20💰 | Điều tra phạm pháp</div>
+                        </button>
+                        <button id="actWarn" class="rpg-btn p-2 rounded text-left border-orange-500/70">
+                            <div id="warnBtnTitle" class="font-bold text-[11px] text-orange-300">⚠️ Cảnh cáo (0/2)</div>
+                            <div id="warnBtnSub" class="text-[10px] text-amber-100/75">Răn đe giữ ghế</div>
+                        </button>
+                    </div>
+
+                    <button id="actFire" class="rpg-btn rpg-btn-danger p-2 rounded text-left flex justify-between items-center w-full">
+                        <div>
+                            <div id="fireBtnTitle" class="font-bold text-xs text-red-200">🪓 ÁP GIẢI 10S &amp; NIÊM PHONG</div>
+                            <div class="text-[10px] text-red-100/80">Khóa ghế suốt phiên; sang phiên sau mở bổ nhiệm</div>
+                        </div>
+                        <span id="costFire" class="font-pixel text-lg text-amber-200">-15⚡</span>
                     </button>
                 </div>
-
-                <button id="actFire" class="rpg-btn rpg-btn-danger p-2 rounded text-left flex justify-between items-center w-full">
-                    <div>
-                        <div id="fireBtnTitle" class="font-bold text-xs text-red-200">🪓 ÁP GIẢI 10S &amp; NIÊM PHONG</div>
-                        <div class="text-[10px] text-red-100/80">Khóa ghế suốt phiên; sang phiên sau mở bổ nhiệm</div>
-                    </div>
-                    <span id="costFire" class="font-pixel text-lg text-amber-200">-15⚡</span>
-                </button>
             </div>
         </aside>
     </main>
@@ -891,26 +918,26 @@ const DEMAND_POOLS = {
     ]
 };
 
-// 14 ghế khớp đúng vị trí trên-trái-phải của ảnh giao diện gốc
+// Sắp xếp lại tọa độ đúng bố cục chữ U rộng rãi giống hình
 const MINISTER_BASE = [
-    { role: "Bộ Quốc phòng",                    shortRole: "Quốc phòng",  name: "Tướng Dũng", faction: 'conserv', nx: 0.22, ny: 0.34 },
-    { role: "Bộ Công an",                       shortRole: "Công an",     name: "Tướng Kiên", faction: 'conserv', nx: 0.33, ny: 0.34 },
-    { role: "Bộ Ngoại giao",                    shortRole: "Ngoại giao",  name: "Bà Lan",     faction: 'tech',    nx: 0.44, ny: 0.34 },
-    { role: "Bộ Nội vụ",                        shortRole: "Nội vụ",      name: "Ông Bình",   faction: 'conserv', nx: 0.56, ny: 0.34 },
-    { role: "Bộ Tư pháp",                       shortRole: "Tư pháp",     name: "Bà Thảo",    faction: 'tech',    nx: 0.67, ny: 0.34 },
-    { role: "Bộ Tài chính",                     shortRole: "Tài chính",   name: "Ông Hoàng",  faction: 'economy', nx: 0.78, ny: 0.34 },
-    { role: "Bộ Công Thương",                   shortRole: "Công Thương", name: "Ông Hải",    faction: 'economy', nx: 0.14, ny: 0.49 },
-    { role: "Bộ Nông nghiệp và Môi trường",     shortRole: "NN & MT",     name: "Ông Sơn",    faction: 'populist',nx: 0.14, ny: 0.62 },
-    { role: "Bộ Xây dựng",                      shortRole: "Xây dựng",    name: "Ông Tuấn",   faction: 'economy', nx: 0.14, ny: 0.75 },
-    { role: "Bộ Văn hóa, Thể thao và Du lịch",  shortRole: "VH, TT & DL", name: "Bà Mai",     faction: 'populist',nx: 0.14, ny: 0.88 },
-    { role: "Bộ Khoa học và Công nghệ",         shortRole: "KH & CN",     name: "Ông Minh",   faction: 'tech',    nx: 0.86, ny: 0.49 },
-    { role: "Bộ Giáo dục và Đào tạo",           shortRole: "GD & ĐT",     name: "Bà Hương",   faction: 'populist',nx: 0.86, ny: 0.62 },
-    { role: "Bộ Y tế",                          shortRole: "Y tế",        name: "Ông Khôi",   faction: 'populist',nx: 0.86, ny: 0.75 },
-    { role: "Bộ Dân tộc và Tôn giáo",           shortRole: "DT & Tôn giáo",name: "Ông Phúc",  faction: 'conserv', nx: 0.86, ny: 0.88 }
+    { role: "Bộ Tài chính",                     shortRole: "Tài chính",    name: "Ông Hoàng",  faction: 'economy',  nx: 0.165, ny: 0.315 },
+    { role: "Bộ Công Thương",                   shortRole: "Công thương",  name: "Ông Hải",    faction: 'economy',  nx: 0.298, ny: 0.315 },
+    { role: "Bộ Xây dựng",                      shortRole: "Giao thông",   name: "Ông Tuấn",   faction: 'economy',  nx: 0.432, ny: 0.315 },
+    { role: "Bộ Quốc phòng",                    shortRole: "Quốc phòng",   name: "Tướng Dũng", faction: 'conserv',  nx: 0.566, ny: 0.315 },
+    { role: "Bộ Nội vụ",                        shortRole: "Nội vụ",       name: "Ông Bình",   faction: 'conserv',  nx: 0.700, ny: 0.315 },
+    { role: "Bộ Tư pháp",                       shortRole: "Tư pháp",      name: "Bà Thảo",    faction: 'tech',     nx: 0.834, ny: 0.315 },
+    { role: "Bộ Công an",                       shortRole: "An ninh",      name: "Tướng Kiên", faction: 'conserv',  nx: 0.085, ny: 0.465 },
+    { role: "Bộ Y tế",                          shortRole: "Y tế",         name: "Ông Khôi",   faction: 'populist', nx: 0.085, ny: 0.625 },
+    { role: "Bộ Dân tộc và Tôn giáo",           shortRole: "Lao động",     name: "Ông Phúc",   faction: 'populist', nx: 0.085, ny: 0.785 },
+    { role: "Bộ Nông nghiệp và Môi trường",     shortRole: "Nông nghiệp",  name: "Ông Sơn",    faction: 'populist', nx: 0.085, ny: 0.925 },
+    { role: "Bộ Văn hóa, Thể thao và Du lịch",  shortRole: "Văn hóa",      name: "Bà Mai",     faction: 'populist', nx: 0.915, ny: 0.465 },
+    { role: "Bộ Giáo dục và Đào tạo",           shortRole: "Giáo dục",     name: "Bà Hương",   faction: 'populist', nx: 0.915, ny: 0.625 },
+    { role: "Bộ Ngoại giao",                    shortRole: "Ngoại giao",   name: "Bà Lan",     faction: 'tech',     nx: 0.915, ny: 0.785 },
+    { role: "Bộ Khoa học và Công nghệ",         shortRole: "Công nghệ",    name: "Ông Minh",   faction: 'tech',     nx: 0.915, ny: 0.925 }
 ];
 
 const SUIT_COLORS = ["#1e293b", "#334155", "#3f3f46", "#27272a", "#1e3a8a", "#4c1d95", "#3f2e26", "#14532d"];
-const HAIR_COLORS = ["#111827", "#374151", "#78350f", "#9ca3af", "#0f172a"];
+const HAIR_COLORS = ["#111827", "#78350f", "#1e293b", "#374151", "#9ca3af", "#0f172a"];
 const SKIN_COLORS = ["#fde0c5", "#f5cba7", "#eac086", "#f0c8a0"];
 const REPLACEMENT_NAMES = ["Ông Đạt", "Bà Vy", "Ông Trung", "Bà Linh", "Ông Lâm", "Bà Trang", "Ông Quang", "Bà Ngọc", "Ông Nam", "Bà Hà", "Ông Khoa", "Bà My"];
 
@@ -1085,7 +1112,7 @@ function createCabinet(freshNames = false) {
         demand: "", demandTag: "", costType: 'money', cost: 25,
         dealt: false, voteResult: null, vetoFlag: false,
         suit: SUIT_COLORS[(i + (freshNames ? 3 : 0)) % SUIT_COLORS.length],
-        hair: HAIR_COLORS[(i * 2) % HAIR_COLORS.length],
+        hair: HAIR_COLORS[i % HAIR_COLORS.length],
         skin: SKIN_COLORS[i % SKIN_COLORS.length],
         hasGlasses: Math.random() > 0.45,
         shakeTimer: 0
@@ -1784,17 +1811,10 @@ function setViewMode(mode) {
 
 function syncWorkspaceColumns() {
     const open = state.selectedId !== null && state.ministers[state.selectedId] && !state.ministers[state.selectedId].vacant && !state.ministers[state.selectedId].sealedThisRound;
-    const left = document.getElementById('leftColumn');
-    const right = document.getElementById('rightColumn');
-    if (open) {
-        left.className = "lg:col-span-8 flex flex-col gap-2";
-        right.classList.remove('hidden');
-        right.classList.add('flex');
-    } else {
-        left.className = "lg:col-span-12 flex flex-col gap-2";
-        right.classList.add('hidden');
-        right.classList.remove('flex');
-    }
+    document.getElementById('idlePanel').classList.toggle('hidden', open);
+    const detail = document.getElementById('ministerDetailPanel');
+    detail.classList.toggle('hidden', !open);
+    detail.classList.toggle('flex', open);
     setTimeout(resizeCanvas, 20);
 }
 
@@ -1979,7 +1999,7 @@ function performAction(type) {
         if (m.costType === 'money' && state.budget < m.cost) return showToast("Không đủ Ngân sách!");
         if (m.costType === 'power' && state.power < m.cost) return showToast("Không đủ Quyền lực!");
         if (m.costType === 'money') state.budget -= m.cost; else state.power -= m.cost;
-        m.dealt = true; m.luredByFaction = null;
+        m.dealt = true; m.luredByFaction = null; m.sweating = false;
         const boost = 36 + Math.floor(Math.random() * 10) + popBonus + (m.toughness === 'pragmatic' ? 6 : 0);
         m.support = Math.min(100, m.support + boost);
         state.tension = Math.max(0, state.tension - 8 + streetExtra + majRelief);
@@ -2076,7 +2096,7 @@ function performAction(type) {
         state.publicSupport = Math.min(100, state.publicSupport + 6);
         if (m.toughness === 'soft' || m.scandalInfo.category === 'legal2') {
             m.support = Math.max(m.support, 72); m.sweating = true;
-            state.tension = Math.min(100, state.tension + streetExtra + majRelief);
+            state.tension = Math.max(0, state.tension + streetExtra + majRelief);
             sfx.playWhisper();
             addLog(`⚠️ Cảnh cáo (${m.warnCount}/${maxW}) <strong>${m.role}</strong>: ủng hộ ${m.support}% (+6%📣).`, "text-emerald-300");
         } else {
@@ -2192,854 +2212,4 @@ document.getElementById('btnSkipAppoint').addEventListener('click', () => {
 function evaluateTitles(won) {
     const counts = getFactionCounts();
     const maxCount = Math.max(...Object.values(counts));
-    const minCount = Math.min(...Object.values(counts));
-    const earned = [];
-
-    if (maxCount === 14) earned.push('one_faction');
-    if (maxCount >= 8) earned.push('dominant_force');
-    if (minCount >= 3) earned.push('four_pillars');
-    if (won && state.isNoConfidence) earned.push('unbeatable');
-    if (state.firedCount >= 1 && state.publicSupport >= 70) earned.push('iron_clean');
-    if (won && state.publicSupport >= 80) earned.push('peoples_champ');
-    if (won && state.voteYes >= 11 && state.tension <= 35) earned.push('consensus');
-    if (state.firedCount >= 2) earned.push('purger');
-    if (won && state.tension >= 75) earned.push('wire_walker');
-    if (won && state.budget >= 100) earned.push('technocrat');
-    if (won && state.dmAcceptedThisRound >= 1 && state.tension >= 50) earned.push('backroom');
-    if (won && state.appointedCount >= 2) earned.push('reshuffle_storm');
-    if (won && !state.usedCoolDownThisRound && !state.usedPublicCallThisRound && state.tension <= 40) earned.push('ice_leader');
-
-    if (earned.length > 0) {
-        state.unlockedTitles = [...new Set([...state.unlockedTitles, ...earned])];
-        saveUnlockedTitles(state.unlockedTitles);
-    }
-    return earned;
-}
-
-function startVoting() {
-    if (state.phase !== 'lobby') return;
-    state.phase = 'voting';
-    state.voteIndex = 0; state.voteYes = 0; state.voteNo = 0;
-    selectMinister(null);
-    document.getElementById('dmPopup').classList.add('hidden');
-    document.getElementById('vetoBox').classList.add('hidden');
-    document.getElementById('btnCallVote').disabled = true;
-    document.getElementById('btnAntiCorruption').disabled = true;
-    document.getElementById('btnCoolDown').disabled = true;
-    if (state.viewMode !== 'canvas') setViewMode('canvas');
-
-    const activeList = getActiveMinisters();
-    const totalVotes = activeList.length + 1;
-    const reqVotes = getMajorityThresholdVotes();
-
-    document.getElementById('votingBanner').classList.remove('hidden');
-    document.getElementById('votingBannerTitle').textContent = state.isNoConfidence
-        ? "BIỂU QUYẾT BẤT TÍN NHIỆM CHỦ TỌA!"
-        : `BIỂU QUYẾT NỘI CÁC (${activeList.length} BỘ + BẠN = ${totalVotes} PHIẾU)`;
-    document.getElementById('voteYesCount').textContent = 0;
-    document.getElementById('voteNoCount').textContent = 0;
-    document.getElementById('voteProgressText').textContent = `Quá bán cần ≥ ${reqVotes}/${totalVotes} phiếu thuận`;
-    sfx.playGavel(); triggerShake();
-
-    const step = () => {
-        if (state.voteIndex >= 14) {
-            state.phase = 'playerVote';
-            document.getElementById('playerVoteSummary').textContent =
-                `Đã kiểm phiếu: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG (Quá bán ≥ ${reqVotes}/${totalVotes}). Bạn là phiếu cuối!`;
-            const showPublicCall = state.isNoConfidence && state.publicSupport >= state.publicThreshold;
-            document.getElementById('btnUseSeal').classList.toggle('hidden', !showPublicCall);
-            document.getElementById('playerVoteBox').classList.remove('hidden');
-            return;
-        }
-        const m = state.ministers[state.voteIndex];
-        if (m.vacant || m.sealedThisRound) {
-            state.voteIndex++;
-            setTimeout(step, 90);
-            return;
-        }
-        const popExtra = m.faction === 'populist' ? getPopulistBonus() : 0;
-        const vetoBias = (state.vetoActiveOnRound && state.playerFaction && m.faction === state.playerFaction) ? -12 : 0;
-        const majVoteBonus = (isPlayerWingMajority() && isPlayerAllyFaction(m.faction)) ? 8 : 0;
-        const effectiveSupport = m.support + popExtra + vetoBias + majVoteBonus;
-        const isYes = effectiveSupport >= 65 ? true : (effectiveSupport < 40 ? false : (Math.random() * 100 < (effectiveSupport - state.tension * 0.14)));
-        m.voteResult = isYes;
-        if (isYes) { state.voteYes++; spawnParticle(m.nx, m.ny, "THUẬN ✓", "#4ade80"); }
-        else { state.voteNo++; spawnParticle(m.nx, m.ny, "CHỐNG ✕", "#f87171"); }
-        sfx.playVoteCard(isYes);
-        document.getElementById('voteYesCount').textContent = state.voteYes;
-        document.getElementById('voteNoCount').textContent = state.voteNo;
-        document.getElementById('voteProgressText').textContent = `Đã kiểm ${state.voteYes + state.voteNo}/${activeList.length} ghế mở...`;
-        state.voteIndex++;
-        setTimeout(step, 240);
-    };
-    setTimeout(step, 380);
-}
-
-function usePrimeMinisterSeal() {
-    if (!state.isNoConfidence || state.publicSupport < state.publicThreshold) return;
-    state.publicSupport = 0; state.noConfCooldown = 3;
-    state.tension = Math.max(15, state.tension - 35);
-    state.power = Math.max(10, state.power + 10);
-    state.usedPublicCallThisRound = true;
-    state.tieStreak = 0;
-    state.pendingTieProposal = null;
-    state.governmentShutdown = false;
-    document.getElementById('playerVoteBox').classList.add('hidden');
-    document.getElementById('votingBanner').classList.add('hidden');
-    document.getElementById('endModal').classList.add('hidden');
-    sfx.playSeal(); triggerShake();
-    state.round++;
-    setTimeout(() => {
-        const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
-        startRound("Chính sách ổn định: " + prop.title, prop.topic, -1, false);
-        updateUI();
-    }, 850);
-}
-
-function castPlayerVote(isYes) {
-    if (state.phase !== 'playerVote') return;
-    state.playerVote = isYes;
-    document.getElementById('playerVoteBox').classList.add('hidden');
-    sfx.playVoteCard(isYes);
-    if (isYes) state.voteYes++; else state.voteNo++;
-    document.getElementById('voteYesCount').textContent = state.voteYes;
-    document.getElementById('voteNoCount').textContent = state.voteNo;
-
-    setTimeout(() => {
-        state.phase = 'ended';
-        const isTie = state.voteYes === state.voteNo;
-        const reqVotes = getMajorityThresholdVotes();
-
-        if (isTie) {
-            state.tieStreak += 1;
-            state.pendingTieProposal = { title: state.proposal, topic: state.topic, sponsorId: state.sponsorId };
-            sfx.playAlert();
-            triggerShake();
-
-            if (state.tieStreak > 2) {
-                state.governmentShutdown = true;
-                state.shutdownJustTriggered = true;
-                state.publicSupport = Math.max(0, state.publicSupport - 50);
-                state.budget = Math.max(0, state.budget - 50);
-                state.tension = Math.min(100, state.tension + 50);
-            } else {
-                state.tension = Math.min(100, state.tension + 8);
-                state.publicSupport = Math.max(0, state.publicSupport - 5);
-            }
-
-            document.getElementById('endModal').classList.remove('hidden');
-            document.getElementById('endIcon').textContent = state.tieStreak > 2 ? "🔒" : "⚖️";
-            document.getElementById('endTitle').textContent = state.tieStreak > 2 ? "CHÍNH PHỦ TẠM ĐÓNG CỬA!" : "HÒA PHIẾU — GIA HẠN ĐỀ ÁN!";
-            document.getElementById('endTitle').className = "font-pixel text-4xl text-amber-300";
-            document.getElementById('endMainTitleName').textContent = state.tieStreak > 2 ? "🔒 Bế Tắc Quá 2 Lần" : `⚖️ Thế Hòa Liên Tiếp (${state.tieStreak}/2)`;
-            document.getElementById('endMainTitleDesc').textContent = "Đề án tiếp tục được đưa ra ở phiên kế tiếp cho đến khi có kết quả cuối.";
-            document.getElementById('endSubTitles').innerHTML = '';
-            document.getElementById('endYes').textContent = state.voteYes;
-            document.getElementById('endNo').textContent = state.voteNo;
-            document.getElementById('endNote').textContent = `Chuỗi hòa liên tiếp: ${state.tieStreak} | Dư luận: ${Math.round(state.publicSupport)}% | Ngân sách: ${state.budget}💰 | Căng thẳng: ${Math.round(state.tension)}%`;
-            document.getElementById('endDesc').textContent = state.tieStreak > 2
-                ? "Hòa phiếu quá 2 lần liên tiếp: Dư luận -50%, Ngân sách -50💰 (không âm), Căng thẳng +50%. Bước sang phiên sau để phá thế bế tắc!"
-                : "Phiếu thuận và phiếu chống cân bằng. Đề án sẽ tiếp tục ở phiên sau.";
-            document.getElementById('btnCallPublicEnd').classList.add('hidden');
-            document.getElementById('btnNextRound').classList.remove('hidden');
-            updateUI();
-            return;
-        }
-
-        const brokeDeadlockAfterShutdown = state.governmentShutdown && state.tieStreak > 0;
-        state.tieStreak = 0;
-        state.pendingTieProposal = null;
-        if (brokeDeadlockAfterShutdown) {
-            state.governmentShutdown = false;
-            state.shutdownJustTriggered = false;
-            showPressPush("🔓 MỞ KHÓA CHÍNH PHỦ", "Thế bế tắc đã được phá vỡ — chính phủ mở khóa và trở lại bình thường.", 0, "🔓");
-            addLog(`🔓 <strong>MỞ KHÓA CHÍNH PHỦ:</strong> Đã phá thế bế tắc hòa phiếu — trạng thái tạm đóng cửa được gỡ bỏ, ngân sách & điều hành trở lại bình thường (không thưởng thêm).`, "text-amber-300 font-bold");
-        }
-
-        const won = state.voteYes >= reqVotes;
-        let canCallPublicOnEnd = false;
-
-        if (won) {
-            sfx.playWin();
-            if (!brokeDeadlockAfterShutdown) {
-                state.budget += 25; state.power += 12;
-                state.tension = Math.max(0, state.tension - 12);
-                state.publicSupport = Math.min(100, state.publicSupport + (isPlayerWingMajority() ? 20 : 25));
-            }
-            if (state.isNoConfidence) { state.noConfCooldown = 3; state.tension = 25; }
-        } else {
-            sfx.playLose();
-            if (!brokeDeadlockAfterShutdown) {
-                state.power = Math.max(0, state.power - 8);
-                state.tension = Math.min(100, state.tension + 10);
-            }
-            if (state.isNoConfidence && state.publicSupport >= state.publicThreshold) canCallPublicOnEnd = true;
-        }
-
-        const earnedIds = brokeDeadlockAfterShutdown ? [] : evaluateTitles(won);
-        const mainTitle = brokeDeadlockAfterShutdown
-            ? { icon: '🔓', name: 'Trở Lại Bình Thường', desc: 'Đã phá thế bế tắc sau thời gian tạm đóng cửa (không thưởng thêm).' }
-            : (earnedIds.length > 0
-                ? ALL_TITLES.find(t => t.id === earnedIds[0])
-                : { icon: won ? '⚖️' : '💔', name: won ? 'Nhà Điều Hành Bản Lĩnh' : 'Nội Các Rạn Nứt', desc: won ? 'Hoàn thành phiên họp thành công.' : 'Hãy cân bằng lại các phe và thử lại.' });
-
-        document.getElementById('endMainTitleName').textContent = `${mainTitle.icon} ${mainTitle.name}`;
-        document.getElementById('endMainTitleDesc').textContent = mainTitle.desc;
-        document.getElementById('endSubTitles').innerHTML = earnedIds.slice(1, 4).map(id => {
-            const t = ALL_TITLES.find(x => x.id === id);
-            return `<span class="text-[10px] px-2 py-0.5 rounded bg-black/60 border border-amber-500/70 text-amber-200">${t.icon} ${t.name}</span>`;
-        }).join('');
-
-        document.getElementById('endModal').classList.remove('hidden');
-        document.getElementById('endYes').textContent = state.voteYes;
-        document.getElementById('endNo').textContent = state.voteNo;
-        document.getElementById('endIcon').textContent = won ? "🏆" : "💔";
-        document.getElementById('endTitle').textContent = won
-            ? (state.isNoConfidence ? "GIỮ VỮNG CHIẾC GHẾ!" : "ĐỀ ÁN THÔNG QUA!")
-            : (state.isNoConfidence ? "BỊ PHẾ TRUẤT!" : "ĐỀ ÁN BỊ BÁC BỎ!");
-        document.getElementById('endTitle').className = `font-pixel text-4xl ${won ? 'text-emerald-400' : 'text-rose-400'}`;
-        document.getElementById('endNote').textContent = `Phiếu cuối của bạn: ${isYes ? 'THUẬN ✓' : 'CHỐNG ✕'} | Quá bán ≥ ${reqVotes} | Dư luận: ${Math.round(state.publicSupport)}%`;
-        document.getElementById('endDesc').textContent = brokeDeadlockAfterShutdown
-            ? `Kết quả cuối: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Đã mở khóa chính phủ, ngân sách & điều hành bình thường (không thưởng thêm).`
-            : (won ? `Đạt ${state.voteYes} phiếu thuận (cần ≥${reqVotes}). Nhận +25💰, +12⚡, +${isPlayerWingMajority() ? 20 : 25}%📣.` : `Chỉ đạt ${state.voteYes} phiếu thuận (cần ≥${reqVotes}).`);
-        document.getElementById('btnCallPublicEnd').classList.toggle('hidden', !canCallPublicOnEnd);
-        document.getElementById('btnNextRound').classList.toggle('hidden', state.isNoConfidence && !won);
-        updateUI();
-    }, 380);
-}
-
-// ============================================================================
-// 8. VẼ GIAO DIỆN PHÒNG HỌP KHỚP ẢNH GỐC + CỬA MỞ & CẢNH SÁT XANH LÁ 10S
-// ============================================================================
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-function resizeCanvas() {
-    const r = canvas.parentElement.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) return;
-    canvas.width = Math.max(320, Math.floor(r.width));
-    canvas.height = Math.max(260, Math.floor(r.height));
-}
-window.addEventListener('resize', resizeCanvas);
-
-function drawPixelRect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h)); }
-
-function drawMeetingDoor(W, H, openAmt) {
-    const cx = W / 2;
-    const doorW = 54;
-    const doorH = Math.floor(H * 0.115);
-    const doorY = Math.floor(H * 0.015);
-    const leftX = Math.floor(cx - doorW / 2);
-
-    drawPixelRect(leftX - 3, doorY - 2, doorW + 6, doorH + 4, "#5c3a21");
-    ctx.strokeStyle = "#eab308";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(leftX - 3, doorY - 2, doorW + 6, doorH + 4);
-
-    drawPixelRect(leftX, doorY, doorW, doorH, "#090605");
-
-    const leafW = Math.floor(doorW / 2);
-    const swing = Math.floor(openAmt * (leafW - 5));
-
-    drawPixelRect(leftX, doorY, Math.max(4, leafW - swing), doorH, "#6b3e26");
-    ctx.strokeStyle = "#eab308";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(leftX + 2, doorY + 2, Math.max(2, leafW - swing - 4), doorH - 4);
-
-    const rightLeafX = leftX + leafW + swing;
-    drawPixelRect(rightLeafX, doorY, Math.max(4, leafW - swing), doorH, "#6b3e26");
-    ctx.strokeRect(rightLeafX + 2, doorY + 2, Math.max(2, leafW - swing - 4), doorH - 4);
-}
-
-function drawRoom(W, H) {
-    // Nền lưới nâu sẫm đặc trưng phòng họp
-    drawPixelRect(0, 0, W, H, "#2f1512");
-    ctx.strokeStyle = "rgba(255, 225, 185, 0.06)";
-    ctx.lineWidth = 1;
-    const step = 30;
-    for (let x = 0; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-    // Dải tường trên + huy hiệu ngôi sao vàng như ảnh gốc
-    drawPixelRect(0, 0, W, H * 0.145, "#3b2318");
-    drawPixelRect(0, H * 0.145, W, 5, "#8b6d46");
-
-    const starBoxW = 46, starBoxH = 34;
-    const starBoxX = Math.floor(W / 2 - starBoxW / 2);
-    const starBoxY = Math.floor(H * 0.025);
-    drawPixelRect(starBoxX, starBoxY, starBoxW, starBoxH, "#4f1c1c");
-    ctx.strokeStyle = "#eab308";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(starBoxX, starBoxY, starBoxW, starBoxH);
-
-    // Ngôi sao vàng ở giữa khung
-    const scx = W / 2, scy = starBoxY + starBoxH / 2 + 1;
-    ctx.fillStyle = "#eab308";
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-        const rad = i % 2 === 0 ? 10 : 4.5;
-        const ang = (i * Math.PI) / 5 - Math.PI / 2;
-        const px = scx + Math.cos(ang) * rad;
-        const py = scy + Math.sin(ang) * rad;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    // Cánh cửa phòng họp mở ra khi có lệnh bắt/áp giải
-    const targetOpen = state.escortAnim
-        ? (state.escortAnim.progress < 0.18 || state.escortAnim.progress > 0.82 ? 1.0 : 0.72)
-        : 0.0;
-    state.doorOpenAmount += (targetOpen - state.doorOpenAmount) * 0.16;
-    if (state.doorOpenAmount > 0.02 || state.escortAnim) {
-        drawMeetingDoor(W, H, state.doorOpenAmount);
-    }
-
-    // 3 khối bàn gỗ mở ở giữa giống ảnh gốc
-    const topBarX = Math.floor(W * 0.21);
-    const topBarY = Math.floor(H * 0.43);
-    const topBarW = Math.floor(W * 0.58);
-    const topBarH = Math.floor(H * 0.055);
-    drawPixelRect(topBarX, topBarY, topBarW, topBarH, "#6b4226");
-    ctx.strokeStyle = "#9c6b43"; ctx.lineWidth = 1.5;
-    ctx.strokeRect(topBarX, topBarY, topBarW, topBarH);
-
-    const sideBarW = Math.floor(W * 0.068);
-    const sideBarTop = Math.floor(H * 0.485);
-    const sideBarH = Math.floor(H * 0.45);
-    const leftBarX = Math.floor(W * 0.21);
-    const rightBarX = Math.floor(W * 0.722);
-
-    drawPixelRect(leftBarX, sideBarTop, sideBarW, sideBarH, "#6b4226");
-    ctx.strokeRect(leftBarX, sideBarTop, sideBarW, sideBarH);
-
-    drawPixelRect(rightBarX, sideBarTop, sideBarW, sideBarH, "#6b4226");
-    ctx.strokeRect(rightBarX, sideBarTop, sideBarW, sideBarH);
-}
-
-function drawGreenPoliceOfficer(x, y, roleMode, progress) {
-    const bob = Math.sin(state.time * 10) * 2.5;
-    const py = y + bob;
-
-    drawPixelRect(x - 13, y + 18, 26, 6, "rgba(0,0,0,0.45)");
-    drawPixelRect(x - 9, py + 7, 7, 11, "#2d4a22");
-    drawPixelRect(x + 2, py + 7, 7, 11, "#2d4a22");
-    drawPixelRect(x - 11, py - 8, 22, 16, "#3f6928");
-    drawPixelRect(x - 1, py - 7, 2, 13, "#facc15");
-    drawPixelRect(x - 9, py - 4, 6, 5, "#345720");
-    drawPixelRect(x + 3, py - 4, 6, 5, "#345720");
-    drawPixelRect(x - 13, py - 8, 5, 4, "#b91c1c");
-    drawPixelRect(x + 8, py - 8, 5, 4, "#b91c1c");
-    drawPixelRect(x - 12, py - 8, 3, 2, "#facc15");
-    drawPixelRect(x + 9, py - 8, 3, 2, "#facc15");
-
-    drawPixelRect(x - 7, py - 19, 14, 11, "#f2c6a0");
-    drawPixelRect(x - 4, py - 15, 2, 2, "#111827");
-    drawPixelRect(x + 2, py - 15, 2, 2, "#111827");
-
-    // Nón xanh lá có dải đỏ-vàng & phù hiệu
-    drawPixelRect(x - 9, py - 24, 18, 5, "#3a6324");
-    drawPixelRect(x - 8, py - 27, 16, 4, "#46752c");
-    drawPixelRect(x - 8, py - 21, 16, 2, "#dc2626");
-    drawPixelRect(x - 7, py - 19, 14, 1, "#facc15");
-    drawPixelRect(x - 2, py - 25, 4, 4, "#fde047");
-
-    if (roleMode === 'warrant') {
-        const docX = x + 12;
-        const docY = py - 9 + Math.sin(state.time * 14) * 2;
-        drawPixelRect(docX, docY, 13, 16, "#fefce8");
-        ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 1.5;
-        ctx.strokeRect(docX, docY, 13, 16);
-        drawPixelRect(docX + 2, docY + 3, 9, 2, "#1e293b");
-        drawPixelRect(docX + 2, docY + 7, 7, 2, "#1e293b");
-        drawPixelRect(docX + 7, docY + 11, 4, 3, "#dc2626");
-        if (progress >= 0.22 && progress <= 0.52) {
-            ctx.fillStyle = "#fef08a"; ctx.font = "bold 10px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("📜 ĐỌC LỆNH BẮT", x, py - 31);
-        }
-    } else {
-        const cuffX = x - 20, cuffY = py - 5;
-        ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cuffX, cuffY, 4, 0, Math.PI * 2);
-        ctx.arc(cuffX + 7, cuffY, 4, 0, Math.PI * 2);
-        ctx.stroke();
-        if (progress >= 0.28 && progress <= 0.54) {
-            ctx.fillStyle = "#bae6fd"; ctx.font = "bold 10px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
-            ctx.fillText("⛓️ CÒNG TAY", x, py - 31);
-        }
-    }
-}
-
-function drawMinisterAvatar(m, x, y, isSelected, isHovered, overrideCuffed = false) {
-    const f = FACTIONS[m.faction];
-    const r = Math.min(20, Math.max(15, Math.min(canvas.width, canvas.height) * 0.036));
-
-    if (m.vacant) {
-        ctx.fillStyle = "#1c1917";
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#78716c"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = "#a8a29e"; ctx.font = "bold 9px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("TRỐNG", x, y + 3);
-        return;
-    }
-
-    let ox = 0, oy = 0;
-    if (m.shakeTimer > 0) { ox = (Math.random() - 0.5) * 6; oy = (Math.random() - 0.5) * 4; }
-    const px = x + ox, py = y + oy;
-
-    // Vòng tròn nền & viền màu phe như ảnh gốc
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fillStyle = "#e8dfc8";
-    ctx.fill();
-    ctx.lineWidth = isSelected ? 3.5 : (isHovered ? 3 : 2.5);
-    ctx.strokeStyle = isSelected ? "#fef08a" : f.color;
-    ctx.stroke();
-
-    // Cắt trong vòng tròn để vẽ nhân vật pixel gọn gàng
-    ctx.beginPath();
-    ctx.arc(px, py, r - 2, 0, Math.PI * 2);
-    ctx.clip();
-
-    drawPixelRect(px - 10, py + 5, 20, 14, m.suit);
-    drawPixelRect(px - 2.5, py + 5, 5, 11, "#f8fafc");
-    drawPixelRect(px - 1.2, py + 6, 2.4, 9, f.tie);
-
-    drawPixelRect(px - 6, py - 9, 12, 11, m.skin);
-    drawPixelRect(px - 6, py - 12, 12, 4, m.hair);
-    drawPixelRect(px - 3, py - 5, 2, 2, "#0f172a");
-    drawPixelRect(px + 1, py - 5, 2, 2, "#0f172a");
-    if (m.hasGlasses) {
-        ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 1;
-        ctx.strokeRect(px - 4.5, py - 6, 3.5, 3);
-        ctx.strokeRect(px + 1, py - 6, 3.5, 3);
-    }
-    if (overrideCuffed) {
-        ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 2;
-        ctx.strokeRect(px - 5, py + 7, 10, 4);
-    }
-    ctx.restore();
-
-    // Dấu hiệu cảnh báo / lôi kéo
-    if (m.scandal) {
-        drawPixelRect(px + r - 6, py - r - 2, 9, 9, "#dc2626");
-        ctx.fillStyle = "#fff"; ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("!", px + r - 1.5, py - r + 5.5);
-    }
-    if (m.luredByFaction && FACTIONS[m.luredByFaction]) {
-        drawPixelRect(px - r - 3, py - r - 2, 9, 9, "#9333ea");
-        ctx.fillStyle = "#fff"; ctx.font = "bold 7px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("🎯", px - r + 1.5, py - r + 5);
-    }
-
-    // Nhãn chức vụ tối sẫm bên dưới avatar giống ảnh gốc
-    const label = m.sealedThisRound ? "NIÊM PHONG" : m.shortRole;
-    ctx.font = "bold 10px 'Chakra Petch', sans-serif";
-    const tw = Math.max(44, ctx.measureText(label).width + 10);
-    const lx = px - tw / 2;
-    const ly = py + r + 3;
-    drawPixelRect(lx, ly, tw, 14, m.sealedThisRound ? "#ffffff" : "#1c120d");
-    ctx.strokeStyle = m.sealedThisRound ? "#dc2626" : "#6b4f35";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(lx, ly, tw, 14);
-    ctx.fillStyle = m.sealedThisRound ? "#dc2626" : "#f5ebd6";
-    ctx.textAlign = "center";
-    ctx.fillText(label, px, ly + 10.5);
-
-    if (m.voteResult !== null && m.voteResult !== undefined) {
-        const vy = py - r - 18;
-        drawPixelRect(px - 22, vy, 44, 15, m.voteResult ? "#14532d" : "#7f1d1d");
-        ctx.strokeStyle = m.voteResult ? "#4ade80" : "#f87171"; ctx.strokeRect(px - 22, vy, 44, 15);
-        ctx.fillStyle = "#fff"; ctx.font = "bold 9px 'Chakra Petch', sans-serif";
-        ctx.fillText(m.voteResult ? "THUẬN" : "CHỐNG", px, vy + 10.5);
-    }
-}
-
-function drawPoliceEscortScene(W, H) {
-    const esc = state.escortAnim;
-    if (!esc) return;
-    const p = Math.min(1, Math.max(0, esc.progress / esc.duration));
-    const m = state.ministers[esc.id];
-
-    const doorPxX = W * esc.doorX;
-    const doorPxY = H * esc.doorY;
-    const seatPxX = W * esc.startX;
-    const seatPxY = H * esc.startY;
-
-    let minX = seatPxX, minY = seatPxY;
-    let p1X = doorPxX - 18, p1Y = doorPxY;
-    let p2X = doorPxX + 18, p2Y = doorPxY;
-    let cuffed = false;
-
-    if (p < 0.25) {
-        const t = p / 0.25;
-        p1X = (doorPxX - 16) + (seatPxX - 24 - (doorPxX - 16)) * t;
-        p1Y = doorPxY + (seatPxY - doorPxY) * t;
-        p2X = (doorPxX + 16) + (seatPxX + 24 - (doorPxX + 16)) * t;
-        p2Y = doorPxY + (seatPxY - doorPxY) * t;
-    } else if (p < 0.52) {
-        p1X = seatPxX - 24; p1Y = seatPxY;
-        p2X = seatPxX + 24; p2Y = seatPxY;
-        cuffed = p >= 0.36;
-    } else {
-        const t = Math.min(1, (p - 0.52) / 0.48);
-        cuffed = true;
-        minX = seatPxX + (doorPxX - seatPxX) * t;
-        minY = seatPxY + (doorPxY - seatPxY) * t;
-        p1X = minX - 20; p1Y = minY + 4;
-        p2X = minX + 20; p2Y = minY + 4;
-    }
-
-    if (p >= 0.52) drawMinisterAvatar(m, minX, minY, false, false, cuffed);
-    drawGreenPoliceOfficer(p1X, p1Y, 'warrant', p);
-    drawGreenPoliceOfficer(p2X, p2Y, 'cuffs', p);
-
-    const remainSec = Math.max(0, Math.ceil(esc.duration - esc.progress));
-    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-    ctx.fillRect(W / 2 - 140, H - 34, 280, 24);
-    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
-    ctx.strokeRect(W / 2 - 140, H - 34, 280, 24);
-    ctx.fillStyle = "#e0f2fe"; ctx.font = "bold 12px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(`🚓 ÁP GIẢI (${esc.crimeShort}) • CÒN ${remainSec}S`, W / 2, H - 18);
-}
-
-function renderCanvas(dt) {
-    state.time += dt;
-    const W = canvas.width, H = canvas.height;
-    ctx.clearRect(0, 0, W, H);
-    drawRoom(W, H);
-
-    state.whisperLinks = state.whisperLinks.filter(l => {
-        l.life -= dt;
-        const a = state.ministers[l.from], b = state.ministers[l.to];
-        ctx.save();
-        ctx.strokeStyle = l.color; ctx.globalAlpha = Math.max(0, l.life);
-        ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
-        ctx.beginPath(); ctx.moveTo(a.nx * W, a.ny * H); ctx.lineTo(b.nx * W, b.ny * H); ctx.stroke();
-        ctx.restore();
-        return l.life > 0;
-    });
-
-    const escortingId = state.escortAnim ? state.escortAnim.id : null;
-    const escortPhaseOut = state.escortAnim && (state.escortAnim.progress / state.escortAnim.duration) >= 0.52;
-
-    state.ministers.forEach(m => {
-        if (m.shakeTimer > 0) m.shakeTimer = Math.max(0, m.shakeTimer - dt);
-        if (m.id === escortingId && escortPhaseOut) {
-            ctx.fillStyle = "#1c1917";
-            ctx.beginPath(); ctx.arc(m.nx * W, m.ny * H, 16, 0, Math.PI * 2); ctx.fill();
-            return;
-        }
-        drawMinisterAvatar(m, m.nx * W, m.ny * H, state.selectedId === m.id, state.hoveredId === m.id, false);
-    });
-
-    if (state.spotlight) {
-        state.spotlight.alpha = Math.min(0.68, state.spotlight.alpha + dt * 1.8);
-        const target = state.ministers[state.spotlight.id];
-        ctx.save();
-        ctx.fillStyle = `rgba(0, 0, 0, ${state.spotlight.alpha})`;
-        ctx.beginPath();
-        ctx.rect(0, 0, W, H);
-        ctx.arc(target.nx * W, target.ny * H, 52, 0, Math.PI * 2, true);
-        ctx.fill();
-        ctx.restore();
-    }
-
-    if (state.escortAnim) {
-        state.escortAnim.progress += dt;
-        drawPoliceEscortScene(W, H);
-    }
-
-    state.particles = state.particles.filter(p => {
-        p.life -= dt * 0.85; p.ny += p.vy * dt;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color; ctx.font = "bold 12px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(p.text, p.nx * W, p.ny * H);
-        ctx.restore();
-        return p.life > 0;
-    });
-}
-
-let lastFrame = performance.now();
-function loop(now) {
-    const dt = Math.min(0.05, (now - lastFrame) / 1000);
-    lastFrame = now;
-    if (state.viewMode === 'canvas') renderCanvas(dt);
-    requestAnimationFrame(loop);
-}
-
-function getCanvasMinisterAt(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return null;
-    const x = (clientX - rect.left) * (canvas.width / rect.width);
-    const y = (clientY - rect.top) * (canvas.height / rect.height);
-    for (const m of state.ministers) {
-        const mx = m.nx * canvas.width, my = m.ny * canvas.height;
-        if (Math.abs(x - mx) <= 28 && Math.abs(y - my) <= 32) return m;
-    }
-    return null;
-}
-
-canvas.addEventListener('mousemove', (e) => {
-    const m = getCanvasMinisterAt(e.clientX, e.clientY);
-    state.hoveredId = m ? m.id : null;
-});
-canvas.addEventListener('click', (e) => {
-    if (state.phase !== 'lobby') return;
-    const m = getCanvasMinisterAt(e.clientX, e.clientY);
-    if (m) selectMinister(m.id);
-});
-
-// ============================================================================
-// 9. LƯU / TẢI, TỪ CHỨC & SỰ KIỆN NÚT BẤM
-// ============================================================================
-const SAVE_STORAGE_KEY = 'noi_cac_3_save_v32';
-function serializeGameState() {
-    return JSON.stringify({
-        phase: state.phase, difficulty: state.difficulty, round: state.round,
-        firedCount: state.firedCount, appointedCount: state.appointedCount,
-        arrestedThisRound: state.arrestedThisRound, deterredActiveThisRound: state.deterredActiveThisRound,
-        streakFaction: state.streakFaction, streakCount: state.streakCount, playerFaction: state.playerFaction,
-        pendingAppointQueue: state.pendingAppointQueue, vetoActiveOnRound: state.vetoActiveOnRound,
-        usedCoolDownThisRound: state.usedCoolDownThisRound, usedPublicCallThisRound: state.usedPublicCallThisRound,
-        dmAcceptedThisRound: state.dmAcceptedThisRound, isNoConfidence: state.isNoConfidence,
-        publicSupport: state.publicSupport, noConfCooldown: state.noConfCooldown,
-        softConflictDoneThisRound: state.softConflictDoneThisRound, tieStreak: state.tieStreak,
-        pendingTieProposal: state.pendingTieProposal, governmentShutdown: state.governmentShutdown,
-        proposal: state.proposal, topic: state.topic, sponsorId: state.sponsorId,
-        day: state.day, actionsLeft: state.actionsLeft, budget: state.budget,
-        power: state.power, tension: state.tension, ministers: state.ministers,
-        unlockedTitles: state.unlockedTitles
-    });
-}
-function autoSaveGame() {
-    if (state.phase === 'start' || state.phase === 'firing') return;
-    try { localStorage.setItem(SAVE_STORAGE_KEY, serializeGameState()); } catch {}
-}
-function loadFromJsonString(raw) {
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.ministers) || data.ministers.length !== 14) throw new Error("Dữ liệu không hợp lệ");
-    Object.assign(state, {
-        phase: data.phase === 'firing' ? 'lobby' : (data.phase || 'lobby'),
-        difficulty: data.difficulty || 'easy',
-        round: data.round || 1,
-        firedCount: data.firedCount || 0,
-        appointedCount: data.appointedCount || 0,
-        arrestedThisRound: data.arrestedThisRound || 0,
-        deterredActiveThisRound: Boolean(data.deterredActiveThisRound),
-        streakFaction: data.streakFaction || null,
-        streakCount: data.streakCount || 0,
-        playerFaction: data.playerFaction || null,
-        pendingAppointQueue: Array.isArray(data.pendingAppointQueue) ? data.pendingAppointQueue : [],
-        vetoActiveOnRound: Boolean(data.vetoActiveOnRound),
-        usedCoolDownThisRound: Boolean(data.usedCoolDownThisRound),
-        usedPublicCallThisRound: Boolean(data.usedPublicCallThisRound),
-        dmAcceptedThisRound: data.dmAcceptedThisRound || 0,
-        isNoConfidence: Boolean(data.isNoConfidence),
-        publicSupport: data.publicSupport ?? 35,
-        noConfCooldown: data.noConfCooldown || 0,
-        softConflictDoneThisRound: Boolean(data.softConflictDoneThisRound),
-        tieStreak: data.tieStreak || 0,
-        pendingTieProposal: data.pendingTieProposal || null,
-        governmentShutdown: Boolean(data.governmentShutdown),
-        shutdownJustTriggered: false,
-        proposal: data.proposal || TOPIC_SAMPLES.env,
-        topic: data.topic || 'env',
-        sponsorId: data.sponsorId ?? -1,
-        day: data.day || 1,
-        actionsLeft: data.actionsLeft ?? 3,
-        budget: data.budget ?? 185,
-        power: data.power ?? 85,
-        tension: data.tension ?? 15,
-        ministers: data.ministers,
-        unlockedTitles: Array.isArray(data.unlockedTitles) ? data.unlockedTitles : state.unlockedTitles,
-        escortAnim: null,
-        spotlight: null
-    });
-    document.getElementById('startModal').classList.add('hidden');
-    document.getElementById('endModal').classList.add('hidden');
-    document.getElementById('proposalTitle').textContent = `Đề án: ${state.proposal}`;
-    updateUI();
-    selectMinister(null);
-    showToast("✅ Đã tải dữ liệu ván chơi!");
-}
-
-function pickNextMinisterSponsor() {
-    const active = getActiveMinisters();
-    if (active.length === 0) return state.ministers[0];
-    return active[Math.floor(Math.random() * active.length)];
-}
-
-document.getElementById('btnSaveLoad').addEventListener('click', () => {
-    autoSaveGame();
-    document.getElementById('saveJsonArea').value = serializeGameState();
-    document.getElementById('saveModal').classList.remove('hidden');
-});
-document.getElementById('btnCloseSave').addEventListener('click', () => document.getElementById('saveModal').classList.add('hidden'));
-document.getElementById('btnExportJson').addEventListener('click', () => {
-    const txt = serializeGameState();
-    document.getElementById('saveJsonArea').value = txt;
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
-    showToast("📤 Đã xuất & sao chép mã JSON!");
-});
-document.getElementById('btnImportJson').addEventListener('click', () => {
-    try { loadFromJsonString(document.getElementById('saveJsonArea').value.trim()); document.getElementById('saveModal').classList.add('hidden'); }
-    catch { showToast("❌ Mã JSON không hợp lệ!"); }
-});
-
-document.getElementById('btnResignMenu').addEventListener('click', () => {
-    if (state.phase === 'firing') { showToast("Đang diễn ra cảnh áp giải 10s, vui lòng đợi xong!"); return; }
-    document.getElementById('resignModal').classList.remove('hidden');
-});
-document.getElementById('btnCancelResign').addEventListener('click', () => document.getElementById('resignModal').classList.add('hidden'));
-document.getElementById('btnConfirmResign').addEventListener('click', () => resignToStartScreen());
-document.getElementById('btnClosePanel').addEventListener('click', () => selectMinister(null));
-
-document.querySelectorAll('.diff-card').forEach(card => {
-    card.addEventListener('click', () => {
-        document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected');
-        state.difficulty = card.dataset.diff;
-    });
-});
-
-document.querySelectorAll('#topicButtons button').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const topic = btn.dataset.topic;
-        state.topic = topic;
-        document.getElementById('proposalInput').value = TOPIC_SAMPLES[topic];
-    });
-});
-
-document.getElementById('btnStartGame').addEventListener('click', () => {
-    sfx.init();
-    document.getElementById('audioIcon').textContent = '🔊';
-    const rawTitle = document.getElementById('proposalInput').value.trim();
-    const proposal = rawTitle || TOPIC_SAMPLES[state.topic] || TOPIC_SAMPLES.env;
-    const topic = rawTitle ? detectTopic(rawTitle) : state.topic;
-    document.getElementById('startModal').classList.add('hidden');
-    resizeCanvas();
-    initGame(proposal, topic);
-    autoSaveGame();
-});
-
-document.getElementById('tabViewCanvas').addEventListener('click', () => setViewMode('canvas'));
-document.getElementById('tabViewList').addEventListener('click', () => setViewMode('list'));
-document.querySelectorAll('#listFilterBar .filter-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-        document.querySelectorAll('#listFilterBar .filter-chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-        state.listFilter = chip.dataset.filter;
-        renderMinisterListCards();
-    });
-});
-
-document.getElementById('btnVetoYes').addEventListener('click', () => resolvePlayerVeto(true));
-document.getElementById('btnVetoSkip').addEventListener('click', () => resolvePlayerVeto(false));
-
-document.getElementById('actComply').addEventListener('click', () => { performAction('comply'); autoSaveGame(); });
-document.getElementById('actNegotiate').addEventListener('click', () => { performAction('negotiate'); autoSaveGame(); });
-document.getElementById('actThreat').addEventListener('click', () => { performAction('threat'); autoSaveGame(); });
-document.getElementById('actProxy').addEventListener('click', () => { performAction('proxy'); autoSaveGame(); });
-document.getElementById('actPreWarn').addEventListener('click', () => { performAction('prewarn'); autoSaveGame(); });
-document.getElementById('actInvestigate').addEventListener('click', () => { performAction('investigate'); autoSaveGame(); });
-document.getElementById('actWarn').addEventListener('click', () => { performAction('warn'); autoSaveGame(); });
-document.getElementById('actFire').addEventListener('click', () => { performAction('fire'); autoSaveGame(); });
-
-document.getElementById('btnAntiCorruption').addEventListener('click', () => { runAntiCorruptionCampaign(); autoSaveGame(); });
-
-document.getElementById('btnCoolDown').addEventListener('click', () => {
-    if (state.phase !== 'lobby') return;
-    if (state.governmentShutdown) { showToast("🔒 Chính phủ đang tạm đóng cửa — không thể Hạ nhiệt sớm!"); return; }
-    document.getElementById('coolDownModal').classList.remove('hidden');
-});
-document.getElementById('coolOptCancel').addEventListener('click', () => document.getElementById('coolDownModal').classList.add('hidden'));
-document.getElementById('coolOptBudget').addEventListener('click', () => {
-    if (state.governmentShutdown) return;
-    if (state.budget < 30) return showToast("Cần 30💰!");
-    state.budget -= 30;
-    state.tension = Math.max(0, state.tension - 24);
-    state.usedCoolDownThisRound = true;
-    document.getElementById('coolDownModal').classList.add('hidden');
-    sfx.playCool();
-    addLog("🧊 Hạ nhiệt sớm (-30💰): Căng thẳng -24%🔥.", "text-sky-300 font-semibold");
-    updateUI(); autoSaveGame();
-});
-document.getElementById('coolOptPower').addEventListener('click', () => {
-    if (state.governmentShutdown) return;
-    if (state.power < 18) return showToast("Cần 18⚡!");
-    state.power -= 18;
-    state.tension = Math.max(0, state.tension - 28);
-    state.usedCoolDownThisRound = true;
-    document.getElementById('coolDownModal').classList.add('hidden');
-    sfx.playCool();
-    addLog("🧊 Hạ nhiệt sớm (-18⚡): Căng thẳng -28%🔥.", "text-sky-300 font-semibold");
-    updateUI(); autoSaveGame();
-});
-
-document.getElementById('btnCallVote').addEventListener('click', () => startVoting());
-document.getElementById('btnVoteYes').addEventListener('click', () => castPlayerVote(true));
-document.getElementById('btnVoteNo').addEventListener('click', () => castPlayerVote(false));
-document.getElementById('btnUseSeal').addEventListener('click', () => usePrimeMinisterSeal());
-document.getElementById('btnCallPublicEnd').addEventListener('click', () => usePrimeMinisterSeal());
-
-document.getElementById('btnNextRound').addEventListener('click', () => {
-    document.getElementById('endModal').classList.add('hidden');
-    state.round++;
-    if (state.pendingTieProposal) {
-        const tieProp = state.pendingTieProposal;
-        state.pendingTieProposal = null;
-        startRound(tieProp.title, tieProp.topic, tieProp.sponsorId, false);
-        updateUI(); autoSaveGame();
-        return;
-    }
-    if (state.noConfCooldown > 0) state.noConfCooldown--;
-    const noConfChance = state.tension >= 85 ? 0.65 : (state.tension >= 70 ? 0.35 : 0.12);
-    if (state.noConfCooldown === 0 && Math.random() < noConfChance) {
-        startRound("BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA", 'law', -1, true);
-    } else {
-        const sponsor = pickNextMinisterSponsor();
-        const pool = AI_PROPOSALS.filter(p => p.topic === sponsor.faction);
-        const picked = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
-        startRound(`[${sponsor.shortRole}] ${picked.title}`, picked.topic, sponsor.id, false);
-    }
-    updateUI(); autoSaveGame();
-});
-
-document.getElementById('btnRestart').addEventListener('click', () => {
-    document.getElementById('endModal').classList.add('hidden');
-    document.getElementById('startModal').classList.remove('hidden');
-});
-
-document.getElementById('btnAudio').addEventListener('click', () => {
-    const on = sfx.toggle();
-    document.getElementById('audioIcon').textContent = on ? '🔊' : '🔇';
-    showToast(on ? "🔊 Đã bật âm thanh" : "🔇 Đã tắt âm thanh");
-});
-
-function openTitlesModal() {
-    document.getElementById('titlesProgressText').textContent = `Đã mở khóa: ${state.unlockedTitles.length}/${ALL_TITLES.length} danh hiệu`;
-    const grid = document.getElementById('titlesGrid');
-    grid.innerHTML = ALL_TITLES.map(t => {
-        const unlocked = state.unlockedTitles.includes(t.id);
-        return `
-            <div class="p-2.5 rounded border ${unlocked ? 'bg-amber-950/60 border-yellow-400 text-amber-100' : 'bg-black/45 border-stone-800 text-stone-500'} flex items-start gap-2">
-                <div class="text-2xl leading-none mt-0.5 ${unlocked ? '' : 'grayscale opacity-45'}">${t.icon}</div>
-                <div class="min-w-0">
-                    <div class="font-bold text-xs ${unlocked ? 'text-yellow-300' : 'text-stone-400'}">${t.name} ${unlocked ? '✓' : '🔒'}</div>
-                    <div class="text-[11px] leading-snug mt-0.5">${t.desc}</div>
-                </div>
-            </div>
-        `;
-    }).join('');
-    document.getElementById('titlesModal').classList.remove('hidden');
-}
-document.getElementById('btnTitlesLog').addEventListener('click', openTitlesModal);
-document.getElementById('btnCloseTitles').addEventListener('click', () => document.getElementById('titlesModal').classList.add('hidden'));
-
-window.addEventListener('load', () => { resizeCanvas(); requestAnimationFrame(loop); });
-</script>
-</body>
-</html>
+    const minCount = Math.min(...Object.
