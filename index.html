@@ -1504,7 +1504,6 @@ function checkMajorityInternalDynamics() {
     const wingMembers = state.ministers.filter(m => !m.vacant && !m.sealedThisRound && isPlayerAllyFaction(m.faction));
     const minorityMembers = state.ministers.filter(m => !m.vacant && !m.sealedThisRound && !isPlayerAllyFaction(m.faction));
 
-    // 1. Đòi hỏi quyền lợi / tranh ảnh hưởng nội bộ phe đa số
     const claimants = wingMembers.filter(m => !m.dealt && (m.support < 62 || m.toughness === 'hard'));
     if (claimants.length > 0 && Math.random() < 0.42) {
         const instigator = claimants[Math.floor(Math.random() * claimants.length)];
@@ -1514,7 +1513,6 @@ function checkMajorityInternalDynamics() {
         addLog(`👑 <strong>NỘI BỘ PHE ĐA SỐ (${maj.name}: ${maj.count}/14):</strong> <strong>${instigator.shortRole}</strong> đòi thêm ưu tiên quyền lợi (+3%🔥, -5% ủng hộ).`, "text-yellow-300");
     }
 
-    // 2. Phe thiểu số phản ứng & tập hợp lực lượng đối trọng
     if (minorityMembers.length > 0 && Math.random() < 0.38) {
         const opp = minorityMembers[Math.floor(Math.random() * minorityMembers.length)];
         opp.support = Math.max(5, opp.support - 6);
@@ -2558,7 +2556,7 @@ function castPlayerVote(isYes) {
 }
 
 // ============================================================================
-// 8. PIXEL ART CANVAS 2D + CỬA PHÒNG HỌP + CẢNH SÁT XANH LÁ 10S + NIÊM PHONG
+// 8. GIAO DIỆN PHÒNG HỌP & BỘ TRƯỞNG GỐC + CỬA MỞ & CẢNH SÁT XANH LÁ 10S
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -2576,37 +2574,32 @@ function drawMeetingDoor(W, H, openAmt) {
     const cx = W / 2;
     const doorW = 54;
     const doorH = Math.floor(H * 0.115);
-    const doorY = Math.floor(H * 0.025);
+    const doorY = Math.floor(H * 0.022);
     const leftX = Math.floor(cx - doorW / 2);
 
-    // Khung cửa gỗ & viền vàng
     drawPixelRect(leftX - 3, doorY - 2, doorW + 6, doorH + 4, "#5c3a21");
     ctx.strokeStyle = "#eab308";
     ctx.lineWidth = 2;
     ctx.strokeRect(leftX - 3, doorY - 2, doorW + 6, doorH + 4);
 
-    // Phần tối bên trong hành lang khi mở cửa
     drawPixelRect(leftX, doorY, doorW, doorH, "#090605");
 
     const leafW = Math.floor(doorW / 2);
     const swing = Math.floor(openAmt * (leafW - 5));
 
-    // Cánh cửa trái
     drawPixelRect(leftX, doorY, Math.max(4, leafW - swing), doorH, "#6b3e26");
     ctx.strokeStyle = "#eab308";
     ctx.lineWidth = 1;
     ctx.strokeRect(leftX + 2, doorY + 2, Math.max(2, leafW - swing - 4), doorH - 4);
 
-    // Cánh cửa phải
     const rightLeafX = leftX + leafW + swing;
     drawPixelRect(rightLeafX, doorY, Math.max(4, leafW - swing), doorH, "#6b3e26");
     ctx.strokeRect(rightLeafX + 2, doorY + 2, Math.max(2, leafW - swing - 4), doorH - 4);
 
-    // Biển nhỏ phía trên cửa
     ctx.fillStyle = "#fde68a";
     ctx.font = "bold 9px 'Chakra Petch', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("CỬA PHÒNG HỌP", cx, doorY - 4);
+    ctx.fillText("CỬA PHÒNG HỌP", cx, doorY + doorH - 4);
 }
 
 function drawRoom(W, H) {
@@ -2637,33 +2630,26 @@ function drawRoom(W, H) {
 }
 
 function drawGreenPoliceOfficer(x, y, roleMode, progress) {
-    // roleMode: 'warrant' (cầm lệnh bắt), 'cuffs' (cầm còng số 8)
     const bob = Math.sin(state.time * 10) * 2.5;
     const py = y + bob;
 
-    // Bóng chân
     drawPixelRect(x - 13, y + 18, 26, 6, "rgba(0,0,0,0.45)");
-
-    // Quần & áo đồng phục xanh lá cây đậm (theo ảnh tham chiếu)
     drawPixelRect(x - 9, py + 7, 7, 11, "#2d4a22");
     drawPixelRect(x + 2, py + 7, 7, 11, "#2d4a22");
     drawPixelRect(x - 11, py - 8, 22, 16, "#3f6928");
-    // Hàng cúc vàng & túi ngực
     drawPixelRect(x - 1, py - 7, 2, 13, "#facc15");
     drawPixelRect(x - 9, py - 4, 6, 5, "#345720");
     drawPixelRect(x + 3, py - 4, 6, 5, "#345720");
-    // Cầu vai & ve cổ đỏ-vàng
     drawPixelRect(x - 13, py - 8, 5, 4, "#b91c1c");
     drawPixelRect(x + 8, py - 8, 5, 4, "#b91c1c");
     drawPixelRect(x - 12, py - 8, 3, 2, "#facc15");
     drawPixelRect(x + 9, py - 8, 3, 2, "#facc15");
 
-    // Đầu & khuôn mặt
     drawPixelRect(x - 7, py - 19, 14, 11, "#f2c6a0");
     drawPixelRect(x - 4, py - 15, 2, 2, "#111827");
     drawPixelRect(x + 2, py - 15, 2, 2, "#111827");
 
-    // Nón kêpi xanh lá cây + dải đỏ/vàng + phù hiệu
+    // Nón xanh lá có dải đỏ-vàng & phù hiệu
     drawPixelRect(x - 9, py - 24, 18, 5, "#3a6324");
     drawPixelRect(x - 8, py - 27, 16, 4, "#46752c");
     drawPixelRect(x - 8, py - 21, 16, 2, "#dc2626");
@@ -2671,7 +2657,6 @@ function drawGreenPoliceOfficer(x, y, roleMode, progress) {
     drawPixelRect(x - 2, py - 25, 4, 4, "#fde047");
 
     if (roleMode === 'warrant') {
-        // Cầm tờ lệnh bắt (giấy trắng + chữ/dấu đỏ)
         const docX = x + 12;
         const docY = py - 9 + Math.sin(state.time * 14) * 2;
         drawPixelRect(docX, docY, 13, 16, "#fefce8");
@@ -2689,7 +2674,6 @@ function drawGreenPoliceOfficer(x, y, roleMode, progress) {
             ctx.fillText("📜 ĐỌC LỆNH BẮT", x, py - 31);
         }
     } else {
-        // Cầm còng số 8
         const cuffX = x - 20;
         const cuffY = py - 5;
         ctx.strokeStyle = "#e2e8f0";
@@ -2737,7 +2721,6 @@ function drawMinisterCharacter(m, x, y, isSelected, isHovered, overrideCuffed = 
     drawPixelRect(px - 3, py - 8, 6, 14, "#f8fafc");
     drawPixelRect(px - 1.5, py - 7, 3, 12, f.tie);
 
-    // Còng số 8 nếu đang bị áp giải
     if (overrideCuffed) {
         ctx.strokeStyle = "#f8fafc";
         ctx.lineWidth = 2;
@@ -2822,21 +2805,18 @@ function drawPoliceEscortScene(W, H) {
     let cuffed = false;
 
     if (p < 0.25) {
-        // 0.0s - 2.5s: 2 cảnh sát đi vào từ cửa phòng họp tới trước ghế Bộ trưởng
         const t = p / 0.25;
         p1X = (doorPxX - 16) + (seatPxX - 24 - (doorPxX - 16)) * t;
         p1Y = doorPxY + (seatPxY - doorPxY) * t;
         p2X = (doorPxX + 16) + (seatPxX + 24 - (doorPxX + 16)) * t;
         p2Y = doorPxY + (seatPxY - doorPxY) * t;
     } else if (p < 0.52) {
-        // 2.5s - 5.2s: Đứng trước ghế đọc lệnh bắt & còng tay
         p1X = seatPxX - 24;
         p1Y = seatPxY;
         p2X = seatPxX + 24;
         p2Y = seatPxY;
         cuffed = p >= 0.36;
     } else {
-        // 5.2s - 10.0s: Áp giải Bộ trưởng rời phòng qua cửa phòng họp
         const t = Math.min(1, (p - 0.52) / 0.48);
         cuffed = true;
         minX = seatPxX + (doorPxX - seatPxX) * t;
@@ -2885,7 +2865,6 @@ function renderCanvas(dt) {
     state.ministers.forEach(m => {
         if (m.shakeTimer > 0) m.shakeTimer = Math.max(0, m.shakeTimer - dt);
         if (m.id === escortingId && escortPhaseOut) {
-            // Ghế tạm trống trong lúc Bộ trưởng bị áp giải ra cửa
             drawPixelRect(m.nx * W - 14, m.ny * H - 10, 28, 24, "#1c1917");
             ctx.strokeStyle = "#78716c"; ctx.strokeRect(m.nx * W - 14, m.ny * H - 10, 28, 24);
             return;
@@ -3023,6 +3002,12 @@ function loadFromJsonString(raw) {
     updateUI();
     selectMinister(null);
     showToast("✅ Đã tải dữ liệu ván chơi!");
+}
+
+function pickNextMinisterSponsor() {
+    const active = getActiveMinisters();
+    if (active.length === 0) return state.ministers[0];
+    return active[Math.floor(Math.random() * active.length)];
 }
 
 document.getElementById('btnSaveLoad').addEventListener('click', () => {
