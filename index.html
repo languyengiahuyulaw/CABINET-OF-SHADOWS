@@ -2090,13 +2090,10 @@ if ('serviceWorker' in navigator) {
   // Áp giải 10 giây: dùng đúng tệp âm thanh người chơi xác nhận đã có.
   const arrestAudio=new Audio('./arrest-10s.mp3');arrestAudio.preload='auto';
   function showArrestSequence(m){
-    const wrapper=$('canvasWrapper');if(!wrapper)return;
-    let overlay=$('arrestOverlay');if(!overlay){overlay=document.createElement('div');overlay.id='arrestOverlay';wrapper.appendChild(overlay);}
-    overlay.innerHTML='<div id="arrestVehicle">🚓 👮</div><div style="position:absolute;right:12px;top:5px;color:#fecaca;font:20px VT323;text-shadow:0 0 5px #ef4444">ÁP GIẢI 10 GIÂY</div>';
-    if(sfx.enabled){try{arrestAudio.currentTime=0;arrestAudio.play().catch(()=>{});}catch(e){}}
-    setTimeout(()=>{overlay?.remove();},10000);
-    $('arrestInfoText').textContent=`Bộ trưởng ${m.role} (${m.name}) đã bị áp giải. Ghế được niêm phong đến hết phiên hiện tại; việc bổ nhiệm chỉ được đề xuất ở phiên tiếp theo.`;
-    $('arrestInfoModal').classList.remove('hidden');setTimeout(()=>$('arrestInfoModal')?.classList.add('hidden'),2300);
+    const wrapper=$('canvasWrapper');if(!wrapper)return;let overlay=$('arrestOverlay');if(!overlay){overlay=document.createElement('div');overlay.id='arrestOverlay';wrapper.appendChild(overlay);}
+    overlay.innerHTML=`<div class="ncb-arrest-text">ĐỌC LỆNH BẮT — THI HÀNH QUYẾT ĐỊNH</div><div class="ncb-cop paper"><div class="cap"></div><div class="band"></div><div class="head"></div><div class="body"></div><div class="badge">★</div><div class="leg"></div><div class="leg r"></div><div class="prop">LỆNH<br>BẮT</div></div><div class="ncb-cop cuffs"><div class="cap"></div><div class="band"></div><div class="head"></div><div class="body"></div><div class="badge">★</div><div class="leg"></div><div class="leg r"></div><div class="prop"></div></div><div style="position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#fef3c7;font:22px VT323">${m.role} — ĐANG THI HÀNH LỆNH BẮT</div>`;
+    if(sfx.enabled){try{arrestAudio.currentTime=0;arrestAudio.play().catch(()=>{});}catch(e){}}setTimeout(()=>overlay?.remove(),10000);
+    $('arrestInfoText').textContent=`Bộ trưởng ${m.role} (${m.name}) đã bị bắt giữ và áp giải.`;$('arrestInfoModal').classList.remove('hidden');setTimeout(()=>$('arrestInfoModal')?.classList.add('hidden'),2300);
   }
   const oldExecuteFireMinister=executeFireMinister;
   executeFireMinister=function(m){
@@ -2168,7 +2165,7 @@ if ('serviceWorker' in navigator) {
     if(state.phase!=='lobby')return;
     state.phase='voting';state.voteIndex=0;state.voteYes=0;state.voteNo=0;state.playerVote=null;
     selectMinister(null);$('dmPopup').classList.add('hidden');$('btnCallVote').classList.add('hidden');$('btnCoolDown').classList.add('hidden');$('votingBanner').classList.remove('hidden');$('votingBannerTitle').textContent=state.isNoConfidence?'BIỂU QUYẾT BẤT TÍN NHIỆM CHỦ TỌA!':'BIỂU QUYẾT NỘI CÁC';$('voteYesCount').textContent='0';$('voteNoCount').textContent='0';
-    const voters=state.ministers.filter(m=>!m.vacant);const threshold=Math.floor((voters.length+1)/2)+1;
+    const voters=state.ministers.filter(m=>!m.vacant&&!m.hearingAbsent);const threshold=Math.floor((voters.length+1)/2)+1;
     $('voteProgressText').textContent=`Đang kiểm phiếu ${voters.length} ghế mở + phiếu Thủ tướng; quá bán ≥${threshold}/${voters.length+1}.`;
     sfx.playGavel();triggerShake();let i=0;
     const step=()=>{if(i>=voters.length){state.phase='playerVote';$('playerVoteSummary').textContent=`Tạm tính: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Ngưỡng thông qua: ${threshold}/${voters.length+1}.`;const show=state.isNoConfidence&&state.publicSupport>=state.publicThreshold;$('btnUseSeal').classList.toggle('hidden',!show);$('playerVoteBox').classList.remove('hidden');return;}
@@ -2181,4 +2178,130 @@ if ('serviceWorker' in navigator) {
       state.phase='ended';let note='';
       if(won){state.consecutiveTies=0;if(state.governmentShutdown){state.governmentShutdown=false;state.shutdownResolved++;addLog('🏛️ CHÍNH PHỦ HOẠT ĐỘNG TRỞ LẠI: đã phá được thế bế tắc.','text-emerald-300 font-bold');}state.passedPolicies++;state.consecutivePasses++;state.budget+=25;state.power+=12;state.tension=Math.max(0,state.tension-12);state.publicSupport=Math.min(100,state.publicSupport+25);if(state.isNoConfidence){state.noConfCooldown=3;unlock('survivor');}sfx.playWin();note=`Đề án được thông qua ${state.voteYes}/${total} phiếu (cần ${threshold}).`;
       }else if(tie){state.consecutiveTies++;state.consecutivePasses=0;sfx.playLose();note=`HÒA PHIẾU ${state.voteYes}-${state.voteNo}. Đề án được chuyển sang phiên sau (${state.consecutiveTies}/3 lần hòa).`;if(state.consecutiveTies>=3&&!state.governmentShutdown){state.governmentShutdown=true;state.budget=Math.max(0,state.budget-45);state.publicSupport=Math.max(0,state.publicSupport-25);state.tension=Math.min(100,state.tension+25);addLog('🚨 CHÍNH PHỦ TẠM ĐÓNG CỬA: hòa phiếu quá 2 lần liên tiếp. Ngân sách và dư luận suy giảm mạnh.','text-rose-400 font-bold');}}
-      else{state.consecutiveTies=0;state.consecutivePasses=0;state.power=Math.max(0,state.power-8);state.tension=M
+      else{state.consecutiveTies=0;state.consecutivePasses=0;state.power=Math.max(0,state.power-8);state.tension=Math.min(100,state.tension+10);sfx.playLose();note=`Đề án bị bác bỏ ${state.voteYes}/${total} phiếu (cần ${threshold}).`;}
+      if(state.isNoConfidence&&!won){note+=' Thủ tướng không vượt qua bỏ phiếu bất tín nhiệm.';}
+      $('endModal').classList.remove('hidden');$('endYes').textContent=state.voteYes;$('endNo').textContent=state.voteNo;$('endIcon').textContent=won?'🏆':tie?'⚖️':'💔';$('endTitle').textContent=won?(state.isNoConfidence?'GIỮ VỮNG CHIẾC GHẾ!':'ĐỀ ÁN THÔNG QUA!'):tie?'HÒA PHIẾU — BẾ TẮC':'ĐỀ ÁN BỊ BÁC BỎ!';$('endTitle').className=`font-pixel text-4xl ${won?'text-emerald-400':tie?'text-amber-300':'text-rose-400'}`;$('endNote').textContent=`Phiếu của bạn: ${yes?'THUẬN':'CHỐNG'} | Dư luận: ${Math.round(state.publicSupport)}% | Ngưỡng: ${threshold}/${total}`;$('endDesc').textContent=note+(state.governmentShutdown?' Chính phủ đang tạm đóng cửa; hạ nhiệt sớm bị khóa.':'');$('btnNextRound').classList.remove('hidden');$('btnCallPublicEnd').classList.toggle('hidden',!(state.isNoConfidence&&!won&&state.publicSupport>=state.publicThreshold));if(state.isNoConfidence&&!won&&!tie)$('btnNextRound').classList.add('hidden');
+      evaluateAwards();updateUI();saveGameToStorage();
+    },350);
+  }
+  cloneAndBind('btnCallVote',startVotingAdvanced);cloneAndBind('btnVoteYes',()=>finishPlayerVote(true));cloneAndBind('btnVoteNo',()=>finishPlayerVote(false));
+  startVoting=startVotingAdvanced;castPlayerVote=finishPlayerVote;
+
+  // Giữ đề án khi hòa; chuyển phiên và xử lý ghế niêm phong ở đầu phiên mới.
+  const oldNext=$('btnNextRound');
+  if(oldNext){const fresh=oldNext.cloneNode(true);oldNext.parentNode.replaceChild(fresh,oldNext);fresh.addEventListener('click',()=>{
+    $('endModal').classList.add('hidden');
+    if(state.noConfCooldown>0)state.noConfCooldown--;
+    state.round++;
+    if(state.consecutiveTies>0||state.governmentShutdown){startRound(state.proposal,state.topic,-1,!!state.isNoConfidence);}
+    else if(state.tension>=100&&state.noConfCooldown===0){startRound('BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA','law',Math.floor(Math.random()*14),true);}
+    else{const prop=AI_PROPOSALS[Math.floor(Math.random()*AI_PROPOSALS.length)];const sponsor=state.round%2===0?Math.floor(Math.random()*14):-1;startRound(prop.title,prop.topic,sponsor,false);}
+    sfx.playGavel();
+  });}
+
+  // Khóa hạ nhiệt khi chính phủ tạm đóng cửa.
+  const oldCoolBudget=$('coolOptBudget'),oldCoolPower=$('coolOptPower');
+  [oldCoolBudget,oldCoolPower].forEach(b=>b?.addEventListener('click',e=>{if(state.governmentShutdown){e.stopImmediatePropagation();showToast('Chính phủ tạm đóng cửa: không thể hạ nhiệt bằng ngân sách hoặc chia sẻ quyền lực.');}},true));
+
+  // Điều chỉnh cooldown theo phiên; lưu và khôi phục đầy đủ các trường mới.
+  const oldSave=saveGameToStorage;
+  saveGameToStorage=function(){try{oldSave();}catch(e){}};
+  const oldLoad=loadGameFromObject;
+  loadGameFromObject=function(data){if(!oldLoad(data))return false;Object.assign(state,{pendingAppointments:data.pendingAppointments||[],currentAppointmentId:data.currentAppointmentId??null,sealedSeats:data.sealedSeats||[],arrestsThisRound:data.arrestsThisRound||0,consecutiveTies:data.consecutiveTies||0,governmentShutdown:!!data.governmentShutdown,pmFaction:data.pmFaction||null,appointmentStreakFaction:data.appointmentStreakFaction||null,appointmentStreak:data.appointmentStreak||0,warningsUsed:data.warningsUsed||{},actionsTotal:data.actionsTotal||0,dealsAccepted:data.dealsAccepted||0,threatsSucceeded:data.threatsSucceeded||0,passedPolicies:data.passedPolicies||0,consecutivePasses:data.consecutivePasses||0,massInvestigations:data.massInvestigations||0,shutdownResolved:data.shutdownResolved||0,unlockedAwards:data.unlockedAwards||[],sessionLog:data.sessionLog||[]});state.ministers.forEach(m=>{if(!m.crimeGroup)m.crimeGroup='two-warnings';if(!m.crimeName){const cr=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];m.crimeName=cr.names[0];}if(!Number.isFinite(m.warningCount))m.warningCount=0;});evaluateAwards();return true;};
+
+  // Hòa phiếu và đóng cửa được phản ánh ngay trên bảng chỉ số hiện có.
+  const oldAddLog=addLog;addLog=function(message,color){oldAddLog(message,color);state.sessionLog=state.sessionLog||[];state.sessionLog.push({round:state.round,day:state.day,message:String(message).replace(/<[^>]*>/g,''),time:new Date().toISOString()});if(state.sessionLog.length>500)state.sessionLog.shift();};
+  const previousOnload=window.onload;
+  window.onload=function(){
+    let restored=false;
+    try{const raw=localStorage.getItem('noi_cac_bong_dem_save_v1');if(raw){const data=JSON.parse(raw);if(data&&Array.isArray(data.ministers)&&data.ministers.length===14)restored=loadGameFromObject(data);}}catch(e){}
+    if(restored){resizeCanvas();gameLoop();state.phase=dataPhaseSafe(state.phase);$('startModal').classList.add('hidden');if(state.phase==='ended')$('endModal').classList.remove('hidden');if(state.phase==='appoint'){const id=state.currentAppointmentId??state.pendingAppointments.shift(),m=state.ministers[id];if(m)openAppointModal(id,m.role,m.faction);}updateUI();}
+    else if(previousOnload)previousOnload();
+  };
+  function dataPhaseSafe(phase){return ['lobby','voting','playerVote','ended','appoint'].includes(phase)?phase:'lobby';}
+
+  // Khôi phục tự động từ localStorage nếu có bản lưu hợp lệ.
+  try{const saved=localStorage.getItem('noi_cac_bong_dem_save_v1');if(saved){const parsed=JSON.parse(saved);if(parsed&&Array.isArray(parsed.ministers)&&parsed.ministers.length===14){Object.assign(state,parsed);state.ministers.forEach(m=>{if(!m.crimeGroup)m.crimeGroup='two-warnings';if(!m.crimeName){const cr=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];m.crimeName=cr.names[0];}if(!Number.isFinite(m.warningCount))m.warningCount=0;});}}}catch(e){}
+})();
+
+</script>
+
+<!-- NỘI CÁC BÓNG ĐÊM V4.0: nội dung chính sách, dư luận, điều trần và NPC -->
+<style id="ncb-v4-style">
+#ncbV4PolicyModal,#ncbV4Review{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.84);padding:14px}
+.ncb-v4-panel{width:min(760px,96vw);max-height:88vh;overflow:auto;background:#1b130f;border:3px solid #8c6d46;box-shadow:0 0 0 3px #080503,inset 0 0 20px #000;padding:16px;color:#f3e8d2;border-radius:6px}
+.ncb-v4-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:12px}
+.ncb-v4-card{background:linear-gradient(#422e22,#2a1c14);border:2px solid #9c7a4c;color:#fef3c7;padding:10px;text-align:left;cursor:pointer}
+.ncb-v4-card:hover{border-color:#eab308;background:#593e2e}
+.ncb-v4-btn{background:#422e22;border:2px solid #c49a58;color:#ffedc2;padding:8px 12px;margin:5px;cursor:pointer;font-family:'VT323',monospace;font-size:19px}
+#ncbV4News{border-left:3px solid #eab308;background:#21170f;padding:9px;margin:8px 0;font-size:12px}
+#arrestOverlay{position:absolute;inset:0;z-index:50;pointer-events:none;background:rgba(8,8,12,.72);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.ncb-cop{position:absolute;bottom:14%;width:100px;height:190px;image-rendering:pixelated;animation:ncbCopEnter 1.4s steps(7) both}
+.ncb-cop.paper{left:8%}.ncb-cop.cuffs{right:8%;animation-delay:.25s}
+.ncb-cop .cap{position:absolute;top:0;left:22px;width:56px;height:19px;background:#24502e;border:4px solid #172e1d;border-radius:8px 8px 2px 2px}
+.ncb-cop .band{position:absolute;top:13px;left:22px;width:56px;height:8px;background:#9b2630;border:2px solid #d5b56c}
+.ncb-cop .head{position:absolute;top:22px;left:30px;width:40px;height:42px;background:#d9a77e;border:3px solid #39261d}
+.ncb-cop .body{position:absolute;top:65px;left:14px;width:72px;height:88px;background:#285b36;border:4px solid #173622}
+.ncb-cop .badge{position:absolute;top:76px;left:42px;width:16px;height:18px;background:#d7bd72;border:2px solid #fff0ad}
+.ncb-cop .leg{position:absolute;top:149px;left:22px;width:23px;height:37px;background:#1d3325;border:3px solid #101d16}.ncb-cop .leg.r{left:55px}
+.ncb-cop .prop{position:absolute;z-index:2;top:75px;left:75px;width:34px;height:45px;background:#f2e7c8;color:#24180e;border:3px solid #9e814c;font:10px monospace;text-align:center;padding-top:8px;transform:rotate(8deg)}
+.ncb-cop.cuffs .prop{width:32px;height:15px;top:89px;left:73px;background:transparent;border:4px solid #cbd5e1;border-radius:14px;transform:rotate(-15deg)}
+.ncb-arrest-text{position:absolute;top:8%;left:0;right:0;text-align:center;color:#fecaca;font:28px VT323;text-shadow:0 0 8px #ef4444}
+@keyframes ncbCopEnter{from{transform:translateX(160px);opacity:.1}to{transform:translateX(0);opacity:1}}
+@media(max-width:600px){.ncb-cop{transform:scale(.72);transform-origin:bottom}.ncb-cop.paper{left:0}.ncb-cop.cuffs{right:0}}
+</style>
+<script id="ncb-v4-engine">
+(()=>{'use strict';
+const $=id=>document.getElementById(id); const log=(t,c='text-amber-200')=>{try{addLog(t,c)}catch(e){}};
+const policyBank={
+'Tài chính':[
+['Cải cách thuế thu nhập cá nhân','Điều chỉnh biểu thuế lũy tiến, mở rộng diện giảm trừ và số hóa quản lý thuế.'],['Kỷ luật ngân sách trung hạn','Thiết lập trần chi thường xuyên, đánh giá hiệu quả đầu tư công và công khai nghĩa vụ tài khóa.'],['Quỹ bình ổn giá thiết yếu','Xây dựng cơ chế dự phòng có kiểm toán để giảm cú sốc giá hàng hóa thiết yếu.']],
+'Công thương':[['Phát triển công nghiệp hỗ trợ','Ưu đãi có điều kiện cho doanh nghiệp nội địa tham gia chuỗi cung ứng.'],['Bảo vệ người tiêu dùng số','Tăng trách nhiệm sàn thương mại điện tử và cơ chế xử lý hàng giả.'],['Dự trữ năng lượng chiến lược','Đa dạng hóa nguồn cung và nâng năng lực dự trữ năng lượng.']],
+'Giao thông':[['Vận tải công cộng liên vùng','Kết nối xe buýt, đường sắt và trung tâm trung chuyển.'],['An toàn giao thông học đường','Tổ chức vùng tốc độ thấp, hạ tầng đi bộ và kiểm tra phương tiện đưa đón.'],['Đầu tư bảo trì hạ tầng','Ưu tiên bảo trì dựa trên dữ liệu và công khai tiến độ công trình.']],
+'Quốc phòng':[['Công nghiệp quốc phòng tự chủ','Phát triển năng lực nghiên cứu, bảo dưỡng và sản xuất trong nước.'],['An ninh mạng hạ tầng trọng yếu','Thiết lập tiêu chuẩn ứng phó sự cố cho hệ thống thiết yếu.'],['Nâng cao năng lực cứu hộ','Tăng phối hợp liên ngành trong phòng chống thiên tai và cứu nạn.']],
+'Nội vụ':[['Cải cách tiền lương công vụ','Gắn thu nhập với vị trí việc làm, kết quả và trách nhiệm giải trình.'],['Đánh giá công chức đa chiều','Kết hợp chỉ tiêu định lượng, phản hồi người dân và kiểm tra độc lập.'],['Đơn giản hóa thủ tục hành chính','Rà soát quy trình, giảm giấy tờ và rút ngắn thời gian giải quyết.']],
+'Tư pháp':[['Rà soát chất lượng văn bản quy phạm','Đánh giá tính thống nhất, khả thi và chi phí tuân thủ.'],['Trợ giúp pháp lý cộng đồng','Mở rộng tư vấn miễn phí cho nhóm yếu thế và địa bàn khó tiếp cận.'],['Công khai hóa thi hành án','Tăng minh bạch quy trình và cơ chế giám sát việc thi hành.']],
+'An ninh':[['Phòng chống tội phạm công nghệ cao','Tăng năng lực điều tra số và bảo vệ dữ liệu cá nhân.'],['Bảo vệ dữ liệu công dân','Quy định chặt việc thu thập, chia sẻ và lưu trữ dữ liệu.'],['An toàn cộng đồng đô thị','Nâng hiệu quả tiếp nhận tin báo và phối hợp phòng ngừa tại cơ sở.']],
+'Y tế':[['Y tế cơ sở làm nền tảng','Tăng năng lực khám chữa bệnh ban đầu và quản lý sức khỏe liên tục.'],['Minh bạch giá thuốc và thiết bị','Công khai cấu phần giá, đấu thầu và chất lượng cung ứng.'],['Quỹ dự phòng y tế công cộng','Bảo đảm nguồn lực ứng phó dịch bệnh và tình huống khẩn cấp.']],
+'Lao động':[['Bảo hiểm thất nghiệp linh hoạt','Hỗ trợ đào tạo lại và kết nối việc làm cho người lao động.'],['An toàn lao động ngành rủi ro','Tăng thanh tra theo nguy cơ và trách nhiệm của người sử dụng lao động.'],['Nâng kỹ năng lao động số','Đồng tài trợ đào tạo kỹ năng mới cho lao động chuyển đổi nghề.']],
+'Nông nghiệp':[['Nông nghiệp thích ứng khí hậu','Hỗ trợ chuyển đổi cây trồng và hệ thống tưới tiết kiệm.'],['Truy xuất nguồn gốc nông sản','Chuẩn hóa dữ liệu chuỗi cung ứng và kiểm soát chất lượng.'],['Liên kết hợp tác xã và doanh nghiệp','Khuyến khích hợp đồng bao tiêu minh bạch, chia sẻ rủi ro.']],
+'Văn hóa':[['Bảo tồn di sản gắn sinh kế','Kết hợp bảo tồn, du lịch có trách nhiệm và lợi ích cộng đồng.'],['Không gian văn hóa công cộng','Phát triển thư viện, sân chơi và hoạt động nghệ thuật cơ sở.'],['Công nghiệp văn hóa sáng tạo','Hỗ trợ bản quyền và doanh nghiệp sáng tạo trong nước.']],
+'Giáo dục':[['Tự chủ gắn trách nhiệm giải trình','Công khai chất lượng, tài chính và chuẩn đầu ra cơ sở giáo dục.'],['Giảm áp lực học đường','Đổi mới đánh giá, tư vấn tâm lý và giảm hành chính cho giáo viên.'],['Học liệu số dùng chung','Xây dựng kho học liệu mở có kiểm định chất lượng.']],
+'Ngoại giao':[['Ngoại giao kinh tế địa phương','Hỗ trợ địa phương kết nối đầu tư, thương mại và công nghệ.'],['Bảo hộ công dân chủ động','Nâng năng lực cảnh báo, hỗ trợ khẩn cấp và phối hợp lãnh sự.'],['Hợp tác chuyển giao công nghệ','Ưu tiên chương trình có đào tạo nhân lực và tiếp nhận tri thức.']],
+'Thông tin':[['Minh bạch thông tin chính sách','Công bố đánh giá tác động, dữ liệu và tiến độ thực hiện.'],['Chống tin giả có trách nhiệm','Phối hợp xác minh nhanh, bảo vệ quyền tiếp cận thông tin hợp pháp.'],['Tham vấn công chúng trực tuyến','Mở cổng góp ý có phản hồi và công khai tổng hợp ý kiến.']]
+};
+const s=state; if(!s)return;
+const ensure=()=>{s.v4=s.v4||{policyProtests:{},pendingReview:null,hearing:null,reviewVote:false,policyHistory:[],policySerial:0};return s.v4};
+const v=ensure();
+// Tạo danh mục chính sách có thể tra cứu theo từng bộ trưởng.
+function allPolicies(){return s.ministers.flatMap(m=>(policyBank[m.role]||[]).map((p,i)=>({ministerId:m.id,minister:m.name,role:m.role,title:p[0],description:p[1],index:i,topic:({'Tài chính':'economy','Công thương':'economy','Giao thông':'economy','Quốc phòng':'defense','Nội vụ':'law','Tư pháp':'law','An ninh':'defense','Y tế':'health','Lao động':'health','Nông nghiệp':'env','Văn hóa':'law','Giáo dục':'health','Ngoại giao':'law','Thông tin':'law'})[m.role]||'law'})));}
+function policyModal(){let old=$('ncbV4PolicyModal');if(old)old.remove();let el=document.createElement('div');el.id='ncbV4PolicyModal';el.innerHTML=`<div class="ncb-v4-panel"><div style="font:30px VT323;color:#facc15">DANH MỤC ĐỀ ÁN NỘI CÁC</div><p style="font-size:12px">Mỗi bộ trưởng có tối thiểu 3 đề án chuyên ngành. Chọn một đề án để đưa ra phiên họp.</p><div class="ncb-v4-grid" id="ncbV4PolicyGrid"></div><button class="ncb-v4-btn" id="ncbV4PolicyClose">ĐÓNG</button></div>`;document.body.appendChild(el);let grid=$('ncbV4PolicyGrid');allPolicies().forEach(p=>{let b=document.createElement('button');b.className='ncb-v4-card';b.innerHTML=`<b>${p.title}</b><div style="font-size:11px;margin-top:5px">${p.role} — ${p.minister}</div><div style="font-size:11px;margin-top:5px;color:#d6c4a1">${p.description}</div>`;b.onclick=()=>{el.remove();v.policySerial++;v.currentPolicy=p;startRound(p.title,p.topic,p.ministerId,false);s.proposal=p.title;s.topic=p.topic;log(`📜 ${p.minister} trình đề án: ${p.title}.`,'text-amber-300 font-bold');updateUI();};grid.appendChild(b)});$('ncbV4PolicyClose').onclick=()=>el.remove();}
+// Gắn nút mở danh mục vào giao diện hiện tại, không thay bố cục canvas.
+const policyBtn=document.createElement('button');policyBtn.id='ncbV4PolicyButton';policyBtn.className='rpg-btn px-3 py-2 rounded font-pixel text-lg';policyBtn.textContent='📚 DANH MỤC 42 ĐỀ ÁN';policyBtn.onclick=policyModal;const anchor=$('btnCallVote');if(anchor?.parentElement)anchor.parentElement.insertBefore(policyBtn,anchor);
+// Dự báo dư luận ngẫu nhiên, không mặc định mọi chính sách đều bị phản đối.
+const oldStartRound=window.startRound;window.startRound=function(...args){let out=oldStartRound.apply(this,args);if(!s.isNoConfidence&&!v.reviewVote){let chance=.24+(s.tension/100)*.12+(s.publicSupport<30?.08:0);let protest=Math.random()<chance;v.currentPolicy=v.currentPolicy||null;v.forecast=protest?'negative':(Math.random()<.28?'mixed':'positive');let news=$('ncbV4News');if(!news){news=document.createElement('div');news.id='ncbV4News';let logBox=$('logList');if(logBox?.parentElement)logBox.parentElement.insertBefore(news,logBox);}news.innerHTML=protest?`📰 <b>DƯ LUẬN & BÁO CHÍ:</b> Một bộ phận người dân bày tỏ lo ngại, có nguy cơ xuống đường nếu đề án được thông qua. Đây là dự báo, chưa phải biểu tình.`:`📰 <b>DƯ LUẬN & BÁO CHÍ:</b> Phản ứng ban đầu tương đối ổn định; chưa ghi nhận dấu hiệu phản đối lớn.`;v.forecastProtest=protest;}return out;};
+function protestKey(){return (s.proposal||'').toLowerCase().trim();}
+function showReviewControls(){let modal=$('endModal');if(!modal)return;let old=$('ncbV4ReviewControls');if(old)old.remove();let p=v.pendingReview;if(!p)return;let box=document.createElement('div');box.id='ncbV4ReviewControls';box.style.cssText='margin-top:12px;padding:10px;border:2px solid #b7791f;background:#21170f';box.innerHTML=`<div style="font:24px VT323;color:#fbbf24">📣 DƯ LUẬN SAU PHIÊN HỌP</div><p style="font-size:12px">Người dân đã xuống đường phản đối đề án <b>${p.title}</b>. Số phiên biểu tình liên tiếp: <b>${p.sessions}/2+</b>.</p><button class="ncb-v4-btn" id="ncbV4ReviewYes">🔄 XEM XÉT LẠI & BỎ PHIẾU LẠI</button><button class="ncb-v4-btn" id="ncbV4ReviewNo">➡️ KHÔNG XEM XÉT — CHUYỂN ĐỀ ÁN KHÁC</button>`;modal.querySelector('.ncb-v4-panel')?.appendChild(box);$('btnNextRound')?.classList.add('hidden');$('ncbV4ReviewYes').onclick=()=>{v.reviewVote=true;v.pendingReview=null;box.remove();$('endModal').classList.add('hidden');startRound(p.title,p.topic,p.ministerId,false);v.reviewVote=true;startVoting();};$('ncbV4ReviewNo').onclick=()=>{v.reviewVote=false;v.pendingReview=null;box.remove();$('endModal').classList.add('hidden');goNextPolicy();};}
+function goNextPolicy(){s.round++;if(s.noConfCooldown>0)s.noConfCooldown--;let p=allPolicies().filter(x=>x.title!==s.proposal)[Math.floor(Math.random()*Math.max(1,allPolicies().filter(x=>x.title!==s.proposal).length))];if(p){v.currentPolicy=p;startRound(p.title,p.topic,p.ministerId,false);}else{const q=AI_PROPOSALS[Math.floor(Math.random()*AI_PROPOSALS.length)];startRound(q.title,q.topic,-1,false);}updateUI();}
+// V4 vote resolution wraps V2. Existing vote counts, thresholds and shutdown logic remain intact.
+let v4ProcessedRound=-1;let v4PassedBaseline=0;const v4OriginalStart=window.startRound;window.startRound=function(...args){v4PassedBaseline=s.passedPolicies||0;return v4OriginalStart.apply(this,args);};const v4EndObserver=new MutationObserver(()=>{const modal=$('endModal');if(!modal||modal.classList.contains('hidden')||s.phase!=='ended'||s.isNoConfidence||v4ProcessedRound===s.round)return;v4ProcessedRound=s.round;setTimeout(()=>{const passed=(s.passedPolicies||0)>v4PassedBaseline;const key=protestKey();if(passed&&v.forecastProtest&&!v.reviewVote){let rec=v.policyProtests[key]||{sessions:0,title:s.proposal,ministerId:s.sponsorId,topic:s.topic};rec.sessions++;rec.lastRound=s.round;v.policyProtests[key]=rec;v.pendingReview=rec;s.publicSupport=Math.max(0,s.publicSupport-8);s.tension=Math.min(100,s.tension+7);log(`📣 BIỂU TÌNH: người dân phản đối chính sách “${s.proposal}”. Dư luận giảm 8%, căng thẳng tăng 7%.`,'text-rose-300 font-bold');showReviewControls();}else if(passed){log('📰 Dư luận ghi nhận phản ứng trái chiều nhưng chưa hình thành biểu tình.','text-sky-200');}v.reviewVote=false;saveGameToStorage?.();},500);});v4EndObserver.observe($('endModal'),{attributes:true,attributeFilter:['class']});
+// Hearing cycle: protest continues across sessions; absent in session 3; Congress rejects after session 3; returns in session 4.
+const oldNextBtn=$('btnNextRound');if(oldNextBtn){const b=oldNextBtn.cloneNode(true);oldNextBtn.parentNode.replaceChild(b,oldNextBtn);b.addEventListener('click',()=>{if(v.pendingReview){showReviewControls();return;}const h=v.hearing;if(h&&h.stage==='hearing'&&s.round>=3){h.stage='rejected';log(`🏛️ QUỐC HỘI BÁC BỎ ĐỀ ÁN GÂY TRANH CÃI: ${h.title}.`,'text-rose-300 font-bold');}if(h&&h.stage==='hearing'&&s.round===2){const m=s.ministers[h.ministerId];if(m){m.hearingAbsent=true;log(`⚖️ Bộ trưởng ${m.role} phải vắng mặt ở phiên 3 để điều trần trước Quốc hội.`,'text-amber-300 font-bold');}}if(h&&h.stage==='rejected'&&s.round>=3){const m=s.ministers[h.ministerId];if(m){m.hearingAbsent=false;m.hearingSensitive=true;}h.stage='returned';log(`⚖️ Bộ trưởng ${m?.role||'liên quan'} trở lại Nội các ở phiên 4; tâm lý nhạy cảm hơn.`,'text-sky-300');}goNextPolicy();});}
+// After two consecutive protest sessions, trigger hearing process.
+const originalReviewYes=$('ncbV4ReviewYes');
+const origShow=showReviewControls;showReviewControls=function(){origShow();const p=v.pendingReview;if(p&&p.sessions>=2&&!v.hearing){v.hearing={stage:'hearing',title:p.title,ministerId:p.ministerId};log('🏛️ QUỐC HỘI YÊU CẦU BỘ TRƯỞNG TRÌNH ĐỀ ÁN ĐIỀU TRẦN DO BIỂU TÌNH KÉO DÀI QUÁ 2 PHIÊN.','text-rose-300 font-bold');}};
+// Missing minister is visibly labelled on the chair and excluded from vote.
+const oldDraw=window.drawMinister;window.drawMinister=function(m,W,H){if(m.hearingAbsent){const x=m.nx*W,y=m.ny*H;ctx.save();ctx.fillStyle='#34251b';ctx.fillRect(x-34,y-19,68,44);ctx.strokeStyle='#d6b36b';ctx.strokeRect(x-34,y-19,68,44);ctx.fillStyle='#f8d88a';ctx.font='bold 10px Chakra Petch';ctx.textAlign='center';ctx.fillText('ĐANG BỊ',x,y-2);ctx.fillText('ĐIỀU TRẦN',x,y+11);ctx.restore();return;}oldDraw.call(this,m,W,H);if(/^Bà\s/.test(m.name||'')){const x=m.nx*W,y=m.ny*H,sc=Math.max(.72,Math.min(1.15,Math.min(W/760,H/460)));ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.fillStyle=m.hair||'#1c1917';ctx.fillRect(-13,-19,5,25);ctx.fillRect(8,-19,5,25);ctx.fillRect(-12,3,4,11);ctx.fillRect(9,3,4,11);const outfit=m.attire||(['vest','dress','aodai'][m.id%3]);m.attire=outfit;if(outfit==='dress'){ctx.fillStyle='#7f1d1d';ctx.fillRect(-15,9,30,19);ctx.fillStyle='#e8c98d';ctx.fillRect(-3,8,6,5);}else if(outfit==='aodai'){ctx.fillStyle='#0f766e';ctx.fillRect(-14,8,28,21);ctx.fillStyle='#e8d5a8';ctx.fillRect(-2,8,4,21);}else{ctx.fillStyle='#263b64';ctx.fillRect(-15,8,30,18);ctx.fillStyle='#e8d5a8';ctx.fillRect(-2,8,4,13);}ctx.restore();}};
+// Arrest sequence đã được thay trực tiếp trong extension V2 để giữ đúng closure xử lý bắt giữ.
+// Persist V4-specific states in the same existing save object.
+const oldSave=window.saveGameToStorage;window.saveGameToStorage=function(){s.v4=v;return oldSave?.();};const oldLoad=window.loadGameFromObject;window.loadGameFromObject=function(data){const ok=oldLoad?.(data);if(ok){Object.assign(v,data.v4||{});s.v4=v;}return ok;};
+// Mark absent ministers as non-voting in advanced vote engine through state filtering.
+const voteButtons=['btnCallVote'];const originalOpenSeatCount=window.openSeatCount;window.openSeatCount=function(){return s.ministers.filter(m=>!m.vacant&&!m.hearingAbsent).length;};const originalVote=window.startVoting;window.startVoting=function(){if(v.hearing?.stage==='hearing'&&s.round===3){const m=s.ministers[v.hearing.ministerId];if(m)m.hearingAbsent=true;}return originalVote?.();};
+// Add a subtle label to selected minister panel for sensitive return.
+const oldPanel=window.renderMinisterPanel;window.renderMinisterPanel=function(m){const r=oldPanel?.(m);if(m?.hearingSensitive){const panel=$('ministerPanel')||$('ministerDetail')||$('ministerInfo');if(panel&&!panel.querySelector('.ncb-v4-sensitive')){const x=document.createElement('div');x.className='ncb-v4-sensitive';x.style.cssText='color:#fbbf24;font-size:11px;border:1px solid #a16207;padding:4px;margin-top:4px';x.textContent='TÂM LÝ NHẠY CẢM SAU ĐIỀU TRẦN';panel.appendChild(x);}}return r;};
+try{saveGameToStorage?.();}catch(e){}
+})();
+</script>
+
+</body>
+</html>
