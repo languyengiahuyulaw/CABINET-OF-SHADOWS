@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Nội các bóng đêm 2.1</title>
+    <title>Nội các bóng đêm 2.2</title>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#2c1e16">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Nội Các Bóng Đêm 2.1">
+    <meta name="apple-mobile-web-app-title" content="Nội Các v2.2">
     <link rel="apple-touch-icon" href="./icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -231,9 +231,12 @@
             <div class="w-9 h-9 rounded bg-amber-900/60 border-2 border-amber-500 flex items-center justify-center text-xl shrink-0">🏛️</div>
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                    <h1 class="font-pixel text-2xl sm:text-3xl leading-none text-amber-400 tracking-wider">Nội các bóng đêm 2.1</h1>
+                    <h1 class="font-pixel text-2xl sm:text-3xl leading-none text-amber-400 tracking-wider">Nội các bóng đêm 2.2</h1>
                     <span id="uiSponsorBadge" class="text-[10px] sm:text-xs px-2 py-0.5 rounded font-bold bg-amber-900/80 border border-amber-500 text-amber-200">
                         VÁN CỜ QUYỀN LỰC
+                    </span>
+                    <span id="uiPlayerFactionBadge" class="text-[10px] sm:text-xs px-2 py-0.5 rounded font-bold bg-stone-900 border border-amber-700/70 text-amber-200/85">
+                        🛡️ Phe cánh: Chưa xác định
                     </span>
                 </div>
                 <p id="proposalTitle" class="text-[11px] sm:text-xs text-amber-200/85 truncate max-w-[240px] sm:max-w-sm md:max-w-md">Đề án: Đang chờ đề xuất...</p>
@@ -332,6 +335,16 @@
                     <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>Kỹ trị</span>
                 </div>
 
+                <!-- Bảng Phủ quyết Đề án Phe đối lập cùng Phe cánh -->
+                <div id="vetoBox" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 rpg-box p-4 border-rose-400 bg-black/95 text-center w-[92%] max-w-md shadow-2xl">
+                    <div class="font-pixel text-2xl text-rose-300 tracking-wide">🛡️ PHỦ QUYẾT ĐỀ ÁN PHE ĐỐI LẬP</div>
+                    <p id="vetoSummary" class="text-xs sm:text-sm text-amber-100 mt-1 mb-3 leading-relaxed"></p>
+                    <div class="flex items-center justify-center gap-3">
+                        <button id="btnVetoYes" class="rpg-btn rpg-btn-no flex-1 py-2.5 rounded font-pixel text-xl">🚫 CÙNG PHỦ QUYẾT</button>
+                        <button id="btnVetoSkip" class="rpg-btn flex-1 py-2.5 rounded font-pixel text-xl">⏭️ KHÔNG PHỦ QUYẾT</button>
+                    </div>
+                </div>
+
                 <!-- Banner Bỏ phiếu -->
                 <div id="votingBanner" class="hidden absolute top-11 left-1/2 -translate-x-1/2 z-20 bg-black/92 border-2 border-amber-400 rounded-lg px-5 py-2.5 text-center shadow-2xl min-w-[280px] sm:min-w-[340px]">
                     <div id="votingBannerTitle" class="font-pixel text-amber-300 text-lg tracking-widest">BIỂU QUYẾT NỘI CÁC (14+1 PHIẾU)</div>
@@ -412,6 +425,9 @@
             <div id="emptyPanel" class="flex-1 flex flex-col items-center justify-center text-center p-4 gap-3 text-amber-200/75">
                 <div class="text-5xl opacity-85">⚖️</div>
                 <h2 class="font-pixel text-2xl text-amber-300">BÀN CỜ QUYỀN LỰC</h2>
+                <div id="sideFactionStatus" class="w-full bg-amber-950/50 border border-amber-500/60 rounded px-2.5 py-1.5 text-xs text-amber-100 font-semibold">
+                    🛡️ Phe cánh người chơi: Chưa xác định (bổ nhiệm ≥2 người cùng phe liên tục)
+                </div>
                 <p class="text-xs sm:text-sm leading-relaxed">
                     Nhấp vào một Bộ trưởng trên <strong>Bàn họp 2D</strong> hoặc chuyển sang <strong>Danh sách 14 Bộ</strong> để thao tác nhanh trên điện thoại!
                 </p>
@@ -420,7 +436,7 @@
                     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> <span><strong>Do dự (40–64%)</strong>: Dễ bị đi đêm tác động</span></div>
                     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> <span><strong>Phản đối (&lt;40%)</strong>: Bỏ CHỐNG (cau có, lắc đầu)</span></div>
                     <div class="flex items-center gap-2"><span class="text-yellow-300 font-bold">👑</span> <span><strong>Phe đa số (≥8/14)</strong>: Dễ tán thành, bớt nóng giận, kháng lôi kéo</span></div>
-                    <div class="flex items-center gap-2"><span class="text-rose-400 font-bold">⚔️</span> <span><strong>Phe thiểu số</strong>: Dễ tăng 🔥 nếu bị đè ép hoặc sa thải oan</span></div>
+                    <div class="flex items-center gap-2"><span class="text-amber-300 font-bold">🛡️</span> <span><strong>Phe cánh của bạn</strong>: Bổ nhiệm ≥2 lần liên tục cùng phe để cùng phủ quyết đề án đối lập</span></div>
                 </div>
             </div>
 
@@ -430,6 +446,7 @@
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span id="mRole" class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">BỘ TRƯỞNG</span>
                             <span id="mFactionBadge" class="text-[10px] px-1.5 py-0.5 rounded font-bold border">Kinh tế</span>
+                            <span id="mAllyFactionTag" class="hidden text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 border border-amber-400 text-amber-200">🛡️ PHE BẠN</span>
                         </div>
                         <h2 id="mName" class="font-pixel text-2xl sm:text-3xl text-amber-100 leading-none mt-0.5">Ông Hoàng</h2>
                     </div>
@@ -603,8 +620,8 @@
         <div class="rpg-box max-w-2xl w-full p-5 sm:p-6 flex flex-col gap-4 border-amber-500 my-auto">
             <div class="text-center">
                 <div class="text-4xl sm:text-5xl mb-1">🏛️</div>
-                <h1 class="font-pixel text-4xl sm:text-5xl text-amber-400 tracking-wider leading-none">Nội các bóng đêm 2.1</h1>
-                <p class="font-pixel text-xl text-amber-200/90 mt-1">TỐI ƯU DI ĐỘNG • ĐA SỐ PHE &amp; BỘ DANH HIỆU</p>
+                <h1 class="font-pixel text-4xl sm:text-5xl text-amber-400 tracking-wider leading-none">Nội các bóng đêm 2.2</h1>
+                <p class="font-pixel text-xl text-amber-200/90 mt-1">PHE CÁNH LIÊN MINH &amp; PHỦ QUYẾT ĐỀ ÁN ĐỐI LẬP</p>
             </div>
 
             <div class="space-y-2">
@@ -650,7 +667,7 @@
         <div class="rpg-box max-w-3xl w-full p-5 border-amber-400 flex flex-col gap-3.5 my-auto">
             <div class="text-center">
                 <div class="font-pixel text-3xl text-amber-300">🪑 BỔ NHIỆM TÂN BỘ TRƯỞNG (ĐỦ 4 PHE)</div>
-                <p id="appointSubtitle" class="text-xs sm:text-sm text-amber-100/85 mt-1">Ghế đang trống. Chọn 1 ứng viên (mỗi phe sẽ tăng +14% thiện cảm cho các thành viên còn lại cùng phe):</p>
+                <p id="appointSubtitle" class="text-xs sm:text-sm text-amber-100/85 mt-1">Ghế đang trống. Chọn 1 ứng viên (bổ nhiệm ≥2 lần liên tục cùng phe sẽ thiết lập Phe cánh của bạn):</p>
             </div>
             <div id="candidateList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
@@ -947,7 +964,7 @@ const SKIN_COLORS = ["#fde0c5", "#f5cba7", "#eac086", "#f0c8a0"];
 const REPLACEMENT_NAMES = ["Ông Đạt", "Bà Vy", "Ông Trung", "Bà Linh", "Ông Lâm", "Bà Trang", "Ông Quang", "Bà Ngọc", "Ông Nam", "Bà Hà", "Ông Khoa", "Bà My"];
 
 // ============================================================================
-// 3. TRẠNG THÁI GAME & HELPER PHE ĐA SỐ / THIỂU SỐ
+// 3. TRẠNG THÁI GAME & HELPER PHE ĐA SỐ / THIỂU SỐ / PHE CÁNH NGƯỜI CHƠI
 // ============================================================================
 const state = {
     phase: 'start',
@@ -955,6 +972,10 @@ const state = {
     round: 1,
     firedCount: 0,
     appointedCount: 0,
+    streakFaction: null,
+    streakCount: 0,
+    playerFaction: null,
+    pendingVetoContext: null,
     usedCoolDownThisRound: false,
     usedPublicCallThisRound: false,
     usedCampaignThisRound: false,
@@ -1015,6 +1036,52 @@ function isMinorityMinister(m) {
     return Boolean(maj && m.faction !== maj.id);
 }
 
+function isPlayerAllyFaction(factionKey) {
+    return Boolean(state.playerFaction && factionKey === state.playerFaction);
+}
+
+function recordAppointmentStreak(appointedFaction) {
+    if (state.streakFaction === appointedFaction) {
+        state.streakCount += 1;
+    } else {
+        state.streakFaction = appointedFaction;
+        state.streakCount = 1;
+    }
+    if (state.streakCount >= 2) {
+        const prev = state.playerFaction;
+        state.playerFaction = appointedFaction;
+        const fName = FACTIONS[appointedFaction].name;
+        if (prev !== appointedFaction) {
+            addLog(`🛡️ <strong>PHE CÁNH XÁC LẬP:</strong> Bạn đã bổ nhiệm liên tục <strong>${state.streakCount}</strong> người phe <strong>${fName}</strong> — Phe <strong>${fName}</strong> chính thức là phe cánh của bạn!`, "text-amber-300 font-bold");
+            spawnParticle(0.5, 0.22, `🛡️ PHE CÁNH: ${fName.toUpperCase()}`, FACTIONS[appointedFaction].color);
+        } else {
+            addLog(`🛡️ <strong>PHE CÁNH CỦNG CỐ:</strong> Chuỗi bổ nhiệm phe <strong>${fName}</strong> nâng lên <strong>${state.streakCount}</strong> người liên tiếp.`, "text-amber-200 font-semibold");
+        }
+    }
+}
+
+function updatePlayerFactionUI() {
+    const badge = document.getElementById('uiPlayerFactionBadge');
+    const sideStatus = document.getElementById('sideFactionStatus');
+    if (state.playerFaction && FACTIONS[state.playerFaction]) {
+        const f = FACTIONS[state.playerFaction];
+        badge.textContent = `🛡️ Phe cánh: ${f.name} (${state.streakCount}x)`;
+        badge.className = `text-[10px] sm:text-xs px-2 py-0.5 rounded font-bold border ${f.badge}`;
+        if (sideStatus) {
+            sideStatus.textContent = `🛡️ Phe cánh của bạn: Phe ${f.name} — Sẵn sàng cùng phủ quyết đề án phe đối lập!`;
+            sideStatus.className = `w-full rounded px-2.5 py-1.5 text-xs font-bold border ${f.badge}`;
+        }
+    } else {
+        const curLabel = state.streakFaction ? ` (${FACTIONS[state.streakFaction].name}: ${state.streakCount}/2)` : '';
+        badge.textContent = `🛡️ Phe cánh: Chưa xác định${curLabel}`;
+        badge.className = "text-[10px] sm:text-xs px-2 py-0.5 rounded font-bold bg-stone-900 border border-amber-700/70 text-amber-200/85";
+        if (sideStatus) {
+            sideStatus.textContent = `🛡️ Phe cánh: Chưa xác định${curLabel} (bổ nhiệm ≥2 người cùng phe liên tục)`;
+            sideStatus.className = "w-full bg-amber-950/50 border border-amber-500/60 rounded px-2.5 py-1.5 text-xs text-amber-100 font-semibold";
+        }
+    }
+}
+
 function shortProposal(s) { return s.length > 26 ? s.slice(0, 24) + "..." : s; }
 
 function detectTopic(text) {
@@ -1049,7 +1116,7 @@ function createCabinet(freshNames = false) {
         sweating: false,
         vacant: false,
         demand: "", demandTag: "", costType: 'money', cost: 25,
-        dealt: false, voteResult: null,
+        dealt: false, voteResult: null, vetoFlag: false,
         suit: SUIT_COLORS[(i + (freshNames ? 3 : 0)) % SUIT_COLORS.length],
         hair: HAIR_COLORS[(i * 2) % HAIR_COLORS.length],
         skin: SKIN_COLORS[i % SKIN_COLORS.length],
@@ -1063,6 +1130,10 @@ function initGame(playerProposal, topic) {
     state.round = 1;
     state.firedCount = 0;
     state.appointedCount = 0;
+    state.streakFaction = null;
+    state.streakCount = 0;
+    state.playerFaction = null;
+    state.pendingVetoContext = null;
     state.publicSupport = diff.publicStart;
     state.noConfCooldown = 0;
     state.antiCorruptionCooldown = 0;
@@ -1092,11 +1163,13 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
     state.selectedId = null;
     state.whisperLinks = [];
     state.spotlight = null;
+    state.pendingVetoContext = null;
     state.voteIndex = 0; state.voteYes = 0; state.voteNo = 0; state.playerVote = null;
     state.activeDM = null;
     state.pendingLeak = null;
     document.getElementById('dmPopup').classList.add('hidden');
     document.getElementById('leakModal').classList.add('hidden');
+    document.getElementById('vetoBox').classList.add('hidden');
 
     const cableTpl = INTL_CABLES[topic] || INTL_CABLES.economy;
     state.activeCable = {
@@ -1120,7 +1193,7 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
             ? "Hãy chứng minh ngài còn xứng đáng ngồi ghế Chủ tọa!"
             : picked.text.replace('{P}', pShort);
         m.demandTag = isNoConfidence ? "Tín nhiệm" : picked.tag;
-        m.dealt = false; m.voteResult = null; m.sweating = false; m.vacant = false;
+        m.dealt = false; m.voteResult = null; m.vetoFlag = false; m.sweating = false; m.vacant = false;
         m.luredByFaction = null;
         m.costType = Math.random() > 0.42 ? 'money' : 'power';
         m.cost = Math.round((m.costType === 'money' ? (22 + Math.floor(Math.random() * 16)) : (10 + Math.floor(Math.random() * 10))) * diff.costMult);
@@ -1180,8 +1253,69 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
             addLog(`👑 <strong>PHE ĐA SỐ (${maj.count}/14):</strong> Phe <strong>${maj.name}</strong> đang áp đảo (+10% tán thành, kháng nhẹ lôi kéo).`, "text-yellow-300 font-semibold");
         }
     }
+
+    // Kiểm tra đề án của phe đối lập để phe cánh phủ quyết trước và nhường quyền phủ quyết cho người chơi
+    if (!isNoConfidence && sponsorId !== -1 && state.playerFaction) {
+        const proposerFaction = state.ministers[sponsorId].faction;
+        if (proposerFaction !== state.playerFaction) {
+            triggerFactionVetoPrompt(proposerFaction, proposalTitle);
+        }
+    }
+
     updateUI();
     selectMinister(null);
+}
+
+function triggerFactionVetoPrompt(proposerFaction, proposalTitle) {
+    const allyMembers = state.ministers.filter(m => !m.vacant && m.faction === state.playerFaction);
+    allyMembers.forEach(m => {
+        m.vetoFlag = true;
+        spawnParticle(m.nx, m.ny, "🚫 PHỦ QUYẾT!", "#f87171");
+    });
+
+    const allyName = FACTIONS[state.playerFaction].name;
+    const oppName = FACTIONS[proposerFaction].name;
+    state.phase = 'vetoPrompt';
+    state.pendingVetoContext = { proposerFaction, proposalTitle, allyCount: allyMembers.length };
+
+    sfx.playAlert();
+    addLog(`🛡️ <strong>PHE CÁNH PHỦ QUYẾT TRƯỚC:</strong> ${allyMembers.length} Bộ trưởng phe <strong>${allyName}</strong> đã phủ quyết đề án của phe <strong>${oppName}</strong>!`, "text-rose-300 font-bold");
+
+    document.getElementById('vetoSummary').textContent =
+        `Phe ${allyName} (${allyMembers.length} ghế) đã phủ quyết đề án "${shortProposal(proposalTitle)}" của phe ${oppName}. Bạn có cùng phe cánh phủ quyết chặn đứng đề án không?`;
+    document.getElementById('vetoBox').classList.remove('hidden');
+}
+
+function resolvePlayerVeto(shouldVeto) {
+    if (state.phase !== 'vetoPrompt' || !state.pendingVetoContext) return;
+    const ctxVeto = state.pendingVetoContext;
+    state.pendingVetoContext = null;
+    document.getElementById('vetoBox').classList.add('hidden');
+    state.ministers.forEach(m => { m.vetoFlag = false; });
+
+    const allyName = FACTIONS[state.playerFaction].name;
+    const oppName = FACTIONS[ctxVeto.proposerFaction].name;
+
+    if (shouldVeto) {
+        state.tension = Math.min(100, state.tension + 6);
+        state.power = Math.max(0, state.power - 3);
+        sfx.playFireGavel();
+        triggerShake();
+        addLog(`🚫 <strong>PHỦ QUYẾT THÀNH CÔNG:</strong> Bạn cùng phe <strong>${allyName}</strong> đã phủ quyết đề án của phe <strong>${oppName}</strong> (+6%🔥, -3⚡). Chuyển phiên mới...`, "text-rose-400 font-bold");
+        updateUI();
+        state.phase = 'ended';
+        setTimeout(() => {
+            state.round++;
+            const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
+            startRound("Đề xuất mới: " + prop.title, prop.topic, -1, false);
+            updateUI();
+        }, 900);
+    } else {
+        state.phase = 'lobby';
+        sfx.playPaper();
+        addLog(`⏭️ Bạn chọn <strong>không phủ quyết</strong> cùng phe <strong>${allyName}</strong>, tiếp tục phiên họp với đề án của phe <strong>${oppName}</strong>.`, "text-amber-200");
+        updateUI();
+    }
 }
 
 // ============================================================================
@@ -1480,6 +1614,7 @@ function updateUrgentBar() {
     const alerts = [];
     const maj = getMajorityFaction();
     if (maj) alerts.push(`👑 Phe <strong>${maj.name}</strong> đang nắm đa số (${maj.count}/14)`);
+    if (state.playerFaction) alerts.push(`🛡️ Phe cánh của bạn: <strong>${FACTIONS[state.playerFaction].name}</strong>`);
     if (state.tension >= 80) alerts.push(`🔥 Căng thẳng ${Math.round(state.tension)}%: Nguy cơ Bất tín nhiệm!`);
     if (state.publicSupport >= 70) alerts.push(`📣 Dư luận đạt ${Math.round(state.publicSupport)}% (đủ Kêu gọi hóa giải Bất tín nhiệm)`);
     const maxed = state.ministers.filter(m => !m.vacant && m.warnCount >= 2).length;
@@ -1523,6 +1658,7 @@ function renderMinisterListCards() {
         const f = FACTIONS[m.faction];
         const mood = getMood(m.support);
         const isSelected = state.selectedId === m.id;
+        const isAlly = isPlayerAllyFaction(m.faction);
         const moodColor = mood === 'support' ? 'text-emerald-400' : (mood === 'undecided' ? 'text-amber-300' : 'text-rose-400');
         const btn = document.createElement('button');
         btn.className = `rpg-btn p-2.5 rounded text-left flex flex-col gap-1 ${isSelected ? 'border-yellow-400 ring-2 ring-yellow-400/60' : ''}`;
@@ -1530,7 +1666,10 @@ function renderMinisterListCards() {
         btn.innerHTML = `
             <div class="flex items-center justify-between gap-1">
                 <span class="font-bold text-xs sm:text-sm text-amber-100 truncate">${m.shortRole}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold border ${f.badge}">${f.name}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                    ${isAlly ? `<span class="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-500/20 border border-amber-400 text-amber-200">🛡️ Phe bạn</span>` : ''}
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-bold border ${f.badge}">${f.name}</span>
+                </div>
             </div>
             <div class="flex items-center justify-between text-[11px]">
                 <span class="text-amber-200/80">${m.vacant ? 'GHẾ TRỐNG' : m.name} • <em>${TRAIT_META[m.toughness].label}</em></span>
@@ -1565,6 +1704,7 @@ function updateUI() {
     document.getElementById('uiBudget').textContent = state.budget;
     document.getElementById('uiPower').textContent = state.power;
     document.getElementById('uiTitleCount').textContent = state.unlockedTitles.length;
+    updatePlayerFactionUI();
 
     const t = Math.round(state.tension), p = Math.round(state.publicSupport);
     document.getElementById('uiTensionText').textContent = `${t}%`;
@@ -1620,6 +1760,9 @@ function renderMinisterPanel(m) {
     const fb = document.getElementById('mFactionBadge');
     fb.textContent = `Phe ${f.name}`;
     fb.className = `text-[10px] px-1.5 py-0.5 rounded font-bold border ${f.badge}`;
+
+    const allyTag = document.getElementById('mAllyFactionTag');
+    allyTag.classList.toggle('hidden', !isPlayerAllyFaction(m.faction));
 
     document.getElementById('mName').textContent = m.name;
 
@@ -1808,7 +1951,7 @@ function performAction(type) {
 }
 
 // ============================================================================
-// 7. SA THẢI & BỔ NHIỆM TÂN BỘ TRƯỞNG (ĐỦ 4 PHE + MỪNG TÂN BINH CÙNG PHE)
+// 7. SA THẢI & BỔ NHIỆM TÂN BỘ TRƯỞNG (ĐỦ 4 PHE + MỪNG TÂN BINH + PHE CÁNH)
 // ============================================================================
 function executeFireMinister(m) {
     const hasScandal = m.scandal;
@@ -1854,6 +1997,8 @@ function openAppointModal(vacantId, role) {
         const budgetDelta = fKey === 'economy' ? 12 : (fKey === 'tech' ? -10 : 0);
         const tensionDelta = fKey === 'conserv' ? -12 : (fKey === 'populist' ? -6 : 0);
         const support = 58 + Math.floor(Math.random() * 26);
+        const nextStreak = state.streakFaction === fKey ? state.streakCount + 1 : 1;
+        const willFormWing = nextStreak >= 2;
         return {
             name: names[idx % names.length],
             faction: fKey,
@@ -1861,11 +2006,13 @@ function openAppointModal(vacantId, role) {
             support,
             budgetDelta,
             tensionDelta,
-            desc: `Khởi điểm: ${support}% • ${budgetDelta !== 0 ? (budgetDelta > 0 ? `+${budgetDelta}💰` : `${budgetDelta}💰`) + ' • ' : ''}${tensionDelta !== 0 ? `${tensionDelta}%🔥 • ` : ''}Cả phe ${f.name} +14% thiện cảm!`
+            willFormWing,
+            nextStreak,
+            desc: `Khởi điểm: ${support}% • ${budgetDelta !== 0 ? (budgetDelta > 0 ? `+${budgetDelta}💰` : `${budgetDelta}💰`) + ' • ' : ''}${tensionDelta !== 0 ? `${tensionDelta}%🔥 • ` : ''}Cả phe ${f.name} +14% • ${willFormWing ? `🛡️ Thiết lập Phe cánh (${nextStreak}x)!` : `Chuỗi phe: ${nextStreak}/2`}`
         };
     });
 
-    document.getElementById('appointSubtitle').textContent = `Ghế ${role} đang trống. Chọn 1 trong 4 ứng viên (đủ 4 phe, có rõ tính cách):`;
+    document.getElementById('appointSubtitle').textContent = `Ghế ${role} đang trống. Chọn 1 trong 4 ứng viên (bổ nhiệm ≥2 lần liên tục cùng phe sẽ chọn Phe cánh):`;
     const list = document.getElementById('candidateList');
     list.innerHTML = '';
 
@@ -1905,6 +2052,7 @@ function openAppointModal(vacantId, role) {
             sfx.playCoin();
             spawnParticle(m.nx, m.ny, `TÂN BỘ TRƯỞNG ✓`, "#38bdf8");
             addLog(`🪑 Bổ nhiệm <strong>${c.name}</strong> (Phe ${f.name}, ${TRAIT_META[c.trait].label}) làm ${m.role}. ${boostedPeers} thành viên cùng phe +14% ủng hộ!`, "text-sky-300 font-semibold");
+            recordAppointmentStreak(c.faction);
             consumeTurn();
         });
         list.appendChild(card);
@@ -2130,8 +2278,8 @@ function drawMinister(m, W, H) {
     const mood = getMood(m.support);
     const isHighTension = state.tension >= 70;
     const isMinority = isMinorityMinister(m);
+    const isAlly = isPlayerAllyFaction(m.faction);
 
-    // Chuyển động cơ thể: gật đầu khi đồng thuận, lắc đầu khi phản đối, rung khi bị tác động
     let bobY = 0;
     let swayX = 0;
     if (m.shakeTimer > 0) {
@@ -2140,11 +2288,11 @@ function drawMinister(m, W, H) {
         m.shakeTimer -= 0.016;
     } else if (state.phase === 'lobby') {
         if (mood === 'support') {
-            bobY = Math.sin(state.time * 5.2 + m.id) * 2.2; // Gật đầu ủng hộ
+            bobY = Math.sin(state.time * 5.2 + m.id) * 2.2;
         } else if (mood === 'oppose') {
-            swayX = Math.sin(state.time * 13 + m.id) * 2.4; // Lắc đầu phản đối
+            swayX = Math.sin(state.time * 13 + m.id) * 2.4;
         } else if (m.sweating || m.warnCount > 0) {
-            swayX = Math.sin(state.time * 20 + m.id) * 1.4; // Rung lo sợ
+            swayX = Math.sin(state.time * 20 + m.id) * 1.4;
         }
     }
     x += swayX;
@@ -2153,7 +2301,6 @@ function drawMinister(m, W, H) {
     const isSelected = state.selectedId === m.id;
     const isSponsor = state.sponsorId === m.id;
 
-    // Khói căng thẳng cao quanh NPC khi Căng thẳng >= 70%
     if (isHighTension && (mood === 'oppose' || m.warnCount > 0 || isMinority)) {
         const smokeAlpha = Math.min(0.45, ((state.tension - 65) / 35) * 0.45);
         const puffOffset = ((state.time * 14 + m.id * 4) % 14);
@@ -2167,9 +2314,9 @@ function drawMinister(m, W, H) {
     }
 
     ctx.save();
-    ctx.strokeStyle = isSelected ? "#facc15" : (isSponsor ? "#c084fc" : fColor);
-    ctx.globalAlpha = (isSelected || isSponsor || state.hoveredId === m.id) ? 1 : 0.45;
-    ctx.lineWidth = (isSelected || isSponsor) ? 3.5 : 2;
+    ctx.strokeStyle = isSelected ? "#facc15" : (isAlly ? "#fde047" : (isSponsor ? "#c084fc" : fColor));
+    ctx.globalAlpha = (isSelected || isAlly || isSponsor || state.hoveredId === m.id) ? 1 : 0.45;
+    ctx.lineWidth = (isSelected || isAlly || isSponsor) ? 3.5 : 2;
     ctx.beginPath(); ctx.arc(x, y, 27 * scale, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
@@ -2179,11 +2326,9 @@ function drawMinister(m, W, H) {
     drawPixelRect(-2, 7, 4, 12, FACTIONS[m.faction].tie);
     drawPixelRect(8, 10, 4, 4, fColor);
 
-    // Đầu & khuôn mặt
     drawPixelRect(-11, -16, 22, 22, mood === 'oppose' ? "#f8a599" : m.skin);
     drawPixelRect(-12, -20, 24, 7, m.hair);
 
-    // Mắt
     drawPixelRect(-6, -8, 3, 3, "#0f172a");
     drawPixelRect(3, -8, 3, 3, "#0f172a");
     if (m.hasGlasses) {
@@ -2191,17 +2336,14 @@ function drawMinister(m, W, H) {
         ctx.strokeRect(-8, -10, 7, 6); ctx.strokeRect(1, -10, 7, 6);
     }
 
-    // Biểu cảm khóc / cười / lo sợ / tức giận
     const isScared = m.sweating || m.warnCount > 0 || m.scandal;
     if (mood === 'support' && !m.sweating) {
-        // Cười tươi + má hồng + gật đầu
         drawPixelRect(-8, -3, 3, 2, "rgba(251, 113, 133, 0.75)");
         drawPixelRect(5, -3, 3, 2, "rgba(251, 113, 133, 0.75)");
         drawPixelRect(-4, -1, 8, 2, "#15803d");
         drawPixelRect(-5, -2, 2, 1, "#15803d");
         drawPixelRect(3, -2, 2, 1, "#15803d");
     } else if (mood === 'oppose' && !m.sweating) {
-        // Lông mày cau có + bốc khói tức giận + lắc đầu
         drawPixelRect(-7, -12, 5, 2, "#7f1d1d");
         drawPixelRect(2, -12, 5, 2, "#7f1d1d");
         drawPixelRect(-4, 1, 8, 2, "#7f1d1d");
@@ -2209,12 +2351,10 @@ function drawMinister(m, W, H) {
         drawPixelRect(8, -26 - smokeY, 5, 4, "rgba(254, 202, 202, 0.92)");
         drawPixelRect(2, -29 - ((smokeY + 5) % 12), 4, 3, "rgba(248, 113, 113, 0.78)");
     } else {
-        // Trung dung / Do dự
         drawPixelRect(-4, 0, 8, 2, "#78350f");
     }
 
     if (isScared) {
-        // Giọt mồ hôi & khóc lo sợ
         const dropY = (state.time * 18 + m.id * 3) % 10;
         drawPixelRect(-10, -10 + dropY, 3, 4, "#38bdf8");
         if (m.warnCount >= 2 || m.scandal) {
@@ -2234,13 +2374,25 @@ function drawMinister(m, W, H) {
         ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
         ctx.fillText("!", -12.5, -13);
     }
-    if (m.luredByFaction && FACTIONS[m.luredByFaction]) {
+
+    if (m.vetoFlag) {
+        drawPixelRect(-34, -40, 68, 12, "rgba(127, 29, 29, 0.95)");
+        ctx.strokeStyle = "#fca5a5"; ctx.lineWidth = 1; ctx.strokeRect(-34, -40, 68, 12);
+        ctx.fillStyle = "#fef2f2"; ctx.font = "bold 8.5px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("🚫 PHỦ QUYẾT", 0, -31);
+    } else if (isAlly) {
+        drawPixelRect(-30, -39, 60, 11, "rgba(66, 32, 6, 0.92)");
+        ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1; ctx.strokeRect(-30, -39, 60, 11);
+        ctx.fillStyle = "#fef08a"; ctx.font = "bold 8px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("🛡️ PHE BẠN", 0, -30.5);
+    } else if (m.luredByFaction && FACTIONS[m.luredByFaction]) {
         const lFac = FACTIONS[m.luredByFaction];
         drawPixelRect(-34, -39, 68, 12, "rgba(24, 10, 40, 0.92)");
         ctx.strokeStyle = lFac.color; ctx.lineWidth = 1; ctx.strokeRect(-34, -39, 68, 12);
         ctx.fillStyle = "#e9d5ff"; ctx.font = "bold 8.5px 'Chakra Petch', sans-serif"; ctx.textAlign = "center";
         ctx.fillText(`🎯 ${lFac.name}`, 0, -30);
     }
+
     if (m.voteResult !== null) {
         drawPixelRect(14, -20, 18, 22, m.voteResult ? "#22c55e" : "#ef4444");
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(14, -20, 18, 22);
@@ -2418,6 +2570,8 @@ document.getElementById('btnAudio').addEventListener('click', () => {
     document.getElementById('audioIcon').textContent = sfx.toggle() ? '🔊' : '🔇';
 });
 document.getElementById('btnCallVote').addEventListener('click', startVoting);
+document.getElementById('btnVetoYes').addEventListener('click', () => resolvePlayerVeto(true));
+document.getElementById('btnVetoSkip').addEventListener('click', () => resolvePlayerVeto(false));
 document.getElementById('btnVoteYes').addEventListener('click', () => castPlayerVote(true));
 document.getElementById('btnVoteNo').addEventListener('click', () => castPlayerVote(false));
 document.getElementById('btnUseSeal').addEventListener('click', usePrimeMinisterSeal);
