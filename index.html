@@ -416,9 +416,9 @@
                     Nhấp vào một Bộ trưởng trên <strong>Bàn họp 2D</strong> hoặc chuyển sang <strong>Danh sách 14 Bộ</strong> để thao tác nhanh trên điện thoại!
                 </p>
                 <div class="w-full bg-black/40 border border-amber-900/60 rounded p-2.5 text-left text-xs space-y-1.5">
-                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> <span><strong>Đồng thuận (≥65%)</strong>: Bỏ THUẬN</span></div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> <span><strong>Đồng thuận (≥65%)</strong>: Bỏ THUẬN (cười, gật đầu)</span></div>
                     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> <span><strong>Do dự (40–64%)</strong>: Dễ bị đi đêm tác động</span></div>
-                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> <span><strong>Phản đối (&lt;40%)</strong>: Bỏ CHỐNG</span></div>
+                    <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> <span><strong>Phản đối (&lt;40%)</strong>: Bỏ CHỐNG (cau có, lắc đầu)</span></div>
                     <div class="flex items-center gap-2"><span class="text-yellow-300 font-bold">👑</span> <span><strong>Phe đa số (≥8/14)</strong>: Dễ tán thành, bớt nóng giận, kháng lôi kéo</span></div>
                     <div class="flex items-center gap-2"><span class="text-rose-400 font-bold">⚔️</span> <span><strong>Phe thiểu số</strong>: Dễ tăng 🔥 nếu bị đè ép hoặc sa thải oan</span></div>
                 </div>
@@ -1042,7 +1042,7 @@ function createCabinet(freshNames = false) {
         allyId: (i + 1 + Math.floor(Math.random() * 5)) % 14,
         nx: seatCoords[i].nx, ny: seatCoords[i].ny,
         support: 50,
-        toughness: randomTrait(), // Random tính cách hoàn toàn cho tất cả 4 phe
+        toughness: randomTrait(),
         scandal: false,
         warnCount: 0,
         luredByFaction: null,
@@ -1137,11 +1137,9 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
             m.support = Math.max(8, Math.min(90, s + diff.supportBonus));
         }
 
-        // Tính nhất quán nội bộ phe: cùng phe với người đề xuất đề án thì sàn tối thiểu trung dung (50%)
         if (!isNoConfidence && sponsorFaction && m.faction === sponsorFaction) {
             m.support = Math.max(m.support, 50);
         }
-        // Lợi thế phe đa số (>=8/14): dễ tán thành hơn (+10%)
         if (!isNoConfidence && maj && m.faction === maj.id) {
             m.support = Math.min(98, m.support + 10);
         }
@@ -1198,7 +1196,6 @@ function triggerOppositionLuring() {
 
     const target = candidates[Math.floor(Math.random() * candidates.length)];
     const maj = getMajorityFaction();
-    // Kháng nhẹ lôi kéo nếu thuộc phe đa số
     if (maj && target.faction === maj.id && Math.random() < 0.45) return;
 
     const rivalKeys = FACTION_KEYS.filter(k => k !== target.faction);
@@ -1722,7 +1719,7 @@ function performAction(type) {
         if (m.costType === 'money' && state.budget < m.cost) return showToast("Không đủ Ngân sách!");
         if (m.costType === 'power' && state.power < m.cost) return showToast("Không đủ Quyền lực!");
         if (m.costType === 'money') state.budget -= m.cost; else state.power -= m.cost;
-        m.dealt = true; m.luredByFaction = null;
+        m.dealt = true; m.luredByFaction = null; m.sweating = false;
         const boost = 36 + Math.floor(Math.random() * 10) + popBonus + (m.toughness === 'pragmatic' ? 6 : 0);
         m.support = Math.min(100, m.support + boost);
         state.tension = Math.max(0, state.tension - 8 + streetExtra + majRelief);
@@ -1751,7 +1748,7 @@ function performAction(type) {
         if (Math.random() * 100 <= chance) {
             const boost = 28 + Math.floor(Math.random() * 8);
             const tInc = Math.max(3, Math.round(14 * diff.tensionMult) + streetExtra + majRelief + minPenalty);
-            m.support = Math.min(100, m.support + boost); m.luredByFaction = null;
+            m.support = Math.min(100, m.support + boost); m.luredByFaction = null; m.sweating = true;
             state.tension = Math.min(100, state.tension + tInc);
             sfx.playAngry(); spawnParticle(m.nx, m.ny, `ÉP +${boost}%`, "#fbbf24");
             addLog(`Dùng quyền lực ép ${m.role} (+${boost}%, +${tInc}%🔥${minPenalty > 0 ? ' [thiểu số phản ứng]' : ''}).`, "text-amber-300");
@@ -1798,7 +1795,7 @@ function performAction(type) {
             addLog(`⚠️ Cảnh cáo (${m.warnCount}/2) <strong>${m.role}</strong>: ủng hộ ${m.support}% (+${pubGain}%📣).`, "text-emerald-300");
         } else {
             const tInc = Math.max(3, Math.round(18 * diff.tensionMult) + streetExtra + majRelief + minPenalty);
-            m.support = Math.max(5, m.support - 15);
+            m.support = Math.max(5, m.support - 15); m.sweating = true;
             state.tension = Math.min(100, state.tension + tInc);
             m.shakeTimer = 0.6; sfx.playAngry(); triggerShake();
             addLog(`⚠️ Cảnh cáo (${m.warnCount}/2) <strong>${m.role}</strong> cứng đầu (+${tInc}%🔥, +${pubGain}%📣).`, "text-rose-400 font-bold");
@@ -1851,7 +1848,6 @@ function openAppointModal(vacantId, role) {
     state.phase = 'appoint';
     const names = [...REPLACEMENT_NAMES].sort(() => Math.random() - 0.5);
 
-    // Luôn đảm bảo đủ cả 4 phe với tính cách RANDOM hoàn toàn
     const candidates = FACTION_KEYS.map((fKey, idx) => {
         const traitKey = randomTrait();
         const f = FACTIONS[fKey];
@@ -1895,7 +1891,6 @@ function openAppointModal(vacantId, role) {
             state.tension = Math.max(0, Math.min(100, state.tension + c.tensionDelta));
             state.appointedCount++;
 
-            // Mừng tân binh: tất cả các thành viên còn lại cùng phe đều tăng thiện cảm ủng hộ (+14%)
             let boostedPeers = 0;
             state.ministers.forEach(o => {
                 if (o.id !== vacantId && !o.vacant && o.faction === c.faction) {
@@ -2074,7 +2069,7 @@ function castPlayerVote(isYes) {
 }
 
 // ============================================================================
-// 9. PIXEL ART CANVAS 2D
+// 9. PIXEL ART CANVAS 2D (GẬT ĐẦU, LẮC ĐẦU, CƯỜI, KHÓC, LO SỢ, KHÓI CĂNG THẲNG)
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -2133,11 +2128,43 @@ function drawMinister(m, W, H) {
     }
 
     const mood = getMood(m.support);
-    if (m.shakeTimer > 0) { x += (Math.random() - 0.5) * 7; m.shakeTimer -= 0.016; }
-    else if (mood === 'oppose' && state.phase === 'lobby') x += Math.sin(state.time * 18 + m.id) * 0.9;
+    const isHighTension = state.tension >= 70;
+    const isMinority = isMinorityMinister(m);
+
+    // Chuyển động cơ thể: gật đầu khi đồng thuận, lắc đầu khi phản đối, rung khi bị tác động
+    let bobY = 0;
+    let swayX = 0;
+    if (m.shakeTimer > 0) {
+        swayX = (Math.random() - 0.5) * 8;
+        bobY = (Math.random() - 0.5) * 4;
+        m.shakeTimer -= 0.016;
+    } else if (state.phase === 'lobby') {
+        if (mood === 'support') {
+            bobY = Math.sin(state.time * 5.2 + m.id) * 2.2; // Gật đầu ủng hộ
+        } else if (mood === 'oppose') {
+            swayX = Math.sin(state.time * 13 + m.id) * 2.4; // Lắc đầu phản đối
+        } else if (m.sweating || m.warnCount > 0) {
+            swayX = Math.sin(state.time * 20 + m.id) * 1.4; // Rung lo sợ
+        }
+    }
+    x += swayX;
+    y += bobY;
 
     const isSelected = state.selectedId === m.id;
     const isSponsor = state.sponsorId === m.id;
+
+    // Khói căng thẳng cao quanh NPC khi Căng thẳng >= 70%
+    if (isHighTension && (mood === 'oppose' || m.warnCount > 0 || isMinority)) {
+        const smokeAlpha = Math.min(0.45, ((state.tension - 65) / 35) * 0.45);
+        const puffOffset = ((state.time * 14 + m.id * 4) % 14);
+        ctx.save();
+        ctx.fillStyle = `rgba(239, 68, 68, ${smokeAlpha})`;
+        ctx.beginPath();
+        ctx.arc(x - 16 * scale, y - (14 + puffOffset * 0.5) * scale, 8 * scale, 0, Math.PI * 2);
+        ctx.arc(x + 16 * scale, y - (10 + ((puffOffset + 6) % 14) * 0.5) * scale, 7 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
 
     ctx.save();
     ctx.strokeStyle = isSelected ? "#facc15" : (isSponsor ? "#c084fc" : fColor);
@@ -2151,14 +2178,56 @@ function drawMinister(m, W, H) {
     drawPixelRect(-5, 6, 10, 14, "#f8fafc");
     drawPixelRect(-2, 7, 4, 12, FACTIONS[m.faction].tie);
     drawPixelRect(8, 10, 4, 4, fColor);
+
+    // Đầu & khuôn mặt
     drawPixelRect(-11, -16, 22, 22, mood === 'oppose' ? "#f8a599" : m.skin);
     drawPixelRect(-12, -20, 24, 7, m.hair);
+
+    // Mắt
     drawPixelRect(-6, -8, 3, 3, "#0f172a");
     drawPixelRect(3, -8, 3, 3, "#0f172a");
-    if (m.hasGlasses) { ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1; ctx.strokeRect(-8, -10, 7, 6); ctx.strokeRect(1, -10, 7, 6); }
-    if (mood === 'support') drawPixelRect(-4, -1, 8, 2, "#15803d");
-    else if (mood === 'oppose') drawPixelRect(-4, 1, 8, 2, "#7f1d1d");
-    else drawPixelRect(-4, 0, 8, 2, "#78350f");
+    if (m.hasGlasses) {
+        ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+        ctx.strokeRect(-8, -10, 7, 6); ctx.strokeRect(1, -10, 7, 6);
+    }
+
+    // Biểu cảm khóc / cười / lo sợ / tức giận
+    const isScared = m.sweating || m.warnCount > 0 || m.scandal;
+    if (mood === 'support' && !m.sweating) {
+        // Cười tươi + má hồng + gật đầu
+        drawPixelRect(-8, -3, 3, 2, "rgba(251, 113, 133, 0.75)");
+        drawPixelRect(5, -3, 3, 2, "rgba(251, 113, 133, 0.75)");
+        drawPixelRect(-4, -1, 8, 2, "#15803d");
+        drawPixelRect(-5, -2, 2, 1, "#15803d");
+        drawPixelRect(3, -2, 2, 1, "#15803d");
+    } else if (mood === 'oppose' && !m.sweating) {
+        // Lông mày cau có + bốc khói tức giận + lắc đầu
+        drawPixelRect(-7, -12, 5, 2, "#7f1d1d");
+        drawPixelRect(2, -12, 5, 2, "#7f1d1d");
+        drawPixelRect(-4, 1, 8, 2, "#7f1d1d");
+        const smokeY = (state.time * 18 + m.id * 5) % 12;
+        drawPixelRect(8, -26 - smokeY, 5, 4, "rgba(254, 202, 202, 0.92)");
+        drawPixelRect(2, -29 - ((smokeY + 5) % 12), 4, 3, "rgba(248, 113, 113, 0.78)");
+    } else {
+        // Trung dung / Do dự
+        drawPixelRect(-4, 0, 8, 2, "#78350f");
+    }
+
+    if (isScared) {
+        // Giọt mồ hôi & khóc lo sợ
+        const dropY = (state.time * 18 + m.id * 3) % 10;
+        drawPixelRect(-10, -10 + dropY, 3, 4, "#38bdf8");
+        if (m.warnCount >= 2 || m.scandal) {
+            drawPixelRect(7, -9 + ((dropY + 4) % 10), 3, 4, "#7dd3fc");
+        }
+        drawPixelRect(-4, 1 + Math.round(Math.sin(state.time * 24)), 8, 2, "#7f1d1d");
+    }
+
+    if (m.voteResult === true) {
+        drawPixelRect(-10, -24 - ((state.time * 14) % 6), 3, 3, "#facc15");
+    } else if (m.voteResult === false) {
+        drawPixelRect(-9, -6 + ((state.time * 12) % 8), 2, 3, "#38bdf8");
+    }
 
     if (m.scandal) {
         drawPixelRect(-18, -24, 11, 13, "#ef4444");
