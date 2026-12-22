@@ -1,4 +1,4 @@
-const CACHE_NAME = 'noi-cac-offline-v2.2';
+const CACHE_NAME = 'noi-cac-offline-v3.1';
 const ASSETS = [
   './',
   './index.html',
