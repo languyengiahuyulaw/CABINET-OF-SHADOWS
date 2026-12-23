@@ -696,6 +696,160 @@ class SoundEngine {
 const sfx = new SoundEngine();
 
 // ============================================================================
+// 1B. NHẠC NỀN THEO TRẠNG THÁI NỘI CÁC (tách biệt với SoundEngine/SFX)
+// ============================================================================
+const CabinetMusicManager = (() => {
+    const TRACK_URLS = {
+        calm: './audio/calm.mp3',
+        tension: './audio/tension.mp3',
+        noconfidence: './audio/no-confidence.mp3'
+    };
+
+    const tracks = {};
+    Object.entries(TRACK_URLS).forEach(([key, url]) => {
+        const audio = new Audio();
+        audio.src = url;
+        audio.loop = true;
+        audio.preload = 'none'; // Không tải cả 3 file lúc mở game; chỉ tải bài cần phát.
+        audio.volume = 0.32;
+        audio.addEventListener('error', () => {
+            console.warn(`[CabinetMusic] Không thể tải nhạc "${key}": ${url}`);
+        });
+        tracks[key] = audio;
+    });
+
+    let currentKey = null;
+    let isMuted = false;
+    let isGameEnded = false;
+    let hasStarted = false;
+    let playToken = 0;
+    let situation = { hasTension: false, inNoConfidence: false };
+
+    function pauseAllExcept(keepKey) {
+        Object.entries(tracks).forEach(([key, audio]) => {
+            if (key !== keepKey && !audio.paused) audio.pause();
+        });
+    }
+
+    function desiredTrack() {
+        if (isGameEnded || !hasStarted) return null;
+        if (situation.inNoConfidence) return 'noconfidence';
+        if (situation.hasTension) return 'tension';
+        return 'calm';
+    }
+
+    function playTrack(key) {
+        const token = ++playToken;
+        if (!key) {
+            pauseAllExcept(null);
+            currentKey = null;
+            return;
+        }
+
+        const target = tracks[key];
+        if (!target) return;
+
+        // Dừng bài cũ trước khi đổi, bảo đảm không có hai nhạc nền cùng phát.
+        pauseAllExcept(key);
+        if (currentKey !== key) {
+            try { target.currentTime = 0; } catch (_) {}
+            currentKey = key;
+        }
+
+        if (isMuted) {
+            target.pause();
+            return;
+        }
+
+        if (target.paused) {
+            const playPromise = target.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {
+                    // Autoplay có thể bị trình duyệt chặn; lần tương tác tiếp theo sẽ thử lại.
+                    if (token === playToken) target.pause();
+                });
+            }
+        }
+    }
+
+    function sync() {
+        playTrack(desiredTrack());
+    }
+
+    function startGame(initialOptions = {}) {
+        isGameEnded = false;
+        hasStarted = true;
+        situation.hasTension = Boolean(initialOptions.hasTension);
+        situation.inNoConfidence = Boolean(initialOptions.inNoConfidence);
+        Object.values(tracks).forEach(audio => {
+            audio.pause();
+            try { audio.currentTime = 0; } catch (_) {}
+        });
+        currentKey = null;
+        sync();
+    }
+
+    function setSituation(next = {}) {
+        if (isGameEnded) return;
+        if (typeof next.hasTension === 'boolean') situation.hasTension = next.hasTension;
+        if (typeof next.inNoConfidence === 'boolean') situation.inNoConfidence = next.inNoConfidence;
+        sync();
+    }
+
+    function stopOnGameEnd() {
+        isGameEnded = true;
+        hasStarted = false;
+        situation.hasTension = false;
+        situation.inNoConfidence = false;
+        ++playToken;
+        Object.values(tracks).forEach(audio => {
+            audio.pause();
+            try { audio.currentTime = 0; } catch (_) {}
+        });
+        currentKey = null;
+    }
+
+    function setMuted(muted) {
+        isMuted = Boolean(muted);
+        Object.values(tracks).forEach(audio => { audio.muted = isMuted; });
+        if (isMuted) {
+            pauseAllExcept(null);
+        } else {
+            sync();
+        }
+    }
+
+    function unlockAudioOnInteraction() {
+        if (isGameEnded || isMuted) return;
+        // Hỗ trợ tiếp tục nhạc khi trình duyệt khôi phục một ván đang chơi từ bản lưu.
+        if (!hasStarted && window.state && window.state.phase !== 'start') {
+            startGame({
+                hasTension: Number(window.state.tension) >= 45,
+                inNoConfidence: Boolean(window.state.isNoConfidence)
+            });
+            return;
+        }
+        if (currentKey && tracks[currentKey]?.paused) {
+            const p = tracks[currentKey].play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+    }
+
+    return {
+        startGame,
+        setSituation,
+        stopOnGameEnd,
+        setMuted,
+        unlockAudioOnInteraction,
+        getCurrentTrack: () => currentKey
+    };
+})();
+window.CabinetMusicManager = CabinetMusicManager;
+document.addEventListener('pointerdown', () => CabinetMusicManager.unlockAudioOnInteraction(), { passive: true });
+document.addEventListener('keydown', () => CabinetMusicManager.unlockAudioOnInteraction());
+
+
+// ============================================================================
 // 2. DỮ LIỆU ĐỘ KHÓ, 4 PHE PHÁI, ĐỀ ÁN & 14 BỘ TRƯỞNG
 // ============================================================================
 const FACTIONS = {
@@ -1118,6 +1272,12 @@ function updateUI() {
     }
 
     sfx.setStress(t);
+    // 45% là ngưỡng hiệu ứng căng thẳng đang được giao diện game sử dụng.
+    // Bất tín nhiệm được ưu tiên hơn căng thẳng; hòa phiếu sẽ giữ trạng thái này qua phiên sau.
+    CabinetMusicManager.setSituation({
+        hasTension: t >= 45,
+        inNoConfidence: Boolean(state.isNoConfidence && (state.phase !== 'ended' || state.voteYes === state.voteNo))
+    });
 
     const ov = document.getElementById('tensionOverlay');
     ov.classList.remove('tension-high', 'tension-critical');
@@ -1794,6 +1954,17 @@ function castPlayerVote(isYes) {
             }
         }
 
+        // Bất tín nhiệm hòa phiếu vẫn tiếp diễn; thắng thì quay về nhạc theo mức căng thẳng,
+        // thua thì ván chơi kết thúc và dừng toàn bộ nhạc nền.
+        if (state.isNoConfidence && !won && !tied) {
+            CabinetMusicManager.stopOnGameEnd();
+        } else {
+            CabinetMusicManager.setSituation({
+                hasTension: state.tension >= 45,
+                inNoConfidence: Boolean(state.isNoConfidence && tied)
+            });
+        }
+
         document.getElementById('endModal').classList.remove('hidden');
         document.getElementById('endYes').textContent = state.voteYes;
         document.getElementById('endNo').textContent = state.voteNo;
@@ -2081,6 +2252,11 @@ document.getElementById('btnStartGame').addEventListener('click', () => {
     document.getElementById('startModal').classList.add('hidden');
     sfx.init(); document.getElementById('audioIcon').textContent = '🔊'; sfx.playGavel();
     initGame(title, topic);
+    // Khởi chạy nhạc trong chính thao tác click khai mạc để đáp ứng chính sách autoplay của trình duyệt.
+    CabinetMusicManager.startGame({
+        hasTension: state.tension >= 45,
+        inNoConfidence: Boolean(state.isNoConfidence)
+    });
 });
 
 document.getElementById('btnCoolDown').addEventListener('click', () => {
@@ -2146,12 +2322,15 @@ document.getElementById('btnNextRound').addEventListener('click', () => {
 });
 
 document.getElementById('btnRestart').addEventListener('click', () => {
+    CabinetMusicManager.stopOnGameEnd();
     document.getElementById('endModal').classList.add('hidden');
     document.getElementById('startModal').classList.remove('hidden');
 });
 
 document.getElementById('btnAudio').addEventListener('click', () => {
-    document.getElementById('audioIcon').textContent = sfx.toggle() ? '🔊' : '🔇';
+    const enabled = sfx.toggle();
+    CabinetMusicManager.setMuted(!enabled);
+    document.getElementById('audioIcon').textContent = enabled ? '🔊' : '🔇';
 });
 
 document.getElementById('btnAntiCorruption')?.addEventListener('click', () => {
@@ -2408,7 +2587,7 @@ if ('serviceWorker' in navigator) {
   // Restore a previous autosave after the original initialization has completed.
   window.addEventListener('load',()=>{if(!autoSave)return;try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const data=JSON.parse(raw);if(data&&Array.isArray(data.ministers)&&data.ministers.length===14&&typeof window.loadGameFromObject==='function'){window.loadGameFromObject(data);notifyOnce('Đã khôi phục ván chơi được tự động lưu trên thiết bị.',false)}}catch(e){console.warn('Không thể khôi phục bản lưu tự động',e)}},{once:true});
   // Resign means leave the current run and return to the new-game screen, without a browser confirm dialog.
-  $('ncbResign')?.addEventListener('click',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(_){};menu.classList.add('hidden');$('endModal')?.classList.add('hidden');$('saveModal')?.classList.add('hidden');$('startModal')?.classList.remove('hidden');if(typeof window.initGame==='function'){try{window.initGame(TOPIC_SAMPLES.economy,'economy');state.phase='start';updateUI()}catch(_){}}notifyOnce('Bạn đã từ chức. Hãy thiết lập ván chơi mới.',false)});
+  $('ncbResign')?.addEventListener('click',()=>{window.CabinetMusicManager?.stopOnGameEnd();try{localStorage.removeItem(SAVE_KEY)}catch(_){};menu.classList.add('hidden');$('endModal')?.classList.add('hidden');$('saveModal')?.classList.add('hidden');$('startModal')?.classList.remove('hidden');if(typeof window.initGame==='function'){try{window.initGame(TOPIC_SAMPLES.economy,'economy');state.phase='start';updateUI()}catch(_){}}notifyOnce('Bạn đã từ chức. Hãy thiết lập ván chơi mới.',false)});
 })();
 </script>
 
