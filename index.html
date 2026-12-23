@@ -349,8 +349,11 @@
                 </div>
             </div>
 
-            <!-- Cụm nút hành động chính tách riêng bên dưới Canvas (không che mất bộ trưởng trên điện thoại) -->
+            <!-- Cụm nút hành động chính tách riêng bên dưới Canvas -->
             <div id="actionBarMobile" class="flex flex-wrap justify-end gap-2">
+                <button id="btnAntiCorruption" class="rpg-btn rpg-btn-danger px-3 py-2 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-1.5" title="Quét ngẫu nhiên sai phạm pháp luật và đạo đức trong Nội các">
+                    <span>⚖️</span> CHIẾN DỊCH XÓA THAM NHŨNG
+                </button>
                 <button id="btnCoolDown" class="rpg-btn rpg-btn-cool px-3 py-2 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-1.5" title="Nhượng bộ có chọn lọc: Hạ Căng thẳng cuộc họp">
                     <span>🧊</span> HẠ NHIỆT SỚM
                 </button>
@@ -407,8 +410,9 @@
                     <div class="w-full h-2.5 bg-stone-900 rounded-full overflow-hidden border border-stone-700">
                         <div id="mSupportBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 50%"></div>
                     </div>
-                    <div id="mScandalBanner" class="hidden bg-rose-950/90 border border-rose-500 rounded px-2 py-1 text-[11px] text-rose-200 font-bold flex items-center gap-1.5 mt-1">
-                        <span>📁❗</span> <span>ĐÃ CÓ BẰNG CHỨNG SAI PHẠM (SCANDAL)</span>
+                    <div id="mScandalBanner" class="hidden bg-rose-950/90 border border-rose-500 rounded px-2 py-1.5 text-[11px] text-rose-200 mt-1">
+                        <div id="mScandalType" class="font-bold">📁 SCANDAL</div>
+                        <div id="mScandalDescription" class="text-[10px] font-normal text-rose-100/90 mt-0.5"></div>
                     </div>
                 </div>
 
@@ -461,11 +465,11 @@
 
                     <div class="grid grid-cols-2 gap-1.5">
                         <button id="actInvestigate" class="rpg-btn p-1.5 rounded text-left border-amber-500/70">
-                            <div class="font-bold text-[11px] text-amber-300">📨 Giao hồ sơ sang Cơ quan điều tra Bộ Công an</div>
-                            <div class="text-[10px] text-amber-100/75">-20💰 | Chuyển hồ sơ, xác minh vi phạm</div>
-                        </button>
+                        <div class="font-bold text-[11px] text-amber-300">📨 Giao hồ sơ sang Cơ quan điều tra Bộ Công an</div>
+                        <div class="text-[10px] text-amber-100/75">-20💰 | Chuyển hồ sơ, xác minh vi phạm</div>
+                    </button>
                         <button id="actWarn" class="rpg-btn p-1.5 rounded text-left border-orange-500/70">
-                            <div class="font-bold text-[11px] text-orange-300">⚠️ Cảnh cáo / Từ chức</div>
+                            <div class="font-bold text-[11px] text-orange-300"><span data-warning-label>⚠️ CẢNH CÁO</span></div>
                             <div class="text-[10px] text-orange-100/75">Răn đe giữ ghế</div>
                         </button>
                     </div>
@@ -577,7 +581,7 @@
                 <span class="text-rose-400">CHỐNG: <span id="endNo">6</span></span>
             </div>
             <p id="endNote" class="text-xs text-amber-300 font-semibold"></p>
-            <p id="endDesc" class="text-sm text-amber-100/90 leading-relaxed"></p>
+                        <p id="endDesc" class="text-sm text-amber-100/90 leading-relaxed"></p>
             <div class="flex flex-col gap-2 mt-1">
                 <button id="btnCallPublicEnd" class="hidden rpg-btn rpg-btn-seal py-2.5 rounded font-pixel text-2xl tracking-wider">
                     📣 KÊU GỌI DƯ LUẬN XÃ HỘI (HỦY BẤT TÍN NHIỆM)
@@ -612,7 +616,7 @@
 
 <script>
 // ============================================================================
-// 1. WEB AUDIO API ĐỘNG (THEO ĐỘ NÓNG & NGƯỠNG BẤT MÃN)
+// 1. WEB AUDIO API ĐỘNG
 // ============================================================================
 class SoundEngine {
     constructor() { this.ctx = null; this.enabled = false; this.heartbeatTimer = null; this.tension = 25; }
@@ -628,9 +632,7 @@ class SoundEngine {
         if (this.heartbeatTimer) { clearTimeout(this.heartbeatTimer); this.heartbeatTimer = null; }
         return false;
     }
-    setStress(tension) {
-        this.tension = Math.max(0, Math.min(100, tension));
-    }
+    setStress(tension) { this.tension = Math.max(0, Math.min(100, tension)); }
     startAmbience() {
         if (this.heartbeatTimer) clearTimeout(this.heartbeatTimer);
         if (!this.enabled) return;
@@ -701,7 +703,6 @@ const FACTIONS = {
     populist:{ id: 'populist',name: 'Dân túy', color: '#4ade80', tie: '#16a34a', badge: 'bg-emerald-950 text-emerald-300 border-emerald-500' },
     tech:    { id: 'tech',    name: 'Kỹ trị',  color: '#38bdf8', tie: '#0284c7', badge: 'bg-sky-950 text-sky-300 border-sky-500' }
 };
-const FACTION_KEYS = Object.keys(FACTIONS);
 
 const DIFFICULTIES = {
     easy:   { label: "DỄ",  badgeClass: "bg-emerald-900/90 text-emerald-300", budget: 185, power: 85, tensionStart: 15, publicStart: 35, costMult: 0.78, supportBonus: 12, tensionMult: 0.75, scanChance: 72 },
@@ -810,8 +811,19 @@ const state = {
     voteNo: 0,
     playerVote: null,
     activeDM: null,
-    vacantId: null
+    vacantId: null,
+    arrestSequence: null,
+    pendingAppointments: [],
+    dismissedCandidates: [],
+    usedCrimeNames: [],
+    voteEligibleIds: [],
+    voteEligibleTotal: 0,
+    voteThreshold: 8,
+    tieCount: 0,
+    tieProposal: null,
+    governmentShutdown: false
 };
+window.state = state;
 
 function shortProposal(s) { return s.length > 30 ? s.slice(0, 28) + "..." : s; }
 
@@ -839,8 +851,10 @@ function createCabinet(freshNames = false) {
         allyId: (i + 1 + Math.floor(Math.random() * 5)) % 14,
         nx: seatCoords[i].nx, ny: seatCoords[i].ny,
         support: 50,
-        toughness: Math.random() > 0.5 ? 'hard' : 'soft',
-        scandal: false, sweating: false, vacant: false, sealed: false, poached: false, crimeGroup: ['no-warning','one-warning','two-warnings'][Math.floor(Math.random()*3)], warningCount: 0,
+        toughness: Math.random() > 0.5 ? 'hard' : 'soft', fearTimer: 0, fearReaction: false, fearSessionActive: false,
+        scandal: false, sweating: false, vacant: false, sealed: false, poached: false,
+        crimeGroup: ['no-warning','one-warning','two-warnings'][Math.floor(Math.random()*3)],
+        warningCount: 0,
         demand: "", demandTag: "", costType: 'money', cost: 25,
         dealt: false, voteResult: null,
         suit: SUIT_COLORS[(i + (freshNames ? 3 : 0)) % SUIT_COLORS.length],
@@ -855,6 +869,8 @@ function initGame(playerProposal, topic) {
     const diff = DIFFICULTIES[state.difficulty];
     state.round = 1;
     state.firedCount = 0;
+    state.tieCount = 0; state.tieProposal = null; state.governmentShutdown = false;
+    state.voteEligibleIds = []; state.voteEligibleTotal = 0; state.voteThreshold = 8;
     state.publicSupport = diff.publicStart;
     state.noConfCooldown = 0;
     state.budget = diff.budget;
@@ -872,6 +888,7 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
     state.isNoConfidence = isNoConfidence;
     state.softConflictDoneThisRound = false;
     state.proposal = proposalTitle;
+    state.usedCrimeNames = [];
     state.topic = topic;
     state.sponsorId = sponsorId;
     state.day = 1;
@@ -880,6 +897,7 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
     state.whisperLinks = [];
     state.spotlight = null;
     state.voteIndex = 0; state.voteYes = 0; state.voteNo = 0; state.playerVote = null;
+    state.voteEligibleIds = []; state.voteEligibleTotal = 0; state.voteThreshold = 8;
     state.activeDM = null;
     document.getElementById('dmPopup').classList.add('hidden');
 
@@ -944,7 +962,7 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
 }
 
 // ============================================================================
-// 4. AI TỰ "ĐI ĐÊM" (GHI RÕ TÊN BỘ) & XUNG ĐỘT MỀM (50–90% BẤT MÃN)
+// 4. AI TỰ "ĐI ĐÊM" & XUNG ĐỘT MỀM
 // ============================================================================
 function triggerAILobbying() {
     const a = state.ministers[Math.floor(Math.random() * 14)];
@@ -962,7 +980,6 @@ function triggerAILobbying() {
     const fb = FACTIONS[b.faction].name;
     addLog(`🕵️ <strong>Bộ trưởng ${a.role} (${fa})</strong> đang đi đêm với <strong>Bộ trưởng ${b.role} (${fb})</strong> (${delta > 0 ? `+${delta}%` : `${delta}%`}).`, "text-sky-300");
 
-    // Xung đột mềm khi Căng thẳng 55–99%
     if (!state.softConflictDoneThisRound && state.tension >= 55 && state.tension < 100 && Math.random() < 0.45) {
         triggerSoftConflict();
     } else if (!state.activeDM && Math.random() < 0.32 && state.phase === 'lobby') {
@@ -977,13 +994,11 @@ function triggerSoftConflict() {
     triggerShake();
 
     if (r < 0.36) {
-        // Rò rỉ báo chí
         state.tension = Math.min(100, state.tension + 10);
         state.power = Math.max(0, state.power - 5);
         addLog(`📰 <strong>XUNG ĐỘT MỀM - RÒ RỈ BÁO CHÍ:</strong> Phe bất mãn tuồn tin đi đêm ra ngoài! (+10%🔥, -5⚡).`, "text-orange-300 font-bold");
         showToast("📰 Rò rỉ báo chí! (+10% Độ Nóng)");
     } else if (r < 0.72) {
-        // Trì hoãn đề án
         const fee = 15;
         if (state.budget >= fee) {
             state.budget -= fee;
@@ -995,7 +1010,6 @@ function triggerSoftConflict() {
             showToast("⏳ Trì hoãn đề án! (-6% thiện cảm nhóm do dự)");
         }
     } else {
-        // Đẩy đề án phe đối lập lên trước
         const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
         const sp = state.ministers[Math.floor(Math.random() * 14)];
         state.proposal = "[CHEN NGANG] " + prop.title;
@@ -1112,7 +1126,7 @@ function updateUI() {
     let yes = 0, maybe = 0, no = 0;
     state.ministers.forEach(m => {
         if (m.vacant) return;
-        const mood = getMood(m.support);
+        const mood = m.fearReaction ? 'fear' : getMood(m.support);
         if (mood === 'support') yes++; else if (mood === 'undecided') maybe++; else no++;
     });
     document.getElementById('uiYesEst').textContent = yes;
@@ -1137,6 +1151,7 @@ function selectMinister(id) {
 
 function renderMinisterPanel(m) {
     const f = FACTIONS[m.faction];
+    const isLobby = state.phase === 'lobby';
     document.getElementById('mRole').textContent = `BỘ TRƯỞNG ${m.role}`;
     const fb = document.getElementById('mFactionBadge');
     fb.textContent = `Phe ${f.name}`;
@@ -1149,6 +1164,22 @@ function renderMinisterPanel(m) {
     document.getElementById('mAllyName').textContent = `BT ${ally.role} (${FACTIONS[ally.faction].name})`;
     document.getElementById('mTrait').textContent = m.toughness === 'hard' ? 'Cứng đầu' : 'Yếu bóng vía';
     document.getElementById('mScandalBanner').classList.toggle('hidden', !m.scandal);
+    const scandalTypeEl = document.getElementById('mScandalType');
+    const scandalDescEl = document.getElementById('mScandalDescription');
+    if (scandalTypeEl && scandalDescEl) {
+        scandalTypeEl.textContent = m.scandalType === 'legal' ? '⚖️ SCANDAL VI PHẠM PHÁP LUẬT' : '📁 SCANDAL ĐẠO ĐỨC';
+        scandalDescEl.textContent = m.scandalDescription || 'Chưa có mô tả cụ thể.';
+    }
+    const warnBtn = document.getElementById('actWarn');
+    if (warnBtn) {
+        const limit = m.crimeGroup === 'no-warning' ? 0 : (m.crimeGroup === 'one-warning' ? 1 : 2);
+        const count = Number(m.warningCount || 0);
+        const counter = m.scandalType === 'legal' ? ` (${count}/${limit})` : '';
+        const label = warnBtn.querySelector('[data-warning-label]');
+        if (label) label.textContent = `⚠️ CẢNH CÁO${counter}`;
+        else warnBtn.textContent = `⚠️ CẢNH CÁO${counter}`;
+        warnBtn.disabled = !isLobby || (m.scandalType === 'legal' && count >= limit);
+    }
 
     const s = Math.round(m.support);
     document.getElementById('mSupportText').textContent = `${s}%`;
@@ -1168,7 +1199,6 @@ function renderMinisterPanel(m) {
         bar.className = "h-full bg-rose-500 transition-all duration-300";
     }
 
-    const isLobby = state.phase === 'lobby';
     document.getElementById('mDealtTag').classList.toggle('hidden', !m.dealt);
     document.getElementById('actComply').disabled = m.dealt || !isLobby;
     document.getElementById('costComply').textContent = m.costType === 'money' ? `-${m.cost}💰` : `-${m.cost}⚡`;
@@ -1181,14 +1211,14 @@ function renderMinisterPanel(m) {
     const actProxy = document.getElementById('actProxy');
     if (actProxy) actProxy.disabled = !isLobby || m.support < 65 || state.power < 10;
     document.getElementById('actInvestigate').disabled = !isLobby || m.scandal || state.budget < 20;
-    document.getElementById('actWarn').disabled = !isLobby;
+    if (m.scandalType !== 'legal') document.getElementById('actWarn').disabled = !isLobby;
 
     const fireCost = m.scandal ? 5 : 15;
     document.getElementById('actFire').disabled = !isLobby || state.power < fireCost;
     document.getElementById('costFire').textContent = `-${fireCost}⚡`;
-    document.getElementById('fireHint').textContent = m.scandal
-        ? "✅ Sa thải CHÍNH DANH: +3%🔥, không bị Domino phe!"
-        : `⚠️ Không Scandal: +22%🔥 & phe ${f.name} giảm thiện cảm!`;
+    document.getElementById('fireHint').textContent = m.scandalType === 'legal'
+        ? `⚖️ Vi phạm pháp luật: ${m.crimeName || m.scandalDescription || 'Chưa rõ tội danh'} — sẽ bị công an áp giải.`
+        : (m.scandalType === 'ethical' ? `📁 Scandal đạo đức: ${m.scandalDescription || 'Sai phạm đạo đức'} — không có công an áp giải.` : `⚠️ Không có scandal: +22%🔥 & phe ${f.name} giảm thiện cảm!`);
 }
 
 function consumeTurn() {
@@ -1274,10 +1304,42 @@ function performAction(type) {
         if (m.scandal || state.budget < 20) return;
         state.budget -= 20;
         if (Math.random() * 100 <= diff.scanChance) {
-            m.scandal = true; m.sweating = true;
+            // Bỏ mức ngưỡng, random trực tiếp giữa vi phạm pháp luật và scandal đạo đức
+            let isLegal = Math.random() < Math.random();
+            const ethicalList = [
+                'Vi phạm chuẩn mực đạo đức công vụ',
+                'Thiếu gương mẫu trong thực hiện trách nhiệm nêu gương',
+                'Ứng xử không phù hợp, gây ảnh hưởng uy tín Nội các',
+                'Vận động lợi ích không minh bạch'
+            ];
+            const legalList = [
+                { name: 'Tội vi phạm quy định về quản lý đất đai', group: 'two-warnings' },
+                { name: 'Tội thiếu trách nhiệm gây hậu quả nghiêm trọng', group: 'two-warnings' },
+                { name: 'Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ', group: 'two-warnings' },
+                { name: 'Tội giả mạo trong công tác', group: 'one-warning' },
+                { name: 'Tội lạm quyền trong khi thi hành công vụ', group: 'one-warning' },
+                { name: 'Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng', group: 'one-warning' },
+                { name: 'Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí', group: 'one-warning' },
+                { name: 'Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng', group: 'one-warning' },
+                { name: 'Tội tham ô tài sản', group: 'no-warning' },
+                { name: 'Tội nhận hối lộ', group: 'no-warning' }
+            ];
+            const used = new Set(state.usedCrimeNames || []);
+            const availableLegal = legalList.filter(c => !used.has(c.name));
+            if (isLegal && availableLegal.length === 0) isLegal = false;
+            const chosenLegal = isLegal ? availableLegal[Math.floor(Math.random() * availableLegal.length)] : null;
+            if (chosenLegal) state.usedCrimeNames.push(chosenLegal.name);
+            m.scandal = true;
+            m.sweating = true;
+            m.legalViolation = isLegal;
+            m.scandalType = isLegal ? 'legal' : 'ethical';
+            m.crimeName = chosenLegal?.name || null;
+            m.crimeGroup = chosenLegal?.group || null;
+            m.warningCount = 0;
+            m.scandalDescription = isLegal ? m.crimeName : ethicalList[Math.floor(Math.random() * ethicalList.length)];
             sfx.playAlert();
-            spawnParticle(m.nx, m.ny, `📁❗ TÌM THẤY SCANDAL!`, "#f87171");
-            addLog(`🕵️ <strong>ĐIỀU TRA THÀNH CÔNG:</strong> Phát hiện hồ sơ sai phạm của <strong>Bộ trưởng ${m.role} (${FACTIONS[m.faction].name})</strong>!`, "text-rose-300 font-bold");
+            spawnParticle(m.nx, m.ny, isLegal ? `⚖️ VI PHẠM PL!` : `📁 SCANDAL ĐẠO ĐỨC`, isLegal ? "#f87171" : "#fbbf24");
+            addLog(`🕵️ <strong>ĐIỀU TRA THÀNH CÔNG:</strong> Phát hiện <strong>${isLegal ? 'Scandal Vi phạm pháp luật' : 'Scandal Đạo đức'}</strong> của <strong>Bộ trưởng ${m.role}</strong> (${m.scandalDescription})!`, isLegal ? "text-rose-300 font-bold" : "text-amber-300 font-bold");
         } else {
             state.tension = Math.min(100, state.tension + 6);
             sfx.playPaper();
@@ -1286,7 +1348,18 @@ function performAction(type) {
         }
         consumeTurn();
     } else if (type === 'warn') {
-        if (m.scandal || m.toughness === 'soft') {
+        if (m.scandalType === 'legal') {
+            const limit = m.crimeGroup === 'no-warning' ? 0 : (m.crimeGroup === 'one-warning' ? 1 : 2);
+            if (limit === 0 || m.warningCount >= limit) {
+                showToast('Tội danh này không còn được cảnh cáo; phải xử lý theo cơ chế cách chức.');
+                return;
+            }
+            m.warningCount = Number(m.warningCount || 0) + 1;
+            const remaining = Math.max(0, limit - m.warningCount);
+            m.support = Math.max(m.support, 58); m.sweating = true;
+            addLog(`⚠️ Đã cảnh cáo Bộ trưởng ${m.role}: ${m.warningCount}/${limit} lần đối với ${m.crimeName}.`, 'text-amber-300 font-bold');
+            if (remaining === 0) showToast('Đã hết số lần cảnh cáo cho phép.');
+        } else if (m.scandalType === 'ethical' || m.toughness === 'soft') {
             m.support = Math.max(m.support, 72); m.sweating = true;
             sfx.playWhisper();
             spawnParticle(m.nx, m.ny, `😰 SỢ HÃI! ĐỔI THUẬN`, "#4ade80");
@@ -1299,6 +1372,7 @@ function performAction(type) {
             spawnParticle(m.nx, m.ny, `NỔI GIẬN! +${tInc}%🔥`, "#ef4444");
             addLog(`⚠️ <strong>Bộ trưởng ${m.role}</strong> cứng đầu phản pháo lời cảnh cáo (-15%, +${tInc}%🔥)!`, "text-rose-400 font-bold");
         }
+        renderMinisterPanel(m);
         consumeTurn();
     } else if (type === 'fire') {
         executeFireMinister(m);
@@ -1309,71 +1383,228 @@ function performAction(type) {
 // 6. SA THẢI (SPOTLIGHT) & BỔ NHIỆM TÂN BỘ TRƯỞNG
 // ============================================================================
 function executeFireMinister(m) {
-    const hasScandal = m.scandal;
+    const hasScandal = !!m.scandal;
+    const isLegal = hasScandal && m.scandalType === 'legal';
     const cost = hasScandal ? 5 : 15;
     if (state.power < cost) return showToast("Không đủ Quyền lực để sa thải!");
 
-    state.phase = 'firing';
+    state.phase = isLegal ? 'arresting' : 'firing';
     state.power -= cost;
     state.firedCount++;
     state.vacantId = m.id;
     m.sweating = true;
-    m.shakeTimer = 1.6;
+    m.shakeTimer = 1.2;
     state.spotlight = { id: m.id, alpha: 0 };
-
     sfx.playFireGavel();
     triggerShake();
 
-    if (hasScandal) {
+    if (isLegal) {
         state.tension = Math.min(100, state.tension + 3);
-        spawnParticle(m.nx, m.ny, `🪓 SA THẢI CHÍNH DANH!`, "#facc15");
-        addLog(`🪓 <strong>SA THẢI CHÍNH DANH:</strong> <strong>Bộ trưởng ${m.role}</strong> bị cách chức vì Scandal (+3%🔥).`, "text-amber-300 font-bold");
+        addLog(`⚖️ <strong>THI HÀNH LỆNH BẮT:</strong> Bộ trưởng ${m.role} bị cách chức vì <strong>${m.crimeName || m.scandalDescription}</strong>. Công an đang tiến vào áp giải.`, 'text-rose-300 font-bold');
+        state.arrestSequence = { ministerId: m.id, elapsed: 0, duration: 10.0, stage: 'approach' };
+        showToast('Đang thực hiện lệnh bắt và áp giải bộ trưởng vi phạm pháp luật.');
     } else {
-        const diff = DIFFICULTIES[state.difficulty];
-        const tInc = Math.round(22 * diff.tensionMult);
-        state.tension = Math.min(100, state.tension + tInc);
-        let countDomino = 0;
-        state.ministers.forEach(o => {
-            if (o.id !== m.id && o.faction === m.faction) {
-                o.support = Math.max(5, o.support - 16);
-                spawnParticle(o.nx, o.ny, `-16% (DOMINO)`, "#f87171");
-                countDomino++;
-            }
+        state.tension = Math.min(100, state.tension + (hasScandal ? 3 : Math.round(22 * DIFFICULTIES[state.difficulty].tensionMult)));
+        if (!hasScandal) {
+            let countDomino = 0;
+            state.ministers.forEach(o => {
+                if (o.id !== m.id && !o.vacant && o.faction === m.faction) {
+                    o.support = Math.max(5, o.support - 16); countDomino++;
+                    spawnParticle(o.nx, o.ny, '-16% (DOMINO)', '#f87171');
+                }
+            });
+            addLog(`🪓 <strong>SA THẢI GÂY SỐC:</strong> Bộ trưởng ${m.role} bị cách chức không do vi phạm pháp luật. ${countDomino} bộ trưởng cùng phe giảm 16% thiện cảm.`, 'text-rose-400 font-bold');
+        } else {
+            addLog(`🪓 <strong>SA THẢI:</strong> Bộ trưởng ${m.role} bị cách chức do scandal đạo đức: ${m.scandalDescription}. Không có công an áp giải.`, 'text-amber-300 font-bold');
+        }
+        selectMinister(null); updateUI();
+        setTimeout(() => finishDismissal(m), 900);
+    }
+    updateUI();
+}
+
+function finishDismissal(m) {
+    m.vacant = true;
+    m.vacancyReason = m.scandalType === 'legal' ? 'inventory' : 'ordinary';
+    m.sweating = false;
+    state.spotlight = null;
+
+    // Chỉ lưu người bị cách chức thông thường (không có scandal đạo đức/pháp luật)
+    // làm ứng viên quay lại; người bị cách chức do scandal không được tái bổ nhiệm.
+    if (!m.scandal && !state.dismissedCandidates.some(c => c.sourceId === m.id)) {
+        state.dismissedCandidates.push({
+            sourceId: m.id,
+            name: m.name,
+            faction: m.faction,
+            dismissedAtRound: state.round,
+            eligibleRound: state.round + 2,
+            reason: 'Bị cách chức không do vi phạm đạo đức hoặc pháp luật'
         });
-        spawnParticle(m.nx, m.ny, `🪓 BỊ CÁCH CHỨC!`, "#ef4444");
-        addLog(`🪓 <strong>SA THẢI GÂY SỐC:</strong> <strong>Bộ trưởng ${m.role}</strong> bị đuổi không lý do (+${tInc}%🔥). ${countDomino} Bộ trưởng phe <strong>${FACTIONS[m.faction].name}</strong> giảm -16%!`, "text-rose-400 font-bold");
     }
 
+    state.pendingAppointments = state.pendingAppointments || [];
+    if (!state.pendingAppointments.includes(m.id)) state.pendingAppointments.push(m.id);
+    state.phase = 'lobby';
     selectMinister(null);
     updateUI();
+    addLog(`🪑 Ghế Bộ trưởng ${m.role} đã trống. Phiên họp tiếp theo có thể bổ nhiệm ứng viên thuộc một trong 4 phe.`, 'text-amber-200');
+}
 
-    setTimeout(() => {
-        m.vacant = true;
+function applyArrestDeterrence(arrestedMinister) {
+    let affected = 0;
+    state.ministers.forEach(other => {
+        if (other.id === arrestedMinister.id || other.vacant) return;
+        // Người yếu bóng vía hoặc đang bị phát hiện scandal sẽ phản ứng mạnh hơn.
+        const isSoft = other.toughness === 'soft';
+        const isExposed = !!other.scandal;
+        const maxGain = (isSoft || isExposed) ? 30 : 18;
+        const minGain = (isSoft || isExposed) ? 7 : 2;
+        const gain = Math.round(minGain + Math.random() * (maxGain - minGain));
+        const before = Number(other.support) || 0;
+        other.support = Math.min(100, before + gain);
+        // Hiệu ứng răn đe duy trì đến khi phiên biểu quyết hiện tại kết thúc.
+        other.fearTimer = 0;
+        other.fearReaction = true;
+        other.fearSessionActive = true;
+        other.sweating = true;
+        spawnParticle(other.nx, other.ny, `+${other.support - before}% ỦNG HỘ`, '#86efac');
+        affected++;
+    });
+    addLog(`😨 <strong>HIỆU ỨNG RĂN ĐE:</strong> ${affected} bộ trưởng còn lại hoảng sợ sau vụ bắt giữ; mức ủng hộ tăng ngẫu nhiên theo tính cách, tối đa 30% đối với người yếu bóng vía hoặc đang có scandal.`, 'text-emerald-300 font-bold');
+    updateUI();
+}
+
+function updateArrestSequence(dt) {
+    const a = state.arrestSequence;
+    if (!a) return;
+    a.elapsed += Math.min(dt, 0.05);
+    // Nhịp bắt giữ chậm, rõ từng bước: tiến vào -> đọc lệnh -> còng tay -> áp giải.
+    if (a.elapsed < 3.8) a.stage = 'approach';
+    else if (a.elapsed < 5.2) a.stage = 'read-order';
+    else if (a.elapsed < 6.4) a.stage = 'cuff';
+    else a.stage = 'escort';
+    if (a.elapsed >= a.duration) {
+        const m = state.ministers[a.ministerId];
+        state.arrestSequence = null;
         state.spotlight = null;
-        openAppointModal(m.id, m.role, m.faction);
-    }, 1650);
+        applyArrestDeterrence(m);
+        finishDismissal(m);
+        addLog(`🚔 Hai cán bộ công an đã áp giải Bộ trưởng ${m.role} ra khỏi phòng họp.`, 'text-rose-300 font-bold');
+    }
+}
+
+function drawArrestSequence(W, H) {
+    const a = state.arrestSequence;
+    if (!a) return;
+    const m = state.ministers[a.ministerId];
+    const startX = W * 0.5, startY = H * 0.12;
+    const ease = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); };
+    const approachK = ease(a.elapsed / 3.8);
+    const escortK = ease((a.elapsed - 6.4) / (a.duration - 6.4));
+    const targetX = m.nx * W, targetY = m.ny * H;
+    const movingX = a.elapsed >= 6.4 ? targetX + (startX - targetX) * escortK : targetX;
+    const movingY = a.elapsed >= 6.4 ? targetY + (startY - targetY) * escortK : targetY;
+    const leftX = a.elapsed < 3.8 ? startX - 20 + ((targetX - 38) - (startX - 20)) * approachK : movingX - 34;
+    const leftY = a.elapsed < 3.8 ? startY + ((targetY + 2) - startY) * approachK : movingY + 2;
+    const rightX = a.elapsed < 3.8 ? startX + 20 + ((targetX + 38) - (startX + 20)) * approachK : movingX + 34;
+    const rightY = a.elapsed < 3.8 ? startY + 8 + ((targetY + 2) - (startY + 8)) * approachK : movingY + 2;
+    const walk = a.stage === 'approach' || a.stage === 'escort' ? Math.sin(a.elapsed * 8) * 1.5 : 0;
+    const officer = (x, y, holdingPaper, bob=0) => {
+        ctx.save(); ctx.translate(Math.round(x), Math.round(y + bob));
+        const officerScale = Math.max(0.72, Math.min(1.15, Math.min(W / 760, H / 460)));
+        ctx.scale(officerScale, officerScale);
+        // Cán bộ công an cùng tỷ lệ Pixel Art với bộ trưởng (khuôn mặt/thân người tương đương).
+        drawPixelRect(-15, 6, 30, 18, '#315b35');
+        drawPixelRect(-5, 6, 10, 14, '#24472a');
+        drawPixelRect(-11, -16, 22, 22, '#e9c5a5');
+        drawPixelRect(-12, -20, 24, 7, '#315b35');
+        drawPixelRect(-8, -23, 16, 4, '#24472a');
+        drawPixelRect(-6, -8, 3, 3, '#0f172a');
+        drawPixelRect(3, -8, 3, 3, '#0f172a');
+        drawPixelRect(-4, 0, 8, 2, '#78350f');
+        drawPixelRect(-17, 10, 5, 4, '#d4af37');
+        drawPixelRect(12, 10, 5, 4, '#d4af37');
+        drawPixelRect(-13, 7, 4, 4, '#b91c1c');
+        drawPixelRect(9, 7, 4, 4, '#b91c1c');
+        if (holdingPaper) {
+            drawPixelRect(13, -8, 13, 17, '#fff7ed');
+            ctx.strokeStyle = '#d6b66a'; ctx.lineWidth = 1; ctx.strokeRect(13, -8, 13, 17);
+            ctx.fillStyle = '#991b1b'; ctx.fillRect(16, -3, 7, 2);
+        } else {
+            // Còng số 8 thể hiện rõ trên tay cán bộ thứ hai.
+            ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(19, 12, 4, 0, Math.PI * 2); ctx.arc(27, 12, 4, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(23, 12); ctx.lineTo(23, 12); ctx.stroke();
+        }
+        ctx.restore();
+    };
+    officer(leftX, leftY, true, walk);
+    officer(rightX, rightY, false, -walk);
+
+    if (a.stage === 'read-order') {
+        ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.94)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        const bx = Math.max(8, Math.min(W - 170, leftX - 78)), by = Math.max(8, leftY - 72);
+        ctx.fillRect(bx, by, 156, 29); ctx.strokeRect(bx, by, 156, 29);
+        ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 15px VT323'; ctx.textAlign = 'center'; ctx.fillText('ĐỌC LỆNH BẮT', bx + 78, by + 19); ctx.restore();
+    }
+    if (a.stage === 'cuff') {
+        ctx.save(); ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(targetX - 8, targetY + 15, 5, 0, Math.PI * 2); ctx.arc(targetX + 8, targetY + 15, 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(targetX - 3, targetY + 15); ctx.lineTo(targetX + 3, targetY + 15); ctx.stroke(); ctx.restore();
+    }
 }
 
 function openAppointModal(vacantId, role, oldFaction) {
     state.phase = 'appoint';
-    const names = [...REPLACEMENT_NAMES].sort(() => Math.random() - 0.5);
+    const shuffledNames = [...REPLACEMENT_NAMES].sort(() => Math.random() - 0.5);
+    const factionKeys = ['economy', 'conserv', 'populist', 'tech'];
+    const factionProfiles = {
+        economy: { label: 'Chuyên gia kinh tế', desc: 'Ưu tiên hiệu quả ngân sách; lập trường thực dụng.', support: 58, budgetDelta: 12, tensionDelta: -2, toughness: 'hard' },
+        conserv: { label: 'Đại diện ổn định', desc: 'Ưu tiên kỷ luật và ổn định nội các.', support: 62, budgetDelta: -4, tensionDelta: -5, toughness: 'hard' },
+        populist: { label: 'Đại diện dân sinh', desc: 'Quan tâm dư luận và chính sách an sinh.', support: 66, budgetDelta: -8, tensionDelta: -7, toughness: 'soft' },
+        tech: { label: 'Chuyên gia kỹ trị', desc: 'Ưu tiên cải cách và quyết định dựa trên dữ liệu.', support: 60, budgetDelta: 4, tensionDelta: -3, toughness: 'soft' }
+    };
 
-    const candidates = [
-        { name: names[0], label: "Người Trung Thành", faction: 'tech', desc: "Ủng hộ cao (86%), tốn -15💰 ngân sách.", support: 86, budgetDelta: -15, tensionDelta: 4, toughness: 'soft' },
-        { name: names[1], label: "Kỹ Trị Giỏi", faction: 'economy', desc: "Tăng +12💰 ngân sách, trung lập (58%).", support: 58, budgetDelta: 12, tensionDelta: -3, toughness: 'hard' },
-        { name: names[2], label: `Đại Diện Phe ${FACTIONS[oldFaction].name}`, faction: oldFaction, desc: "Giảm -16%🔥 Căng thẳng, lập trường 46%.", support: 46, budgetDelta: 0, tensionDelta: -16, toughness: 'hard' }
-    ];
+    // Luôn có đúng một ứng viên mới thuộc mỗi phe.
+    const candidates = factionKeys.map((faction, index) => ({
+        id: `new-${faction}`,
+        name: shuffledNames[index],
+        faction,
+        ...factionProfiles[faction],
+        returning: false
+    }));
 
-    document.getElementById('appointSubtitle').textContent = `Ghế Bộ trưởng ${role} đang trống. Chọn 1 trong 3 ứng viên:`;
+    // Người bị cách chức thông thường chỉ được trở lại sau hai phiên; không đưa
+    // người bị cách chức do scandal đạo đức hoặc vi phạm pháp luật vào danh sách.
+    const returningCandidates = (state.dismissedCandidates || [])
+        .filter(c => c.eligibleRound <= state.round)
+        .map(c => ({
+            id: `return-${c.sourceId}`,
+            name: c.name,
+            faction: c.faction,
+            label: 'Ứng viên từng là Bộ trưởng',
+            desc: `Đã bị cách chức tại phiên số ${c.dismissedAtRound}. ${c.reason}.`,
+            support: 52,
+            budgetDelta: 0,
+            tensionDelta: 2,
+            toughness: 'hard',
+            returning: true,
+            sourceId: c.sourceId,
+            dismissedAtRound: c.dismissedAtRound
+        }));
+    candidates.push(...returningCandidates);
+
+    document.getElementById('appointSubtitle').textContent = `Ghế Bộ trưởng ${role} đang trống. Chọn ứng viên thuộc 1 trong 4 phe; ứng viên cũ (nếu đủ điều kiện) được ghi rõ phiên bị cách chức:`;
     const list = document.getElementById('candidateList');
+    list.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[65vh] overflow-y-auto pr-1';
     list.innerHTML = '';
 
     candidates.forEach(c => {
         const card = document.createElement('button');
         const f = FACTIONS[c.faction];
-        card.className = "rpg-btn p-3 rounded text-left flex flex-col gap-1.5 border-amber-600/80";
+        card.className = 'rpg-btn p-3 rounded text-left flex flex-col gap-1.5 border-amber-600/80';
         card.innerHTML = `
-            <div class="flex justify-between items-center">
+            <div class="flex justify-between items-center gap-2">
                 <span class="font-pixel text-2xl text-amber-200">${c.name}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded font-bold border ${f.badge}">${f.name}</span>
             </div>
@@ -1382,16 +1613,27 @@ function openAppointModal(vacantId, role, oldFaction) {
         `;
         card.addEventListener('click', () => {
             const m = state.ministers[vacantId];
-            m.name = c.name; m.faction = c.faction; m.support = c.support;
-            m.toughness = c.toughness; m.scandal = false; m.sweating = false;
-            m.vacant = false; m.dealt = false;
+            if (!m || !m.vacant) return;
+            m.name = c.name;
+            m.faction = c.faction;
+            m.support = c.support;
+            m.toughness = c.toughness;
+            m.fearTimer = 0; m.fearReaction = false; m.fearSessionActive = false;
+            m.scandal = false; m.scandalType = null; m.scandalDescription = '';
+            m.crimeName = null; m.crimeGroup = null; m.warningCount = 0;
+            m.legalViolation = false; m.sweating = false;
+            m.vacant = false; m.vacancyReason = null; m.dealt = false;
             state.budget = Math.max(0, state.budget + c.budgetDelta);
             state.tension = Math.max(0, Math.min(100, state.tension + c.tensionDelta));
+            if (c.returning) {
+                state.dismissedCandidates = state.dismissedCandidates.filter(x => x.sourceId !== c.sourceId);
+            }
             document.getElementById('appointModal').classList.add('hidden');
             state.phase = 'lobby';
             sfx.playCoin();
-            spawnParticle(m.nx, m.ny, `TÂN BỘ TRƯỞNG ✓`, "#38bdf8");
-            addLog(`🪑 Bổ nhiệm <strong>${c.name}</strong> (${c.label}) làm Bộ trưởng ${m.role}.`, "text-sky-300 font-semibold");
+            spawnParticle(m.nx, m.ny, 'TÂN BỘ TRƯỞNG ✓', '#38bdf8');
+            const returnNote = c.returning ? ` (từng bị cách chức tại phiên ${c.dismissedAtRound})` : '';
+            addLog(`🪑 Bổ nhiệm <strong>${c.name}</strong> (${FACTIONS[c.faction].name}) làm Bộ trưởng ${m.role}${returnNote}.`, 'text-sky-300 font-semibold');
             consumeTurn();
         });
         list.appendChild(card);
@@ -1401,43 +1643,51 @@ function openAppointModal(vacantId, role, oldFaction) {
 }
 
 // ============================================================================
-// 7. BIỂU QUYẾT TRỰC TIẾP & LỆNH BÀI THỦ TƯỚNG (DÙNG 1 LẦN)
+// 7. BIỂU QUYẾT TRỰC TIẾP & KÊU GỌI DƯ LUẬN
 // ============================================================================
 function startVoting() {
     if (state.phase !== 'lobby') return;
     state.phase = 'voting';
     state.voteIndex = 0; state.voteYes = 0; state.voteNo = 0;
+    // Chỉ bộ trưởng còn tại vị mới có quyền biểu quyết; ghế trống/bị bắt/bị cách chức không có phiếu.
+    state.voteEligibleIds = state.ministers
+        .filter(m => !m.vacant && !m.sealed && !m.dismissed && !m.arrested)
+        .map(m => m.id);
+    state.voteEligibleTotal = state.voteEligibleIds.length + 1; // cộng phiếu cuối cùng của Thủ tướng
+    state.voteThreshold = Math.floor(state.voteEligibleTotal / 2) + 1;
     selectMinister(null);
     document.getElementById('dmPopup').classList.add('hidden');
     document.getElementById('btnCallVote').classList.add('hidden');
     document.getElementById('btnCoolDown').classList.add('hidden');
     document.getElementById('votingBanner').classList.remove('hidden');
     document.getElementById('votingBannerTitle').textContent = state.isNoConfidence
-        ? "BIỂU QUYẾT BẤT TÍN NHIỆM CHỦ TỌA!"
-        : "BIỂU QUYẾT NỘI CÁC (14+1 PHIẾU)";
+        ? 'BIỂU QUYẾT BẤT TÍN NHIỆM CHỦ TỌA!'
+        : `BIỂU QUYẾT NỘI CÁC (${state.voteEligibleIds.length}+1 PHIẾU)`;
     document.getElementById('voteYesCount').textContent = 0;
     document.getElementById('voteNoCount').textContent = 0;
+    document.getElementById('voteProgressText').textContent = `Có ${state.voteEligibleIds.length} bộ trưởng đủ điều kiện và 1 phiếu của Thủ tướng; cần ${state.voteThreshold}/${state.voteEligibleTotal} phiếu thuận.`;
     sfx.playGavel(); triggerShake();
 
     const step = () => {
-        if (state.voteIndex >= 14) {
+        if (state.voteIndex >= state.voteEligibleIds.length) {
             state.phase = 'playerVote';
             document.getElementById('playerVoteSummary').textContent =
-                `Tạm tính: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Hãy bỏ lá phiếu thứ 15 của bạn!`;
+                `Tạm tính: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Còn phiếu cuối cùng của bạn; ngưỡng thông qua ${state.voteThreshold}/${state.voteEligibleTotal}.`;
             const showPublicCall = state.isNoConfidence && state.publicSupport >= state.publicThreshold;
             document.getElementById('btnUseSeal').classList.toggle('hidden', !showPublicCall);
             document.getElementById('playerVoteBox').classList.remove('hidden');
             return;
         }
-        const m = state.ministers[state.voteIndex];
+        const ministerId = state.voteEligibleIds[state.voteIndex];
+        const m = state.ministers[ministerId];
         const isYes = m.support >= 65 ? true : (m.support < 40 ? false : (Math.random() * 100 < (m.support - state.tension * 0.14)));
         m.voteResult = isYes;
-        if (isYes) { state.voteYes++; spawnParticle(m.nx, m.ny, "THUẬN ✓", "#4ade80"); }
-        else { state.voteNo++; spawnParticle(m.nx, m.ny, "CHỐNG ✕", "#f87171"); }
+        if (isYes) { state.voteYes++; spawnParticle(m.nx, m.ny, 'THUẬN ✓', '#4ade80'); }
+        else { state.voteNo++; spawnParticle(m.nx, m.ny, 'CHỐNG ✕', '#f87171'); }
         sfx.playVoteCard(isYes);
         document.getElementById('voteYesCount').textContent = state.voteYes;
         document.getElementById('voteNoCount').textContent = state.voteNo;
-        document.getElementById('voteProgressText').textContent = `Đã kiểm ${state.voteIndex + 1}/14 Bộ trưởng...`;
+        document.getElementById('voteProgressText').textContent = `Đã kiểm ${state.voteIndex + 1}/${state.voteEligibleIds.length} bộ trưởng đủ điều kiện...`;
         state.voteIndex++;
         setTimeout(step, 340);
     };
@@ -1446,8 +1696,8 @@ function startVoting() {
 
 function usePrimeMinisterSeal() {
     if (!state.isNoConfidence || state.publicSupport < state.publicThreshold) return;
-    state.publicSupport = 0; // Reset thanh dư luận xã hội về 0
-    state.noConfCooldown = 3; // Khóa quyền bỏ phiếu bất tín nhiệm trong 3 kỳ họp chính sách
+    state.publicSupport = 0;
+    state.noConfCooldown = 3;
     state.tension = Math.max(15, state.tension - 35);
     state.power = Math.max(10, state.power + 10);
 
@@ -1469,6 +1719,25 @@ function usePrimeMinisterSeal() {
     }, 900);
 }
 
+function applyGovernmentShutdownPenalty() {
+    state.governmentShutdown = true;
+    state.publicSupport = Math.max(0, Math.round(state.publicSupport * 0.90));
+    state.tension = Math.min(100, state.tension + 10);
+    state.power = Math.max(0, Math.round(state.power * 0.90));
+    state.budget = Math.max(0, Math.round(state.budget * 0.90));
+    addLog(`⛔ <strong>CHÍNH PHỦ TẠM ĐÓNG CỬA:</strong> Đề án hòa phiếu liên tiếp ${state.tieCount} lần. Dư luận giảm 10%; căng thẳng tăng 10%; quyền lực và ngân sách cùng giảm 10%.`, 'text-rose-300 font-bold');
+}
+
+function reopenGovernment() {
+    if (!state.governmentShutdown) return;
+    state.governmentShutdown = false;
+    state.publicSupport = Math.min(100, state.publicSupport + 10);
+    state.tension = Math.max(0, state.tension - 10);
+    state.power = Math.round(state.power * 1.10);
+    state.budget = Math.round(state.budget * 1.10);
+    addLog('🏛️ <strong>CHÍNH PHỦ MỞ CỬA TRỞ LẠI:</strong> Đề án đã có kết quả rõ ràng. Dư luận tăng 10%; căng thẳng giảm 10%; quyền lực và ngân sách cùng tăng 10%.', 'text-emerald-300 font-bold');
+}
+
 function castPlayerVote(isYes) {
     if (state.phase !== 'playerVote') return;
     state.playerVote = isYes;
@@ -1480,41 +1749,72 @@ function castPlayerVote(isYes) {
 
     setTimeout(() => {
         state.phase = 'ended';
-        const won = state.voteYes >= 8;
+        // Kết thúc phiên: giải tỏa trạng thái run rẩy/lo sợ do hiệu ứng răn đe.
+        state.ministers.forEach(minister => {
+            if (minister.fearSessionActive) {
+                minister.fearSessionActive = false;
+                minister.fearReaction = false;
+                minister.fearTimer = 0;
+                if (!minister.scandal) minister.sweating = false;
+            }
+        });
+
+        const tied = state.voteYes === state.voteNo;
+        const won = !tied && state.voteYes >= state.voteThreshold;
         let canCallPublicOnEnd = false;
-        if (won) {
-            sfx.playWin(); state.budget += 25; state.power += 12;
-            state.tension = Math.max(0, state.tension - 12);
-            state.publicSupport = Math.min(100, state.publicSupport + 25); // Tăng dư luận xã hội khi thông qua chính sách
-            if (state.isNoConfidence) { state.noConfCooldown = 3; state.tension = 25; }
+
+        if (tied) {
+            state.tieCount = (state.tieCount || 0) + 1;
+            if (!state.tieProposal) {
+                state.tieProposal = {
+                    title: state.proposal,
+                    topic: state.topic,
+                    sponsorId: state.sponsorId,
+                    isNoConfidence: state.isNoConfidence
+                };
+            }
+            if (state.tieCount >= 2) applyGovernmentShutdownPenalty();
+            sfx.playLose();
         } else {
-            sfx.playLose(); state.power = Math.max(0, state.power - 8);
-            state.tension = Math.min(100, state.tension + 10);
-            if (state.isNoConfidence && state.publicSupport >= state.publicThreshold) {
-                canCallPublicOnEnd = true;
+            if (state.governmentShutdown) reopenGovernment();
+            state.tieCount = 0;
+            state.tieProposal = null;
+            if (won) {
+                sfx.playWin(); state.budget += 25; state.power += 12;
+                state.tension = Math.max(0, state.tension - 12);
+                state.publicSupport = Math.min(100, state.publicSupport + 25);
+                if (state.isNoConfidence) { state.noConfCooldown = 3; state.tension = 25; }
+            } else {
+                sfx.playLose(); state.power = Math.max(0, state.power - 8);
+                state.tension = Math.min(100, state.tension + 10);
+                if (state.isNoConfidence && state.publicSupport >= state.publicThreshold) canCallPublicOnEnd = true;
             }
         }
 
         document.getElementById('endModal').classList.remove('hidden');
         document.getElementById('endYes').textContent = state.voteYes;
         document.getElementById('endNo').textContent = state.voteNo;
-        document.getElementById('endIcon').textContent = won ? "🏆" : "💔";
-        document.getElementById('endTitle').textContent = won
-            ? (state.isNoConfidence ? "GIỮ VỮNG CHIẾC GHẾ!" : "ĐỀ ÁN THÔNG QUA!")
-            : (state.isNoConfidence ? "BỊ PHẾ TRUẤT!" : "ĐỀ ÁN BỊ BÁC BỎ!");
-        document.getElementById('endTitle').className = `font-pixel text-4xl ${won ? 'text-emerald-400' : 'text-rose-400'}`;
-        document.getElementById('endNote').textContent = `Phiếu của bạn: ${isYes ? 'THUẬN ✓' : 'CHỐNG ✕'} | Dư luận XH: ${Math.round(state.publicSupport)}% | CD: ${state.noConfCooldown}`;
-        document.getElementById('endDesc').textContent = won
-            ? `Kết quả ${state.voteYes}/15 phiếu thuận. Nhận +25💰, +12⚡, +25%📣 Dư luận XH${state.isNoConfidence ? ' và miễn Bất tín nhiệm trong 3 kỳ họp tới!' : '.'}`
-            : `Chỉ đạt ${state.voteYes}/15 phiếu thuận (cần ≥8). ${state.isNoConfidence ? (canCallPublicOnEnd ? 'Bạn đủ Dư luận XH để bấm nút KÊU GỌI hóa giải!' : 'Nội các đã phế truất bạn!') : 'Căng thẳng cuộc họp tăng +10%.'}`;
-        document.getElementById('btnCallPublicEnd').classList.toggle('hidden', !canCallPublicOnEnd);
-        document.getElementById('btnNextRound').classList.toggle('hidden', state.isNoConfidence && !won);
+        document.getElementById('endIcon').textContent = tied ? '⚖️' : (won ? '🏆' : '💔');
+        document.getElementById('endTitle').textContent = tied
+            ? 'HÒA PHIẾU!'
+            : (won ? (state.isNoConfidence ? 'GIỮ VỮNG CHIẾC GHẾ!' : 'ĐỀ ÁN THÔNG QUA!')
+                : (state.isNoConfidence ? 'BỊ PHẾ TRUẤT!' : 'ĐỀ ÁN BỊ BÁC BỎ!'));
+        document.getElementById('endTitle').className = `font-pixel text-4xl ${tied ? 'text-amber-300' : (won ? 'text-emerald-400' : 'text-rose-400')}`;
+        document.getElementById('endNote').textContent = `Phiếu của bạn: ${isYes ? 'THUẬN ✓' : 'CHỐNG ✕'} | Dư luận XH: ${Math.round(state.publicSupport)}% | Ngưỡng thông qua: ${state.voteThreshold}/${state.voteEligibleTotal}`;
+        document.getElementById('endDesc').textContent = tied
+            ? `Kết quả ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Hòa - tiếp tục bỏ phiếu trong phiên tiếp theo.${state.tieCount >= 2 ? ` Chính phủ đang tạm đóng cửa (hòa liên tiếp ${state.tieCount} lần); các chỉ số bị điều chỉnh 10% mỗi phiên hòa tiếp theo.` : ''}`
+            : (won
+                ? `Kết quả ${state.voteYes}/${state.voteEligibleTotal} phiếu thuận, đạt ngưỡng ${state.voteThreshold}. Nhận +25💰, +12⚡, +25%📣 Dư luận XH${state.isNoConfidence ? ' và miễn Bất tín nhiệm trong 3 kỳ họp tới!' : '.'}`
+                : `Chỉ đạt ${state.voteYes}/${state.voteEligibleTotal} phiếu thuận (cần ${state.voteThreshold}). ${state.isNoConfidence ? (canCallPublicOnEnd ? 'Bạn đủ Dư luận XH để bấm nút KÊU GỌI hóa giải!' : 'Nội các đã phế truất bạn!') : 'Căng thẳng cuộc họp tăng +10%.'}`);
+        document.getElementById('btnCallPublicEnd').classList.toggle('hidden', !canCallPublicOnEnd || tied);
+        document.getElementById('btnNextRound').classList.toggle('hidden', state.isNoConfidence && !won && !tied);
+        document.getElementById('btnNextRound').textContent = tied ? '▶ TIẾP TỤC BỎ PHIẾU ĐỀ ÁN NÀY' : '▶ BƯỚC SANG PHIÊN HỌP TIẾP THEO';
         updateUI();
     }, 450);
 }
 
 // ============================================================================
-// 8. PIXEL ART CANVAS 2D (NHẬN DIỆN PHE CÁNH TRỰC TIẾP BÊN NGOÀI)
+// 8. PIXEL ART CANVAS 2D
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -1538,7 +1838,6 @@ function drawRoom(W, H) {
     drawPixelRect(0, H * 0.14, W, 6, "#8b6d46");
 
     const cx = W / 2;
-    // Cửa chính hội trường thay vị trí lá cờ; là điểm xuất phát/kết thúc của NPC công an.
     drawPixelRect(cx - 34, H * 0.012, 68, H * 0.112, "#24150f");
     ctx.strokeStyle = "#c49a58"; ctx.lineWidth = 3; ctx.strokeRect(cx - 34, H * 0.012, 68, H * 0.112);
     drawPixelRect(cx - 27, H * 0.022, 54, H * 0.102, "#59331f");
@@ -1569,27 +1868,47 @@ function drawWhisperLinks(W, H) {
 
 function drawMinister(m, W, H) {
     let x = m.nx * W, y = m.ny * H;
+    const arrest = state.arrestSequence && state.arrestSequence.ministerId === m.id ? state.arrestSequence : null;
+    if (arrest && arrest.elapsed >= 6.4) {
+        const t = Math.min(1, (arrest.elapsed - 6.4) / (arrest.duration - 6.4));
+        const k = t * t * (3 - 2 * t);
+        x += (W * 0.5 - x) * k;
+        y += (H * 0.12 - y) * k;
+    }
     const scale = Math.max(0.72, Math.min(1.15, Math.min(W / 760, H / 460)));
     const fColor = FACTIONS[m.faction].color;
 
     if (m.vacant) {
         ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
         ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.setLineDash([4, 4]);
-        ctx.strokeRect(-14, -14, 28, 34);
-        ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = "11px 'Chakra Petch'"; ctx.textAlign = "center";
-        ctx.fillText("TRỐNG", 0, 35);
+        ctx.strokeRect(-14, -14, 28, 34); ctx.setLineDash([]);
+        if (m.vacancyReason === 'inventory') {
+            ctx.translate(0, 1); ctx.rotate(-0.22);
+            ctx.fillStyle = '#fff7ed'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.5;
+            ctx.fillRect(-43, -7, 86, 15); ctx.strokeRect(-43, -7, 86, 15);
+            ctx.fillStyle = '#b91c1c'; ctx.font = "bold 10px 'Chakra Petch'"; ctx.textAlign = 'center';
+            ctx.fillText('ĐÃ NHẬP KHO', 0, 4);
+        } else {
+            ctx.fillStyle = '#fff7ed'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.2;
+            ctx.translate(0, 7); ctx.rotate(-0.18); ctx.fillRect(-30, -7, 60, 14); ctx.strokeRect(-30, -7, 60, 14);
+            ctx.fillStyle = '#b91c1c'; ctx.font = "bold 10px 'Chakra Petch'"; ctx.textAlign = 'center'; ctx.fillText('GHẾ TRỐNG', 0, 4);
+        }
         ctx.restore();
         return;
     }
 
-    const mood = getMood(m.support);
+    const mood = m.fearReaction ? 'fear' : getMood(m.support);
     if (m.shakeTimer > 0) { x += (Math.random() - 0.5) * 7; m.shakeTimer -= 0.016; }
-    else if (mood === 'oppose' && state.phase === 'lobby') x += Math.sin(state.time * 18 + m.id) * 0.9;
+    else if (m.fearReaction) {
+        // Run rẩy nhẹ liên tục; dao động xác định theo thời gian để không tạo nhiễu ngẫu nhiên mỗi frame.
+        const tremorPhase = state.time * 31 + m.id * 2.37;
+        x += Math.sin(tremorPhase) * 1.45 + Math.sin(tremorPhase * 1.73) * 0.45;
+        y += Math.sin(tremorPhase * 0.82) * 0.65;
+    } else if (mood === 'oppose' && state.phase === 'lobby') x += Math.sin(state.time * 18 + m.id) * 0.9;
 
     const isSelected = state.selectedId === m.id;
     const isSponsor = state.sponsorId === m.id;
 
-    // Hào quang ghế theo màu phe phái (nhìn thấy trực tiếp bên ngoài)
     ctx.save();
     ctx.strokeStyle = isSelected ? "#facc15" : (isSponsor ? "#c084fc" : fColor);
     ctx.globalAlpha = (isSelected || isSponsor || state.hoveredId === m.id) ? 1 : 0.45;
@@ -1598,11 +1917,17 @@ function drawMinister(m, W, H) {
     ctx.restore();
 
     ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-    drawPixelRect(-15, 6, 30, 18, m.suit);
-    drawPixelRect(-5, 6, 10, 14, "#f8fafc");
-    // Cà vạt & huy hiệu ngực theo màu Phe
-    drawPixelRect(-2, 7, 4, 12, FACTIONS[m.faction].tie);
-    drawPixelRect(8, 10, 4, 4, fColor);
+    const isPrisoner = !!(arrest && arrest.elapsed >= 5.2);
+    drawPixelRect(-15, 6, 30, 18, isPrisoner ? '#f8fafc' : m.suit);
+    if (isPrisoner) {
+        // Áo tù sọc đen-trắng phủ phần thân, không thay khuôn mặt/tóc của bộ trưởng.
+        for (let stripe = -14; stripe <= 12; stripe += 6) drawPixelRect(stripe, 7, 3, 16, '#111827');
+        drawPixelRect(-5, 6, 10, 18, '#f8fafc');
+    } else {
+        drawPixelRect(-5, 6, 10, 14, "#f8fafc");
+        drawPixelRect(-2, 7, 4, 12, FACTIONS[m.faction].tie);
+        drawPixelRect(8, 10, 4, 4, fColor);
+    }
 
     drawPixelRect(-11, -16, 22, 22, mood === 'oppose' ? "#f8a599" : m.skin);
     drawPixelRect(-12, -20, 24, 7, m.hair);
@@ -1614,7 +1939,11 @@ function drawMinister(m, W, H) {
 
     if (m.sweating) {
         drawPixelRect(-10, -10 + ((state.time * 16) % 8), 3, 4, "#38bdf8");
-        drawPixelRect(-4, 0, 8, 2, "#7f1d1d");
+        drawPixelRect(-4, 0, 8, m.fearReaction ? 4 : 2, "#7f1d1d");
+    } else if (mood === 'fear') {
+        drawPixelRect(-10, -10, 3, 5, '#38bdf8');
+        drawPixelRect(7, -10, 3, 5, '#38bdf8');
+        drawPixelRect(-4, 0, 8, 4, '#7f1d1d');
     } else if (mood === 'support') drawPixelRect(-4, -1, 8, 2, "#15803d");
     else if (mood === 'oppose') {
         drawPixelRect(-7, -12, 5, 2, "#7f1d1d"); drawPixelRect(2, -12, 5, 2, "#7f1d1d");
@@ -1637,7 +1966,6 @@ function drawMinister(m, W, H) {
         drawPixelRect(-4, -28, 8, 6, mood === 'support' ? "#22c55e" : (mood === 'undecided' ? "#facc15" : "#ef4444"));
     }
 
-    // Thẻ tên có viền màu Phe phái
     drawPixelRect(-34, 25, 68, 14, "rgba(12,8,6,0.88)");
     ctx.strokeStyle = fColor; ctx.lineWidth = 1; ctx.strokeRect(-34, 25, 68, 14);
     ctx.fillStyle = isSponsor ? "#d8b4fe" : (isSelected ? "#fef08a" : "#f5f5f4");
@@ -1647,20 +1975,26 @@ function drawMinister(m, W, H) {
 }
 
 function drawSpotlight(W, H) {
-    if (!state.spotlight) return;
+    // Spotlight chỉ dùng cho sa thải thông thường; khi bắt giữ phải giữ NPC sáng rõ.
+    if (!state.spotlight || state.arrestSequence) return;
     const m = state.ministers[state.spotlight.id];
-    const x = m.nx * W, y = m.ny * H;
-    state.spotlight.alpha = Math.min(0.72, state.spotlight.alpha + 0.04);
-
+    let x = m.nx * W, y = m.ny * H;
+    const a = state.arrestSequence;
+    if (a && a.ministerId === m.id && a.elapsed >= 6.4) {
+        const t = Math.max(0, Math.min(1, (a.elapsed - 6.4) / (a.duration - 6.4)));
+        const k = t*t*(3-2*t);
+        x += (W * 0.5 - x) * k;
+        y += (H * 0.12 - y) * k;
+    }
+    state.spotlight.alpha = Math.min(0.46, state.spotlight.alpha + 0.025);
     ctx.save();
     ctx.fillStyle = `rgba(0,0,0,${state.spotlight.alpha})`;
     ctx.fillRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'destination-out';
-    const grad = ctx.createRadialGradient(x, y, 12, x, y, 90);
-    grad.addColorStop(0, "rgba(0,0,0,1)");
-    grad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(x, y, 90, 0, Math.PI * 2); ctx.fill();
+    const grad = ctx.createRadialGradient(x, y, 24, x, y, 112);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(x, y, 112, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 }
 
@@ -1677,13 +2011,25 @@ function drawParticles(W, H) {
     }
 }
 
-function gameLoop() {
-    state.time += 0.016;
+let lastFrameTime = 0;
+function gameLoop(timestamp = 0) {
+    const dt = lastFrameTime ? Math.min(0.04, (timestamp - lastFrameTime) / 1000) : 0.016;
+    lastFrameTime = timestamp || lastFrameTime + 16;
+    state.time += dt;
+    updateArrestSequence(dt);
+    state.ministers.forEach(m => {
+        // Không tự encerrar medo por tempo: mantém a reação até o encerramento da sessão.
+        if (m.fearSessionActive) {
+            m.fearReaction = true;
+            m.sweating = true;
+        }
+    });
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     drawRoom(canvas.width, canvas.height);
     drawWhisperLinks(canvas.width, canvas.height);
     state.ministers.forEach(m => drawMinister(m, canvas.width, canvas.height));
     drawSpotlight(canvas.width, canvas.height);
+    drawArrestSequence(canvas.width, canvas.height);
     drawParticles(canvas.width, canvas.height);
     requestAnimationFrame(gameLoop);
 }
@@ -1734,7 +2080,6 @@ document.getElementById('btnStartGame').addEventListener('click', () => {
     initGame(title, topic);
 });
 
-// Hạ nhiệt sớm
 document.getElementById('btnCoolDown').addEventListener('click', () => {
     if (state.phase !== 'lobby') return;
     if (state.governmentShutdown) return showToast('Chính phủ tạm đóng cửa: không thể hạ nhiệt.');
@@ -1767,18 +2112,32 @@ document.getElementById('coolOptPower').addEventListener('click', () => {
 document.getElementById('btnNextRound').addEventListener('click', () => {
     document.getElementById('endModal').classList.add('hidden');
     state.round++;
-    if (state.noConfCooldown > 0) state.noConfCooldown--;
 
-    // CHỈ kích hoạt Bỏ phiếu Bất tín nhiệm khi Căng thẳng cuộc họp >= 100% VÀ Cooldown == 0
-    if (state.tension >= 100 && state.noConfCooldown === 0) {
-        startRound("BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA", 'law', Math.floor(Math.random() * 14), true);
-    } else if (state.round % 2 === 0) {
-        const spId = Math.floor(Math.random() * 14);
-        const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
-        startRound(prop.title, prop.topic, spId, false);
+    // Khi hòa phiếu, phiên kế tiếp tiếp tục đúng đề án đang bị hòa; không tự chuyển đề án khác.
+    if (state.tieCount > 0 && state.tieProposal) {
+        const tiedProposal = { ...state.tieProposal };
+        startRound(tiedProposal.title, tiedProposal.topic, tiedProposal.sponsorId, tiedProposal.isNoConfidence);
+        addLog(`🔁 <strong>BỎ PHIẾU LẠI:</strong> Tiếp tục xem xét đề án "${tiedProposal.title}" sau ${state.tieCount} lần hòa phiếu liên tiếp.`, 'text-amber-200 font-bold');
     } else {
-        const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
-        startRound("Đề xuất mới: " + prop.title, prop.topic, -1, false);
+        if (state.noConfCooldown > 0) state.noConfCooldown--;
+        if (state.tension >= 100 && state.noConfCooldown === 0) {
+            const eligible = state.ministers.filter(m => !m.vacant && !m.sealed);
+            const sponsor = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)].id : -1;
+            startRound('BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA', 'law', sponsor, true);
+        } else if (state.round % 2 === 0) {
+            const eligible = state.ministers.filter(m => !m.vacant && !m.sealed);
+            const spId = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)].id : -1;
+            const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
+            startRound(prop.title, prop.topic, spId, false);
+        } else {
+            const prop = AI_PROPOSALS[Math.floor(Math.random() * AI_PROPOSALS.length)];
+            startRound('Đề xuất mới: ' + prop.title, prop.topic, -1, false);
+        }
+        if (state.pendingAppointments && state.pendingAppointments.length) {
+            const vacantId = state.pendingAppointments.shift();
+            const vacantMinister = state.ministers[vacantId];
+            if (vacantMinister && vacantMinister.vacant) openAppointModal(vacantId, vacantMinister.role, vacantMinister.faction);
+        }
     }
     sfx.playGavel();
 });
@@ -1790,6 +2149,67 @@ document.getElementById('btnRestart').addEventListener('click', () => {
 
 document.getElementById('btnAudio').addEventListener('click', () => {
     document.getElementById('audioIcon').textContent = sfx.toggle() ? '🔊' : '🔇';
+});
+
+document.getElementById('btnAntiCorruption')?.addEventListener('click', () => {
+    if (state.phase !== 'lobby') return showToast('Chỉ có thể mở chiến dịch trong giai đoạn vận động.');
+    if (state.budget < 45) return showToast('Cần ít nhất 45💰 ngân sách để mở chiến dịch.');
+    const candidates = state.ministers.filter(m => !m.vacant && !m.scandal);
+    if (!candidates.length) return showToast('Không còn Bộ trưởng nào chưa bị scandal.');
+    state.budget -= 45;
+    const ethicalList = [
+        'Vi phạm chuẩn mực đạo đức công vụ',
+        'Thiếu gương mẫu trong thực hiện trách nhiệm nêu gương',
+        'Ứng xử không phù hợp, gây ảnh hưởng uy tín Nội các',
+        'Vận động lợi ích không minh bạch',
+        'Có hành vi gây mất đoàn kết, làm suy giảm uy tín cơ quan'
+    ];
+    const legalList = [
+        { name: 'Tội vi phạm quy định về quản lý đất đai', group: 'two-warnings' },
+        { name: 'Tội thiếu trách nhiệm gây hậu quả nghiêm trọng', group: 'two-warnings' },
+        { name: 'Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ', group: 'two-warnings' },
+        { name: 'Tội giả mạo trong công tác', group: 'one-warning' },
+        { name: 'Tội lạm quyền trong khi thi hành công vụ', group: 'one-warning' },
+        { name: 'Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng', group: 'one-warning' },
+        { name: 'Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí', group: 'one-warning' },
+        { name: 'Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng', group: 'one-warning' },
+        { name: 'Tội tham ô tài sản', group: 'no-warning' },
+        { name: 'Tội nhận hối lộ', group: 'no-warning' }
+    ];
+    // Random số người có scandal, nhưng tổng số người dính scandal phải ít hơn số người không dính scandal.
+    // Không áp tỷ lệ cố định giữa scandal đạo đức và vi phạm pháp luật.
+    const activeMinisters = state.ministers.filter(m => !m.vacant);
+    const existingScandals = activeMinisters.filter(m => m.scandal).length;
+    const maxTotalScandals = Math.floor((activeMinisters.length - 1) / 2);
+    const maxNewCases = Math.min(candidates.length, maxTotalScandals - existingScandals);
+    if (maxNewCases < 1) { state.budget += 45; return showToast('Số scandal hiện có đã đạt giới hạn đa số không vi phạm; chiến dịch không phát hiện thêm trường hợp mới.'); }
+    const count = 1 + Math.floor(Math.random() * maxNewCases);
+    const shuffled = candidates.map(m => ({m, sort: Math.random()})).sort((a,b) => a.sort-b.sort).slice(0, count).map(x => x.m);
+    let legalCount = 0, ethicalCount = 0;
+    shuffled.forEach(m => {
+        let chooseLegal = Math.random() < Math.random();
+        const used = new Set(state.usedCrimeNames || []);
+        const availableLegal = legalList.filter(c => !used.has(c.name));
+        if (chooseLegal && availableLegal.length === 0) chooseLegal = false;
+        m.scandal = true; m.sweating = true; m.warningCount = 0;
+        if (chooseLegal) {
+            const crime = availableLegal[Math.floor(Math.random() * availableLegal.length)];
+            state.usedCrimeNames.push(crime.name);
+            m.legalViolation = true; m.scandalType = 'legal'; m.crimeName = crime.name; m.crimeGroup = crime.group;
+            m.scandalDescription = crime.name; legalCount++;
+            spawnParticle(m.nx, m.ny, 'VI PHẠM PHÁP LUẬT', '#f87171');
+        } else {
+            m.legalViolation = false; m.scandalType = 'ethical'; m.crimeName = null; m.crimeGroup = null;
+            m.scandalDescription = ethicalList[Math.floor(Math.random() * ethicalList.length)]; ethicalCount++;
+            spawnParticle(m.nx, m.ny, 'SCANDAL ĐẠO ĐỨC', '#fbbf24');
+        }
+    });
+    state.publicSupport = Math.min(100, state.publicSupport + Math.min(25, 8 + shuffled.length * 2));
+    state.tension = Math.min(100, state.tension + 5);
+    sfx.playAlert();
+    addLog(`⚖️ <strong>CHIẾN DỊCH XÓA THAM NHŨNG:</strong> Phát hiện ${shuffled.length} bộ trưởng có scandal: ${legalCount} vi phạm pháp luật, ${ethicalCount} scandal đạo đức.`, 'text-emerald-300 font-bold');
+    if (state.selectedId !== null) renderMinisterPanel(state.ministers[state.selectedId]);
+    updateUI(); consumeTurn();
 });
 
 document.getElementById('btnCallVote').addEventListener('click', startVoting);
@@ -1807,20 +2227,16 @@ document.getElementById('actWarn').addEventListener('click', () => performAction
 document.getElementById('actFire').addEventListener('click', () => performAction('fire'));
 
 // ============================================================================
-// 10. LƯU / TẢI DỮ LIỆU (localStorage & XUẤT/NHẬP JSON)
+// 10. LƯU / TẢI DỮ LIỆU
 // ============================================================================
 const SAVE_KEY = 'noi_cac_bong_dem_save_v1';
 
 function saveGameToStorage() {
-    try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    } catch (e) {}
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
 function loadGameFromObject(data) {
-    if (!data || !Array.isArray(data.ministers) || data.ministers.length !== 14) {
-        return false;
-    }
+    if (!data || !Array.isArray(data.ministers) || data.ministers.length !== 14) return false;
     Object.assign(state, data);
     document.getElementById('startModal').classList.add('hidden');
     document.getElementById('endModal').classList.add('hidden');
@@ -1875,2292 +2291,13 @@ window.onload = function () {
     gameLoop();
 };
 
-// Đăng ký Service Worker giúp app chạy mượt và hỗ trợ đóng gói APK
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
 }
 </script>
-<script>
-/* ========================================================================
-   NỘI CÁC BÓNG ĐÊM — EXTENSION PACK
-   Giữ nguyên renderer, CSS và bố cục nền; bổ sung logic và các cửa sổ phụ.
-   ======================================================================== */
-(function () {
-  'use strict';
-  const $ = (id) => document.getElementById(id);
-  const addStyle = document.createElement('style');
-  addStyle.textContent = `
-    .ncb-extra-btn{font-family:'VT323',monospace;font-size:17px;padding:5px 9px;border:1px solid #9c7a4c;background:#24180f;color:#fef3c7;border-radius:4px;cursor:pointer}
-    .ncb-extra-btn:hover{border-color:#eab308;background:#38251a}
-    .ncb-modal{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:12px}
-    .ncb-modal.hidden{display:none}
-    .ncb-modal-card{width:min(900px,96vw);max-height:88vh;overflow:auto;background:#1b130f;border:3px solid #8c6d46;border-radius:6px;padding:14px;box-shadow:0 0 0 2px #080503,inset 0 0 14px rgba(0,0,0,.8)}
-    .ncb-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-    .ncb-filter{background:#080503;color:#fef3c7;border:1px solid #8c6d46;padding:6px;border-radius:4px}
-    .ncb-minister{display:grid;grid-template-columns:1fr auto;gap:5px;padding:8px;border:1px solid #5b4229;border-radius:4px;background:#100b08;text-align:left;color:#f3e8d2;width:100%}
-    .ncb-minister:hover{border-color:#eab308}
-    .ncb-meter{height:7px;background:#29211b;border-radius:8px;overflow:hidden}.ncb-meter>i{display:block;height:100%;background:#eab308}
-    #arrestOverlay{position:absolute;inset:auto 0 0 0;height:76px;z-index:25;pointer-events:none;overflow:hidden;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent)}
-    #arrestVehicle{position:absolute;left:-100px;bottom:4px;font-size:42px;image-rendering:pixelated;filter:drop-shadow(0 0 5px #ef4444);animation:ncb-arrest-drive 10s linear forwards}
-    @keyframes ncb-arrest-drive{0%{left:-90px;transform:scaleX(1)}45%{left:42%;transform:scaleX(1)}55%{left:42%;transform:scaleX(1)}100%{left:110%;transform:scaleX(1)}}
-    .ncb-sealed{color:#f87171;font-weight:bold}.ncb-good{color:#4ade80}.ncb-bad{color:#fb7185}
-    @media(max-width:600px){.ncb-modal-card{padding:10px}.ncb-minister{font-size:12px}}
-  `;
-  document.head.appendChild(addStyle);
 
-  // Công cụ phụ được đặt ở thanh hành động hiện có, không thay đổi canvas/bố cục chính.
-  const actionBar = $('actionBarMobile');
-  if (actionBar) {
-    const controls = [
-      ['btnCabinetList','☷ DANH SÁCH BỘ'],['btnAntiCorruption','⚖ CHIẾN DỊCH'],
-      ['btnAwards','🏆 DANH HIỆU'],['btnResign','TỪ CHỨC']
-    ];
-    controls.forEach(([id,label]) => {
-      if ($(id)) return;
-      const b=document.createElement('button'); b.id=id; b.className='ncb-extra-btn'; b.type='button'; b.textContent=label; actionBar.appendChild(b);
-    });
-  }
-
-  const addModal = (id, title, inner) => {
-    if ($(id)) return $(id);
-    const el=document.createElement('div'); el.id=id; el.className='ncb-modal hidden';
-    el.innerHTML=`<div class="ncb-modal-card"><div class="ncb-row" style="justify-content:space-between;border-bottom:1px solid #6b4b2e;padding-bottom:8px;margin-bottom:10px"><strong style="font-family:VT323,monospace;font-size:26px;color:#fbbf24">${title}</strong><button class="ncb-extra-btn" data-close="${id}">ĐÓNG ✕</button></div>${inner}</div>`;
-    document.body.appendChild(el); return el;
-  };
-  addModal('cabinetListModal','DANH SÁCH 14 BỘ TRƯỞNG',`
-    <div class="ncb-row" style="margin-bottom:10px">
-      <select id="cabinetFactionFilter" class="ncb-filter"><option value="all">Tất cả phe</option><option value="economy">Kinh tế</option><option value="conserv">Bảo thủ</option><option value="populist">Dân túy</option><option value="tech">Kỹ trị</option></select>
-      <select id="cabinetStatusFilter" class="ncb-filter"><option value="all">Mọi trạng thái</option><option value="violation">Có vi phạm</option><option value="sealed">Ghế niêm phong / trống</option><option value="poached">Đã bị lôi kéo</option></select>
-      <span id="cabinetCount" style="color:#d6b98b;font-size:12px"></span>
-    </div><div id="cabinetListItems" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px"></div>`);
-
-  addModal('awardsModal','13 DANH HIỆU & THÀNH TÍCH',`<p style="font-size:12px;color:#d6b98b;margin-bottom:10px">Danh hiệu được xét tự động theo điều kiện trong suốt ván chơi.</p><div id="awardItems" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px"></div>`);
-  addModal('arrestInfoModal','BIÊN BẢN ÁP GIẢI',`<p id="arrestInfoText" style="font-size:13px;color:#f3e8d2"></p>`);
-
-  document.addEventListener('click',e=>{
-    const id=e.target?.getAttribute?.('data-close'); if(id) $(id)?.classList.add('hidden');
-  });
-
-  // Các trường mở rộng được lưu cùng state hiện hữu.
-  Object.assign(state, {
-    pendingAppointments: state.pendingAppointments || [], currentAppointmentId: state.currentAppointmentId ?? null, sealedSeats: state.sealedSeats || [],
-    arrestsThisRound: state.arrestsThisRound || 0, consecutiveTies: state.consecutiveTies || 0,
-    governmentShutdown: !!state.governmentShutdown, pmFaction: state.pmFaction || null,
-    appointmentStreakFaction: state.appointmentStreakFaction || null, appointmentStreak: state.appointmentStreak || 0,
-    warningsUsed: state.warningsUsed || {}, actionsTotal: state.actionsTotal || 0,
-    dealsAccepted: state.dealsAccepted || 0, threatsSucceeded: state.threatsSucceeded || 0,
-    passedPolicies: state.passedPolicies || 0, consecutivePasses: state.consecutivePasses || 0,
-    massInvestigations: state.massInvestigations || 0, shutdownResolved: state.shutdownResolved || 0,
-    unlockedAwards: state.unlockedAwards || [], sessionLog: state.sessionLog || []
-  });
-  state.ministers.forEach(m=>{
-    if (!m.crimeGroup) m.crimeGroup=['no-warning','one-warning','two-warnings'][Math.floor(Math.random()*3)];
-    if (!m.crimeName) { const cr=crimeRules[m.crimeGroup]||crimeRules['two-warnings']; m.crimeName=cr.names[Math.floor(Math.random()*cr.names.length)]; }
-    if (!Number.isFinite(m.warningCount)) m.warningCount=0;
-    if (typeof m.sealed !== 'boolean') m.sealed=false;
-    if (typeof m.poached !== 'boolean') m.poached=false;
-  });
-
-  const crimeRules={
-    'no-warning':{label:'Nhóm III – buộc từ chức, không cảnh cáo',max:0,names:['Tội tham ô tài sản','Tội nhận hối lộ']},
-    'one-warning':{label:'Nhóm II – tối đa 1 lần cảnh cáo',max:1,names:['Tội giả mạo trong công tác','Tội lạm quyền trong khi thi hành công vụ','Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng','Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí','Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng']},
-    'two-warnings':{label:'Nhóm I – tối đa 2 lần cảnh cáo',max:2,names:['Tội vi phạm quy định về quản lý đất đai','Tội thiếu trách nhiệm gây hậu quả nghiêm trọng','Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ']}
-  };
-  const baseCreateCabinet=createCabinet;
-  createCabinet=function(...args){return baseCreateCabinet(...args).map(m=>{const cr=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];m.crimeName=cr.names[Math.floor(Math.random()*cr.names.length)];return m;});};
-  const achievements=[
-    ['first_pass','Người kiến tạo','Thông qua đề án đầu tiên.'],
-    ['three_pass','Nhà lập pháp','Thông qua 3 đề án.'],
-    ['five_pass','Kiến trúc sư quyền lực','Thông qua 5 đề án.'],
-    ['diplomat','Bậc thầy thương lượng','Chấp nhận 5 yêu sách.'],
-    ['iron_hand','Bàn tay sắt','Thành công 3 lần đe dọa quyền lực.'],
-    ['clean_sweep','Chiến dịch trong sạch','Thực hiện 2 chiến dịch chống tham nhũng.'],
-    ['public_hero','Lòng dân','Đạt dư luận xã hội từ 90%.'],
-    ['four_factions','Đại đoàn kết','Có ít nhất 1 Bộ trưởng mỗi phe ủng hộ từ 65%.'],
-    ['survivor','Người sống sót','Vượt qua một cuộc bỏ phiếu bất tín nhiệm.'],
-    ['long_game','Người bền bỉ','Đi đến phiên họp thứ 10.'],
-    ['balanced','Cân bằng quyền lực','Cả 4 phe đều có mức ủng hộ trung bình từ 50%.'],
-    ['crisis_breaker','Người phá bế tắc','Đưa chính phủ thoát trạng thái tạm đóng cửa.'],
-    ['reformer','Nhà cải cách','Phát hiện ít nhất 5 hồ sơ vi phạm.']
-  ];
-  const unlock=(id)=>{if(!state.unlockedAwards.includes(id)){state.unlockedAwards.push(id);const a=achievements.find(x=>x[0]===id);addLog(`🏆 MỞ KHÓA DANH HIỆU: <strong>${a?.[1]||id}</strong> — ${a?.[2]||''}`,'text-yellow-300 font-bold');showToast(`🏆 Danh hiệu mới: ${a?.[1]||id}`);}};
-  function evaluateAwards(){
-    if(state.passedPolicies>=1)unlock('first_pass'); if(state.passedPolicies>=3)unlock('three_pass'); if(state.passedPolicies>=5)unlock('five_pass');
-    if(state.dealsAccepted>=5)unlock('diplomat'); if(state.threatsSucceeded>=3)unlock('iron_hand'); if(state.massInvestigations>=2)unlock('clean_sweep');
-    if(state.publicSupport>=90)unlock('public_hero'); if(state.round>=10)unlock('long_game'); if(state.shutdownResolved>0)unlock('crisis_breaker'); if(state.isNoConfidence&&state.phase==='ended'&&state.voteYes>=voteThreshold())unlock('survivor');
-    if(state.ministers.some(m=>m.scandal)&&state.ministers.filter(m=>m.scandal).length>=5)unlock('reformer');
-    const factions=Object.keys(FACTIONS); if(factions.every(f=>state.ministers.some(m=>!m.vacant&&m.faction===f&&m.support>=65)))unlock('four_factions');
-    if(factions.every(f=>{const a=state.ministers.filter(m=>m.faction===f&&!m.vacant);return a.length&&a.reduce((s,m)=>s+m.support,0)/a.length>=50}))unlock('balanced');
-  }
-
-  function renderCabinetList(){
-    const ff=$('cabinetFactionFilter')?.value||'all', sf=$('cabinetStatusFilter')?.value||'all';
-    const list=$('cabinetListItems'); if(!list)return; list.innerHTML='';
-    const rows=state.ministers.filter(m=>{
-      if(ff!=='all'&&m.faction!==ff)return false;
-      if(sf==='violation'&&!m.scandal)return false;
-      if(sf==='sealed'&&!m.vacant&&!m.sealed)return false;
-      if(sf==='poached'&&!m.poached)return false; return true;
-    });
-    $('cabinetCount').textContent=`${rows.length}/14 ghế`;
-    rows.forEach(m=>{
-      const f=FACTIONS[m.faction], rule=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];
-      const b=document.createElement('button'); b.className='ncb-minister';
-      b.innerHTML=`<span><b style="color:${f.color}">${m.role}</b><br><span style="font-family:VT323;font-size:20px">${m.name}</span><br><small>${f.name} • ${rule.label}</small></span><span style="text-align:right"><b>${Math.round(m.support)}%</b><br><small>${m.vacant?'GHẾ TRỐNG':m.sealed?'NIÊM PHONG':m.scandal?'CÓ HỒ SƠ':m.poached?'BỊ LÔI KÉO':getMood(m.support)==='support'?'THUẬN':getMood(m.support)==='oppose'?'CHỐNG':'DO DỰ'}</small><div class="ncb-meter" style="width:70px;margin-top:5px"><i style="width:${m.support}%"></i></div></span>`;
-      b.addEventListener('click',()=>{ $('cabinetListModal').classList.add('hidden'); if(!m.vacant)selectMinister(m.id); }); list.appendChild(b);
-    });
-    if(!rows.length)list.innerHTML='<p style="color:#d6b98b">Không có Bộ trưởng phù hợp bộ lọc.</p>';
-  }
-  $('btnCabinetList')?.addEventListener('click',()=>{renderCabinetList();$('cabinetListModal').classList.remove('hidden');});
-  $('cabinetFactionFilter')?.addEventListener('change',renderCabinetList); $('cabinetStatusFilter')?.addEventListener('change',renderCabinetList);
-  $('btnAwards')?.addEventListener('click',()=>{
-    const list=$('awardItems');list.innerHTML='';
-    achievements.forEach(a=>{const yes=state.unlockedAwards.includes(a[0]);const d=document.createElement('div');d.style.cssText=`padding:9px;border:1px solid ${yes?'#b88624':'#55402b'};background:#100b08;border-radius:4px;color:${yes?'#fcd34d':'#9b8a72'}`;d.innerHTML=`<b>${yes?'🏆':'🔒'} ${a[1]}</b><br><small>${a[2]}</small>`;list.appendChild(d);});
-    $('awardsModal').classList.remove('hidden');
-  });
-  $('btnResign')?.addEventListener('click',()=>{if(!confirm('Bạn chắc chắn muốn từ chức và kết thúc ván chơi?'))return;state.phase='start';saveGameToStorage();$('endModal').classList.add('hidden');$('startModal').classList.remove('hidden');addLog('🚪 Thủ tướng tuyên bố từ chức.','text-rose-300 font-bold');});
-
-  // Cập nhật ngưỡng quá bán theo số ghế đang mở.
-  function openSeatCount(){return state.ministers.filter(m=>!m.vacant).length;}
-  function voteThreshold(){return Math.floor((openSeatCount()+1)/2)+1;}
-  const oldUpdateUI=updateUI;
-  updateUI=function(){oldUpdateUI();if($('uiSponsorBadge'))$('uiSponsorBadge').textContent=state.governmentShutdown?'CHÍNH PHỦ TẠM ĐÓNG CỬA':(state.isNoConfidence?'BỎ PHIẾU BẤT TÍN NHIỆM':(state.proposal?`ĐỀ ÁN: ${shortProposal(state.proposal)}`:'VÁN CỜ QUYỀN LỰC'));try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}const n=voteThreshold();const t=$('voteProgressText');if(t&&state.phase!=='voting')t.textContent=`Quá bán hiện tại: ≥${n}/${openSeatCount()+1} phiếu (theo số ghế đang mở).`;const cd=$('btnCoolDown');if(cd)cd.disabled=!!state.governmentShutdown;};
-
-  // Thêm dữ liệu tội danh vào panel hiện hữu, không thay cấu trúc panel.
-  const oldRenderMinisterPanel=renderMinisterPanel;
-  renderMinisterPanel=function(m){oldRenderMinisterPanel(m);const panel=$('mScandalBanner');if(panel){let info=$('mCrimeInfo');if(!info){info=document.createElement('div');info.id='mCrimeInfo';info.className='text-[10px] text-amber-200/70 mt-1';panel.parentElement.appendChild(info);}const r=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];info.textContent=`${m.legalViolation?'HỒ SƠ ĐÃ XÁC MINH: ':''}${m.crimeName||'Chưa xác định hành vi'} • ${r.label} • Đã cảnh cáo: ${m.warningCount||0}/${r.max}`;}};
-
-  // Cảnh cáo và điều tra được phân loại theo ba nhóm vi phạm.
-  const oldPerformAction=performAction;
-  performAction=function(type){
-    if(type==='negotiate'){
-      if(state.phase!=='lobby'||state.selectedId===null)return;
-      const m=state.ministers[state.selectedId];
-      const temperament=m.toughness==='soft'?12:-10;
-      const factionBonus=state.pmFaction?(m.faction===state.pmFaction?8:-5):0;
-      const chance=Math.min(90,Math.max(15,Math.round(32+state.power*.42-state.tension*.22+temperament+factionBonus)));
-      if(Math.random()*100<=chance){const boost=20+Math.floor(Math.random()*12);m.support=Math.min(100,m.support+boost);state.tension=Math.max(0,state.tension-4);sfx.playCoin();spawnParticle(m.nx,m.ny,`+${boost}%`,'#38bdf8');addLog(`Thỏa hiệp thành công với ${m.role} (xác suất ${chance}%, +${boost}%).`,'text-sky-300');}
-      else{const inc=Math.round(12*DIFFICULTIES[state.difficulty].tensionMult);m.support=Math.max(0,m.support-8);state.tension=Math.min(100,state.tension+inc);m.shakeTimer=.5;sfx.playAngry();triggerShake();addLog(`Thỏa hiệp thất bại với ${m.role} (xác suất ${chance}%).`,'text-rose-300');}
-      consumeTurn();updateUI();evaluateAwards();return;
-    }
-    if(type==='warn'){
-      if(state.phase!=='lobby'||state.selectedId===null)return;
-      const m=state.ministers[state.selectedId],r=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];
-      if((m.warningCount||0)>=r.max){showToast(r.max===0?'Nhóm vi phạm này không được cảnh cáo.':'Đã hết số lần cảnh cáo tối đa.');return;}
-      m.warningCount=(m.warningCount||0)+1; state.warningsUsed[m.id]=m.warningCount;
-      oldPerformAction('warn'); addLog(`📌 Cảnh cáo lần ${m.warningCount}/${r.max} đối với Bộ trưởng ${m.role} (${r.label}).`,'text-amber-200');return;
-    }
-    if(type==='investigate'){
-      if(state.phase!=='lobby'||state.selectedId===null)return;
-      const m=state.ministers[state.selectedId]; if(m.scandal||state.budget<20)return oldPerformAction(type);
-      const diff=DIFFICULTIES[state.difficulty];state.budget-=20;
-      if(Math.random()*100<=diff.scanChance){const group=m.crimeGroup||'two-warnings',rule=crimeRules[group]||crimeRules['two-warnings'];m.crimeName=rule.names[Math.floor(Math.random()*rule.names.length)];m.scandal=true;m.legalViolation=true;m.sweating=true;m.warningCount=m.warningCount||0;addLog(`📨 CƠ QUAN ĐIỀU TRA BỘ CÔNG AN: đã phát hiện dấu hiệu ${m.crimeName} đối với Bộ trưởng ${m.role}. ${rule.label}; số lần cảnh cáo tối đa: ${rule.max}.`,'text-rose-300 font-bold');sfx.playAlert();spawnParticle(m.nx,m.ny,'PHÁT HIỆN VI PHẠM','#f87171');}
-      else{m.legalViolation=false;state.tension=Math.min(100,state.tension+6);addLog(`📨 Cơ quan điều tra Bộ Công an đã xác minh hồ sơ Bộ trưởng ${m.role}: không phát hiện vi phạm pháp luật; không phát sinh xử lý.`,'text-amber-200');}
-      consumeTurn();updateUI();return;
-    }
-    const beforeMinister=state.selectedId===null?null:state.ministers[state.selectedId];
-    const wasDealt=!!beforeMinister?.dealt, beforeSupport=beforeMinister?.support??0;
-    oldPerformAction(type);
-    if(type==='comply'&&!wasDealt&&state.ministers[state.selectedId]?.dealt)state.dealsAccepted++;
-    if(type==='threat'&&state.ministers[state.selectedId]?.support>beforeSupport)state.threatsSucceeded++;
-    evaluateAwards();
-  };
-
-  // Chiến dịch kiểm tra diện rộng.
-  $('btnAntiCorruption')?.addEventListener('click',()=>{
-    if(state.phase!=='lobby')return showToast('Chỉ có thể mở chiến dịch trong giai đoạn vận động.');
-    if(state.budget<45)return showToast('Cần ít nhất 45 ngân sách để mở chiến dịch.');
-    if(!confirm('Mở chiến dịch kiểm tra diện rộng trên toàn Nội các? Chi phí: 45 ngân sách.'))return;
-    state.budget-=45;let found=0;const diff=DIFFICULTIES[state.difficulty];
-    state.ministers.filter(m=>!m.vacant&&!m.scandal).forEach(m=>{if(Math.random()*100<=diff.scanChance*0.62){m.scandal=true;m.sweating=true;found++;spawnParticle(m.nx,m.ny,'PHÁT HIỆN VI PHẠM','#fb7185');}});
-    state.publicSupport=Math.min(100,state.publicSupport+Math.min(25,8+found*3));state.tension=Math.min(100,state.tension+4);state.massInvestigations++;
-    addLog(`⚖️ CHIẾN DỊCH XÓA THAM NHŨNG: phát hiện ${found} hồ sơ vi phạm; dư luận xã hội tăng.`,'text-emerald-300 font-bold');sfx.playAlert();consumeTurn();evaluateAwards();updateUI();
-  });
-
-  // Mật báo đi đêm có thể lôi kéo/đảo chiều thành viên phe khác.
-  function maybePoach(){
-    const counts={};state.ministers.filter(m=>!m.vacant).forEach(m=>counts[m.faction]=(counts[m.faction]||0)+1);
-    const dominant=Object.keys(counts).find(f=>counts[f]>=8);if(!dominant)return;
-    const target=state.ministers.filter(m=>!m.vacant&&m.faction!==dominant&&m.support<75&&!m.poached);
-    if(!target.length||Math.random()>.28)return;
-    const m=target[Math.floor(Math.random()*target.length)];m.poached=true;m.support=Math.max(0,m.support-12);state.tension=Math.min(100,state.tension+5);
-    addLog(`🕶️ PHE ${FACTIONS[dominant].name.toUpperCase()} ĐANG NẮM ĐA SỐ: phe đối lập lôi kéo Bộ trưởng ${m.role}, làm giảm ủng hộ 12%.`,'text-rose-300 font-bold');
-  }
-  const oldConsumeTurn=consumeTurn;
-  consumeTurn=function(){state.actionsTotal++;oldConsumeTurn();maybePoach();if(!state.governmentShutdown&&Math.random()<.11){const paid=state.budget>=20&&confirm('⚠️ Có nguy cơ rò rỉ truyền thông. Chi 20 ngân sách để kiểm soát thông tin?\nChọn Hủy để chấp nhận giảm dư luận.');if(paid){state.budget-=20;state.tension=Math.min(100,state.tension+2);addLog('📰 Đã kiểm soát rò rỉ truyền thông (-20 ngân sách).','text-sky-300');}else{state.publicSupport=Math.max(0,state.publicSupport-12);state.tension=Math.min(100,state.tension+7);addLog('📰 Rò rỉ truyền thông bùng phát: dư luận giảm 12%, căng thẳng tăng 7%.','text-rose-300 font-bold');}}updateUI();};
-
-  // Áp giải 10 giây: dùng đúng tệp âm thanh người chơi xác nhận đã có.
-  const arrestAudio=new Audio('./arrest-10s.mp3');arrestAudio.preload='auto';
-  function showArrestSequence(m){
-    const wrapper=$('canvasWrapper');if(!wrapper)return;let overlay=$('arrestOverlay');if(overlay)overlay.remove();overlay=document.createElement('div');overlay.id='arrestOverlay';wrapper.appendChild(overlay);
-    const canvas=$('gameCanvas'),rect=canvas?.getBoundingClientRect(),wrap=wrapper.getBoundingClientRect();
-    const tx=rect?((rect.left-wrap.left)+m.nx*rect.width):wrap.width*.5,ty=rect?((rect.top-wrap.top)+m.ny*rect.height):wrap.height*.55;
-    overlay.innerHTML=`<div class="ncb-arrest-door-label">CỬA CHÍNH — THI HÀNH LỆNH</div><div class="ncb-cop paper"><div class="cap"></div><div class="band"></div><div class="head"></div><div class="body"></div><div class="badge">★</div><div class="leg"></div><div class="leg r"></div><div class="prop">LỆNH<br>BẮT</div><div class="speech">ĐỌC LỆNH BẮT</div></div><div class="ncb-cop cuffs"><div class="cap"></div><div class="band"></div><div class="head"></div><div class="body"></div><div class="badge">★</div><div class="leg"></div><div class="leg r"></div><div class="prop">◉</div></div><div class="ncb-arrest-caption">${m.role} — ${m.crimeName||'VI PHẠM PHÁP LUẬT'}</div>`;
-    const cops=[...overlay.querySelectorAll('.ncb-cop')];const startX=wrap.width/2-55,startY=wrap.height*.13,targetX=Math.max(55,Math.min(wrap.width-160,tx-65)),targetY=Math.max(100,Math.min(wrap.height-190,ty-55));
-    cops.forEach((cop,i)=>{cop.style.left=startX+'px';cop.style.top=startY+'px';cop.style.bottom='auto';cop.style.right='auto';cop.style.animation='none';cop.style.transform='translate(0,0)';cop.animate([{transform:'translate(0,0)'},{transform:`translate(${targetX-startX+i*45}px,${targetY-startY}px)`}],{duration:2600,delay:i*250,easing:'steps(12,end)',fill:'forwards'});});
-    const speech=overlay.querySelector('.speech');setTimeout(()=>{speech.classList.add('show');},2750);
-    setTimeout(()=>{overlay.querySelector('.cuffs')?.classList.add('handcuff');overlay.querySelector('.paper')?.classList.add('detain');overlay.querySelector('.ncb-arrest-caption').textContent=`ĐÃ CÔNG BỐ LỆNH — ${m.name} BỊ CÒNG TAY`;},4100);
-    setTimeout(()=>{cops.forEach((cop,i)=>cop.animate([{transform:`translate(${targetX-startX+i*45}px,${targetY-startY}px)`},{transform:`translate(0,${-startY+wrap.height*.12}px)`}],{duration:2600,delay:i*180,easing:'steps(12,end)',fill:'forwards'}));overlay.querySelector('.ncb-arrest-caption').textContent='ĐANG ÁP GIẢI RA CỬA CHÍNH';},5700);
-    if(sfx.enabled){try{arrestAudio.currentTime=0;arrestAudio.play().catch(()=>{});}catch(e){}}
-    setTimeout(()=>overlay.remove(),9000);
-    $('arrestInfoText').textContent=`Cơ quan công an đã đọc lệnh, còng tay và áp giải Bộ trưởng ${m.role} (${m.name}) do ${m.crimeName||'vi phạm pháp luật'}.`;$('arrestInfoModal').classList.remove('hidden');setTimeout(()=>$('arrestInfoModal')?.classList.add('hidden'),2500);
-  }
-  window.ncbShowArrestSequence=showArrestSequence;
-  const oldExecuteFireMinister=executeFireMinister;
-  executeFireMinister=function(m){
-    if(state.phase!=='lobby')return;
-    const legal=!!(m.scandal&&m.legalViolation),hasScandal=!!m.scandal,cost=hasScandal?5:15;if(state.power<cost)return showToast('Không đủ Quyền lực để cách chức!');
-    state.phase='firing';state.power-=cost;state.firedCount++;state.vacantId=m.id;m.sweating=true;m.shakeTimer=1.6;m.sealed=true;m.vacant=true;m.dismissalReason=legal?'legal-violation':(hasScandal?'ethical':'without-cause');
-    if(!state.sealedSeats.includes(m.id))state.sealedSeats.push(m.id);
-    state.pendingAppointments.push(m.id);
-    sfx.playFireGavel();triggerShake();
-    if(legal){state.arrestsThisRound++;state.tension=Math.min(100,state.tension+3);addLog(`🚓 THI HÀNH LỆNH BẮT: ${m.role} (${m.name}) bị xử lý do ${m.crimeName}.`,'text-rose-300 font-bold');showArrestSequence(m);if(state.arrestsThisRound===1){state.ministers.filter(o=>o.id!==m.id&&!o.vacant).forEach(o=>o.support=Math.min(100,o.support+2));}if(state.arrestsThisRound>=3){state.publicSupport=Math.max(0,state.publicSupport-15);state.tension=Math.min(100,state.tension+12);}}
-    else if(hasScandal){state.tension=Math.min(100,state.tension+3);addLog(`⚖️ ${m.role} bị cách chức vì lý do đạo đức/nội bộ; không có kết luận vi phạm pháp luật nên không bị công an áp giải.`,'text-amber-300 font-bold');}
-    else{const diff=DIFFICULTIES[state.difficulty],inc=Math.round(22*diff.tensionMult);state.tension=Math.min(100,state.tension+inc);let domino=0;state.ministers.forEach(o=>{if(o.id!==m.id&&o.faction===m.faction&&!o.vacant){o.support=Math.max(5,o.support-16);domino++;}});addLog(`🪓 ${m.role} bị cách chức vì quyết định chính trị, không có hồ sơ vi phạm pháp luật; không áp giải. Căng thẳng +${inc}%; ${domino} thành viên cùng phe phản ứng.`,'text-rose-300 font-bold');}
-    selectMinister(null);updateUI();
-    setTimeout(()=>{state.spotlight=null;state.phase='lobby';showToast(`Ghế ${m.role} đã niêm phong đến hết phiên.`);updateUI();},legal?10000:1650);
-  };
-
-  // Bổ nhiệm ở đầu phiên tiếp theo; có lựa chọn để trống ghế.
-  const oldOpenAppointModal=openAppointModal;
-  openAppointModal=function(id,role,faction){
-    state.currentAppointmentId=id;
-    oldOpenAppointModal(id,role,faction);
-    const list=$('candidateList');if(!list)return;
-    if(!$('leaveSeatEmpty')){const b=document.createElement('button');b.id='leaveSeatEmpty';b.className='rpg-btn py-2 rounded font-pixel text-lg border-rose-500';b.textContent='ĐỂ TRỐNG GHẾ';list.appendChild(b);b.addEventListener('click',()=>{const m=state.ministers[id];m.vacant=true;m.sealed=false;state.currentAppointmentId=null;state.sealedSeats=state.sealedSeats.filter(x=>x!==id);$('appointModal').classList.add('hidden');state.phase='lobby';addLog(`Ghế ${role} tiếp tục để trống trong phiên này.`,'text-rose-300');updateUI();});}
-    list.addEventListener('click',()=>setTimeout(()=>{
-      const m=state.ministers[id];
-      if(!m.vacant){state.currentAppointmentId=null;state.sealedSeats=state.sealedSeats.filter(x=>x!==id);m.sealed=false;if(state.appointmentStreakFaction===m.faction)state.appointmentStreak++;else{state.appointmentStreakFaction=m.faction;state.appointmentStreak=1;}if(state.appointmentStreak>=3){state.pmFaction=m.faction;addLog(`🏛️ PHE CÁNH THỦ TƯỚNG ĐƯỢC XÁC LẬP: ${FACTIONS[m.faction].name} sau 3 lần bổ nhiệm liên tiếp.`,'text-yellow-300 font-bold');}evaluateAwards();}
-      if(state.pendingAppointments.length&&state.phase==='lobby'){
-        const nextId=state.pendingAppointments.shift(),next=state.ministers[nextId];
-        if(next){next.vacant=true;next.sealed=false;setTimeout(()=>openAppointModal(nextId,next.role,next.faction),300);}
-      }
-    },0),{once:true});
-  };
-  const oldStartRound=startRound;
-  startRound=function(...args){
-    state.arrestsThisRound=0;
-    oldStartRound(...args);
-    state.ministers.forEach(m=>{if(state.sealedSeats.includes(m.id)){m.vacant=true;m.sealed=true;}});
-    if (!state.isNoConfidence && checkFactionVeto(args[1])) return;
-    if(state.pendingAppointments.length){const id=state.pendingAppointments[0];const m=state.ministers[id];if(m){m.vacant=true;m.sealed=false;const openAfterResult=()=>{if(!$('endModal')||$('endModal').classList.contains('hidden')){state.pendingAppointments.shift();openAppointModal(id,m.role,m.faction);}else setTimeout(openAfterResult,350);};setTimeout(openAfterResult,350);}}
-    updateUI();
-  };
-
-  const oldInitGame=initGame;
-  initGame=function(...args){
-    Object.assign(state,{pendingAppointments:[],currentAppointmentId:null,sealedSeats:[],arrestsThisRound:0,consecutiveTies:0,governmentShutdown:false,pmFaction:null,appointmentStreakFaction:null,appointmentStreak:0,warningsUsed:{},actionsTotal:0,dealsAccepted:0,threatsSucceeded:0,passedPolicies:0,consecutivePasses:0,massInvestigations:0,shutdownResolved:0,unlockedAwards:[],sessionLog:[]});
-    oldInitGame(...args);
-  };
-
-  // Phe cánh Thủ tướng có quyền phủ quyết đề án khác phe (người chơi tự quyết).
-  const oldStartGameClick=$('btnStartGame');
-  // Cập nhật phân loại đề án theo chủ đề cho cơ chế phe cánh.
-  const topicFaction={economy:'economy',defense:'conserv',health:'populist',env:'tech',law:'conserv'};
-  function checkFactionVeto(topic){
-    if(!state.pmFaction||topicFaction[topic]===state.pmFaction)return false;
-    const choice=confirm(`Đề án này thuộc phe ${FACTIONS[topicFaction[topic]]?.name||'đối lập'}, khác Phe cánh Thủ tướng (${FACTIONS[state.pmFaction].name}).\nOK: Cùng phe cánh phủ quyết.\nCancel: Bỏ qua và tiếp tục vận động.`);
-    if(!choice)return false;
-    state.ministers.filter(m=>!m.vacant&&m.faction===state.pmFaction).forEach(m=>m.support=Math.min(100,m.support+8));
-    state.ministers.filter(m=>!m.vacant&&m.faction!==state.pmFaction).forEach(m=>m.support=Math.max(0,m.support-4));
-    state.tension=Math.min(100,state.tension+5);state.phase='ended';
-    $('endModal').classList.remove('hidden');$('endIcon').textContent='🛑';$('endTitle').textContent='ĐỀ ÁN BỊ PHE CÁNH PHỦ QUYẾT';$('endTitle').className='font-pixel text-3xl text-rose-400';$('endYes').textContent='—';$('endNo').textContent='—';$('endNote').textContent='Phe cánh Thủ tướng đã sử dụng quyền phủ quyết.';$('endDesc').textContent='Mức ủng hộ phe cánh tăng, các phe còn lại phản ứng và căng thẳng tăng 5%.';addLog('🛑 Phe cánh Thủ tướng phủ quyết đề án khác phe.','text-rose-300 font-bold');return true;
-  }
-  // Hook đề án mở màn đã chọn.
-  oldStartGameClick?.addEventListener('click',()=>{const raw=$('proposalInput').value.trim();if(raw.length>90){showToast('Tên đề án tối đa 90 ký tự.');return;}},true);
-
-  // Biểu quyết có tính ghế trống, hòa phiếu và đóng cửa chính phủ.
-  const cloneAndBind=(id,handler)=>{const old=$(id);if(!old)return;const fresh=old.cloneNode(true);old.parentNode.replaceChild(fresh,old);fresh.addEventListener('click',handler);return fresh;};
-  function startVotingAdvanced(){
-    if(state.phase!=='lobby')return;
-    state.phase='voting';state.voteIndex=0;state.voteYes=0;state.voteNo=0;state.playerVote=null;
-    selectMinister(null);$('dmPopup').classList.add('hidden');$('btnCallVote').classList.add('hidden');$('btnCoolDown').classList.add('hidden');$('votingBanner').classList.remove('hidden');$('votingBannerTitle').textContent=state.isNoConfidence?'BIỂU QUYẾT BẤT TÍN NHIỆM CHỦ TỌA!':'BIỂU QUYẾT NỘI CÁC';$('voteYesCount').textContent='0';$('voteNoCount').textContent='0';
-    const voters=state.ministers.filter(m=>!m.vacant&&!m.hearingAbsent);const threshold=Math.floor((voters.length+1)/2)+1;
-    $('voteProgressText').textContent=`Đang kiểm phiếu ${voters.length} ghế mở + phiếu Thủ tướng; quá bán ≥${threshold}/${voters.length+1}.`;
-    sfx.playGavel();triggerShake();let i=0;
-    const step=()=>{if(i>=voters.length){state.phase='playerVote';$('playerVoteSummary').textContent=`Tạm tính: ${state.voteYes} THUẬN - ${state.voteNo} CHỐNG. Ngưỡng thông qua: ${threshold}/${voters.length+1}.`;const show=state.isNoConfidence&&state.publicSupport>=state.publicThreshold;$('btnUseSeal').classList.toggle('hidden',!show);$('playerVoteBox').classList.remove('hidden');return;}
-      const m=voters[i++],yes=m.support>=65?true:(m.support<40?false:Math.random()*100<(m.support-state.tension*.14));m.voteResult=yes;if(yes)state.voteYes++;else state.voteNo++;spawnParticle(m.nx,m.ny,yes?'THUẬN ✓':'CHỐNG ✕',yes?'#4ade80':'#f87171');sfx.playVoteCard(yes);$('voteYesCount').textContent=state.voteYes;$('voteNoCount').textContent=state.voteNo;$('voteProgressText').textContent=`Đã kiểm ${i}/${voters.length} ghế đang mở...`;state.voteIndex=i;setTimeout(step,340);};setTimeout(step,400);
-  }
-  function finishPlayerVote(yes){
-    if(state.phase!=='playerVote')return;state.playerVote=yes;if(yes)state.voteYes++;else state.voteNo++;$('playerVoteBox').classList.add('hidden');sfx.playVoteCard(yes);$('voteYesCount').textContent=state.voteYes;$('voteNoCount').textContent=state.voteNo;
-    const total=openSeatCount()+1,threshold=Math.floor(total/2)+1,won=state.voteYes>=threshold,tie=state.voteYes===state.voteNo;
-    setTimeout(()=>{
-      state.phase='ended';let note='';
-      if(won){state.consecutiveTies=0;if(state.governmentShutdown){state.governmentShutdown=false;state.shutdownResolved++;addLog('🏛️ CHÍNH PHỦ HOẠT ĐỘNG TRỞ LẠI: đã phá được thế bế tắc.','text-emerald-300 font-bold');}state.passedPolicies++;state.consecutivePasses++;state.budget+=25;state.power+=12;state.tension=Math.max(0,state.tension-12);state.publicSupport=Math.min(100,state.publicSupport+25);if(state.isNoConfidence){state.noConfCooldown=3;unlock('survivor');}sfx.playWin();note=`Đề án được thông qua ${state.voteYes}/${total} phiếu (cần ${threshold}).`;
-      }else if(tie){state.consecutiveTies++;state.consecutivePasses=0;sfx.playLose();note=`HÒA PHIẾU ${state.voteYes}-${state.voteNo}. Đề án được chuyển sang phiên sau (${state.consecutiveTies}/3 lần hòa).`;if(state.consecutiveTies>=3&&!state.governmentShutdown){state.governmentShutdown=true;state.budget=Math.max(0,state.budget-45);state.publicSupport=Math.max(0,state.publicSupport-25);state.tension=Math.min(100,state.tension+25);addLog('🚨 CHÍNH PHỦ TẠM ĐÓNG CỬA: hòa phiếu quá 2 lần liên tiếp. Ngân sách và dư luận suy giảm mạnh.','text-rose-400 font-bold');}}
-      else{state.consecutiveTies=0;state.consecutivePasses=0;state.power=Math.max(0,state.power-8);state.tension=Math.min(100,state.tension+10);sfx.playLose();note=`Đề án bị bác bỏ ${state.voteYes}/${total} phiếu (cần ${threshold}).`;}
-      if(state.isNoConfidence&&!won){note+=' Thủ tướng không vượt qua bỏ phiếu bất tín nhiệm.';}
-      $('endModal').classList.remove('hidden');$('endYes').textContent=state.voteYes;$('endNo').textContent=state.voteNo;$('endIcon').textContent=won?'🏆':tie?'⚖️':'💔';$('endTitle').textContent=won?(state.isNoConfidence?'GIỮ VỮNG CHIẾC GHẾ!':'ĐỀ ÁN THÔNG QUA!'):tie?'HÒA PHIẾU — BẾ TẮC':'ĐỀ ÁN BỊ BÁC BỎ!';$('endTitle').className=`font-pixel text-4xl ${won?'text-emerald-400':tie?'text-amber-300':'text-rose-400'}`;$('endNote').textContent=`Phiếu của bạn: ${yes?'THUẬN':'CHỐNG'} | Dư luận: ${Math.round(state.publicSupport)}% | Ngưỡng: ${threshold}/${total}`;$('endDesc').textContent=note+(state.governmentShutdown?' Chính phủ đang tạm đóng cửa; hạ nhiệt sớm bị khóa.':'');$('btnNextRound').classList.remove('hidden');$('btnCallPublicEnd').classList.toggle('hidden',!(state.isNoConfidence&&!won&&state.publicSupport>=state.publicThreshold));if(state.isNoConfidence&&!won&&!tie)$('btnNextRound').classList.add('hidden');
-      evaluateAwards();updateUI();saveGameToStorage();
-    },350);
-  }
-  cloneAndBind('btnCallVote',startVotingAdvanced);cloneAndBind('btnVoteYes',()=>finishPlayerVote(true));cloneAndBind('btnVoteNo',()=>finishPlayerVote(false));
-  startVoting=startVotingAdvanced;castPlayerVote=finishPlayerVote;
-
-  // Giữ đề án khi hòa; chuyển phiên và xử lý ghế niêm phong ở đầu phiên mới.
-  const oldNext=$('btnNextRound');
-  if(oldNext){const fresh=oldNext.cloneNode(true);oldNext.parentNode.replaceChild(fresh,oldNext);fresh.addEventListener('click',()=>{
-    $('endModal').classList.add('hidden');
-    if(state.noConfCooldown>0)state.noConfCooldown--;
-    state.round++;
-    if(state.consecutiveTies>0||state.governmentShutdown){startRound(state.proposal,state.topic,-1,!!state.isNoConfidence);}
-    else if(state.tension>=100&&state.noConfCooldown===0){startRound('BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA','law',Math.floor(Math.random()*14),true);}
-    else{const prop=AI_PROPOSALS[Math.floor(Math.random()*AI_PROPOSALS.length)];const sponsor=state.round%2===0?Math.floor(Math.random()*14):-1;startRound(prop.title,prop.topic,sponsor,false);}
-    sfx.playGavel();
-  });}
-
-  // Khóa hạ nhiệt khi chính phủ tạm đóng cửa.
-  const oldCoolBudget=$('coolOptBudget'),oldCoolPower=$('coolOptPower');
-  [oldCoolBudget,oldCoolPower].forEach(b=>b?.addEventListener('click',e=>{if(state.governmentShutdown){e.stopImmediatePropagation();showToast('Chính phủ tạm đóng cửa: không thể hạ nhiệt bằng ngân sách hoặc chia sẻ quyền lực.');}},true));
-
-  // Điều chỉnh cooldown theo phiên; lưu và khôi phục đầy đủ các trường mới.
-  const oldSave=saveGameToStorage;
-  saveGameToStorage=function(){try{oldSave();}catch(e){}};
-  const oldLoad=loadGameFromObject;
-  loadGameFromObject=function(data){if(!oldLoad(data))return false;Object.assign(state,{pendingAppointments:data.pendingAppointments||[],currentAppointmentId:data.currentAppointmentId??null,sealedSeats:data.sealedSeats||[],arrestsThisRound:data.arrestsThisRound||0,consecutiveTies:data.consecutiveTies||0,governmentShutdown:!!data.governmentShutdown,pmFaction:data.pmFaction||null,appointmentStreakFaction:data.appointmentStreakFaction||null,appointmentStreak:data.appointmentStreak||0,warningsUsed:data.warningsUsed||{},actionsTotal:data.actionsTotal||0,dealsAccepted:data.dealsAccepted||0,threatsSucceeded:data.threatsSucceeded||0,passedPolicies:data.passedPolicies||0,consecutivePasses:data.consecutivePasses||0,massInvestigations:data.massInvestigations||0,shutdownResolved:data.shutdownResolved||0,unlockedAwards:data.unlockedAwards||[],sessionLog:data.sessionLog||[]});state.ministers.forEach(m=>{if(!m.crimeGroup)m.crimeGroup='two-warnings';if(typeof m.legalViolation!=='boolean')m.legalViolation=!!m.scandal;if(!m.crimeName){const cr=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];m.crimeName=cr.names[0];}if(!Number.isFinite(m.warningCount))m.warningCount=0;});evaluateAwards();return true;};
-
-  // Hòa phiếu và đóng cửa được phản ánh ngay trên bảng chỉ số hiện có.
-  const oldAddLog=addLog;addLog=function(message,color){oldAddLog(message,color);state.sessionLog=state.sessionLog||[];state.sessionLog.push({round:state.round,day:state.day,message:String(message).replace(/<[^>]*>/g,''),time:new Date().toISOString()});if(state.sessionLog.length>500)state.sessionLog.shift();};
-  const previousOnload=window.onload;
-  window.onload=function(){
-    let restored=false;
-    try{const raw=localStorage.getItem('noi_cac_bong_dem_save_v1');if(raw){const data=JSON.parse(raw);if(data&&Array.isArray(data.ministers)&&data.ministers.length===14)restored=loadGameFromObject(data);}}catch(e){}
-    if(restored){resizeCanvas();gameLoop();state.phase=dataPhaseSafe(state.phase);$('startModal').classList.add('hidden');if(state.phase==='ended')$('endModal').classList.remove('hidden');if(state.phase==='appoint'){const id=state.currentAppointmentId??state.pendingAppointments.shift(),m=state.ministers[id];if(m)openAppointModal(id,m.role,m.faction);}updateUI();}
-    else if(previousOnload)previousOnload();
-  };
-  function dataPhaseSafe(phase){return ['lobby','voting','playerVote','ended','appoint'].includes(phase)?phase:'lobby';}
-
-  // Khôi phục tự động từ localStorage nếu có bản lưu hợp lệ.
-  try{const saved=localStorage.getItem('noi_cac_bong_dem_save_v1');if(saved){const parsed=JSON.parse(saved);if(parsed&&Array.isArray(parsed.ministers)&&parsed.ministers.length===14){Object.assign(state,parsed);state.ministers.forEach(m=>{if(!m.crimeGroup)m.crimeGroup='two-warnings';if(typeof m.legalViolation!=='boolean')m.legalViolation=!!m.scandal;if(!m.crimeName){const cr=crimeRules[m.crimeGroup]||crimeRules['two-warnings'];m.crimeName=cr.names[0];}if(!Number.isFinite(m.warningCount))m.warningCount=0;});}}}catch(e){}
-})();
-
-</script>
-
-<!-- NỘI CÁC BÓNG ĐÊM V4.1: sửa trình tự kết quả/bổ nhiệm, hồ sơ pháp luật và hoạt cảnh áp giải -->
-<style id="ncb-v4-style">
-#ncbV4PolicyModal,#ncbV4Review{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.84);padding:14px}
-.ncb-v4-panel{width:min(760px,96vw);max-height:88vh;overflow:auto;background:#1b130f;border:3px solid #8c6d46;box-shadow:0 0 0 3px #080503,inset 0 0 20px #000;padding:16px;color:#f3e8d2;border-radius:6px}
-.ncb-v4-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:12px}
-.ncb-v4-card{background:linear-gradient(#422e22,#2a1c14);border:2px solid #9c7a4c;color:#fef3c7;padding:10px;text-align:left;cursor:pointer}
-.ncb-v4-card:hover{border-color:#eab308;background:#593e2e}
-.ncb-v4-btn{background:#422e22;border:2px solid #c49a58;color:#ffedc2;padding:8px 12px;margin:5px;cursor:pointer;font-family:'VT323',monospace;font-size:19px}
-#ncbV4News{border-left:3px solid #eab308;background:#21170f;padding:9px;margin:8px 0;font-size:12px}
-#arrestOverlay{position:absolute;inset:0;z-index:80;pointer-events:none;background:rgba(8,8,12,.64);overflow:hidden}
-.ncb-cop{position:absolute;width:82px;height:160px;image-rendering:pixelated;transform-origin:top left}
-.ncb-cop.paper{z-index:2}.ncb-cop.cuffs{z-index:3}
-.ncb-cop .cap{position:absolute;top:0;left:22px;width:56px;height:19px;background:#24502e;border:4px solid #172e1d;border-radius:8px 8px 2px 2px}
-.ncb-cop .band{position:absolute;top:13px;left:22px;width:56px;height:8px;background:#9b2630;border:2px solid #d5b56c}
-.ncb-cop .head{position:absolute;top:22px;left:30px;width:40px;height:42px;background:#d9a77e;border:3px solid #39261d}
-.ncb-cop .body{position:absolute;top:65px;left:14px;width:72px;height:88px;background:#285b36;border:4px solid #173622}
-.ncb-cop .badge{position:absolute;top:76px;left:42px;width:16px;height:18px;background:#d7bd72;border:2px solid #fff0ad}
-.ncb-cop .leg{position:absolute;top:149px;left:22px;width:23px;height:37px;background:#1d3325;border:3px solid #101d16}.ncb-cop .leg.r{left:55px}
-.ncb-cop .prop{position:absolute;z-index:2;top:75px;left:75px;width:34px;height:45px;background:#f2e7c8;color:#24180e;border:3px solid #9e814c;font:10px monospace;text-align:center;padding-top:8px;transform:rotate(8deg)}
-.ncb-cop.cuffs .prop{width:32px;height:15px;top:89px;left:73px;background:transparent;border:4px solid #cbd5e1;border-radius:14px;transform:rotate(-15deg)}
-.ncb-arrest-text{position:absolute;top:8%;left:0;right:0;text-align:center;color:#fecaca;font:28px VT323;text-shadow:0 0 8px #ef4444}.ncb-arrest-door-label{position:absolute;top:2%;left:0;right:0;text-align:center;color:#facc15;font:22px VT323}.ncb-arrest-caption{position:absolute;bottom:3%;left:0;right:0;text-align:center;color:#fef3c7;font:22px VT323;text-shadow:2px 2px #000}.ncb-cop .speech{display:none;position:absolute;top:-30px;left:-30px;white-space:nowrap;background:#fff4d0;color:#20150d;border:2px solid #9c7a4c;padding:4px 8px;font:18px VT323}.ncb-cop .speech.show{display:block}.ncb-cop.handcuff .prop{border-color:#facc15;box-shadow:0 0 12px #facc15}.ncb-cop.detain{filter:brightness(.8)}
-@keyframes ncbCopEnter{from{transform:translateX(160px);opacity:.1}to{transform:translateX(0);opacity:1}}
-@media(max-width:600px){.ncb-cop{transform:scale(.72);transform-origin:bottom}.ncb-cop.paper{left:0}.ncb-cop.cuffs{right:0}}
-</style>
-<script id="ncb-v4-engine">
-(()=>{'use strict';
-const $=id=>document.getElementById(id); const log=(t,c='text-amber-200')=>{try{addLog(t,c)}catch(e){}};
-const policyBank={
-'Tài chính':[
-['Cải cách thuế thu nhập cá nhân','Điều chỉnh biểu thuế lũy tiến, mở rộng diện giảm trừ và số hóa quản lý thuế.'],['Kỷ luật ngân sách trung hạn','Thiết lập trần chi thường xuyên, đánh giá hiệu quả đầu tư công và công khai nghĩa vụ tài khóa.'],['Quỹ bình ổn giá thiết yếu','Xây dựng cơ chế dự phòng có kiểm toán để giảm cú sốc giá hàng hóa thiết yếu.']],
-'Công thương':[['Phát triển công nghiệp hỗ trợ','Ưu đãi có điều kiện cho doanh nghiệp nội địa tham gia chuỗi cung ứng.'],['Bảo vệ người tiêu dùng số','Tăng trách nhiệm sàn thương mại điện tử và cơ chế xử lý hàng giả.'],['Dự trữ năng lượng chiến lược','Đa dạng hóa nguồn cung và nâng năng lực dự trữ năng lượng.']],
-'Giao thông':[['Vận tải công cộng liên vùng','Kết nối xe buýt, đường sắt và trung tâm trung chuyển.'],['An toàn giao thông học đường','Tổ chức vùng tốc độ thấp, hạ tầng đi bộ và kiểm tra phương tiện đưa đón.'],['Đầu tư bảo trì hạ tầng','Ưu tiên bảo trì dựa trên dữ liệu và công khai tiến độ công trình.']],
-'Quốc phòng':[['Công nghiệp quốc phòng tự chủ','Phát triển năng lực nghiên cứu, bảo dưỡng và sản xuất trong nước.'],['An ninh mạng hạ tầng trọng yếu','Thiết lập tiêu chuẩn ứng phó sự cố cho hệ thống thiết yếu.'],['Nâng cao năng lực cứu hộ','Tăng phối hợp liên ngành trong phòng chống thiên tai và cứu nạn.']],
-'Nội vụ':[['Cải cách tiền lương công vụ','Gắn thu nhập với vị trí việc làm, kết quả và trách nhiệm giải trình.'],['Đánh giá công chức đa chiều','Kết hợp chỉ tiêu định lượng, phản hồi người dân và kiểm tra độc lập.'],['Đơn giản hóa thủ tục hành chính','Rà soát quy trình, giảm giấy tờ và rút ngắn thời gian giải quyết.']],
-'Tư pháp':[['Rà soát chất lượng văn bản quy phạm','Đánh giá tính thống nhất, khả thi và chi phí tuân thủ.'],['Trợ giúp pháp lý cộng đồng','Mở rộng tư vấn miễn phí cho nhóm yếu thế và địa bàn khó tiếp cận.'],['Công khai hóa thi hành án','Tăng minh bạch quy trình và cơ chế giám sát việc thi hành.']],
-'An ninh':[['Phòng chống tội phạm công nghệ cao','Tăng năng lực điều tra số và bảo vệ dữ liệu cá nhân.'],['Bảo vệ dữ liệu công dân','Quy định chặt việc thu thập, chia sẻ và lưu trữ dữ liệu.'],['An toàn cộng đồng đô thị','Nâng hiệu quả tiếp nhận tin báo và phối hợp phòng ngừa tại cơ sở.']],
-'Y tế':[['Y tế cơ sở làm nền tảng','Tăng năng lực khám chữa bệnh ban đầu và quản lý sức khỏe liên tục.'],['Minh bạch giá thuốc và thiết bị','Công khai cấu phần giá, đấu thầu và chất lượng cung ứng.'],['Quỹ dự phòng y tế công cộng','Bảo đảm nguồn lực ứng phó dịch bệnh và tình huống khẩn cấp.']],
-'Lao động':[['Bảo hiểm thất nghiệp linh hoạt','Hỗ trợ đào tạo lại và kết nối việc làm cho người lao động.'],['An toàn lao động ngành rủi ro','Tăng thanh tra theo nguy cơ và trách nhiệm của người sử dụng lao động.'],['Nâng kỹ năng lao động số','Đồng tài trợ đào tạo kỹ năng mới cho lao động chuyển đổi nghề.']],
-'Nông nghiệp':[['Nông nghiệp thích ứng khí hậu','Hỗ trợ chuyển đổi cây trồng và hệ thống tưới tiết kiệm.'],['Truy xuất nguồn gốc nông sản','Chuẩn hóa dữ liệu chuỗi cung ứng và kiểm soát chất lượng.'],['Liên kết hợp tác xã và doanh nghiệp','Khuyến khích hợp đồng bao tiêu minh bạch, chia sẻ rủi ro.']],
-'Văn hóa':[['Bảo tồn di sản gắn sinh kế','Kết hợp bảo tồn, du lịch có trách nhiệm và lợi ích cộng đồng.'],['Không gian văn hóa công cộng','Phát triển thư viện, sân chơi và hoạt động nghệ thuật cơ sở.'],['Công nghiệp văn hóa sáng tạo','Hỗ trợ bản quyền và doanh nghiệp sáng tạo trong nước.']],
-'Giáo dục':[['Tự chủ gắn trách nhiệm giải trình','Công khai chất lượng, tài chính và chuẩn đầu ra cơ sở giáo dục.'],['Giảm áp lực học đường','Đổi mới đánh giá, tư vấn tâm lý và giảm hành chính cho giáo viên.'],['Học liệu số dùng chung','Xây dựng kho học liệu mở có kiểm định chất lượng.']],
-'Ngoại giao':[['Ngoại giao kinh tế địa phương','Hỗ trợ địa phương kết nối đầu tư, thương mại và công nghệ.'],['Bảo hộ công dân chủ động','Nâng năng lực cảnh báo, hỗ trợ khẩn cấp và phối hợp lãnh sự.'],['Hợp tác chuyển giao công nghệ','Ưu tiên chương trình có đào tạo nhân lực và tiếp nhận tri thức.']],
-'Thông tin':[['Minh bạch thông tin chính sách','Công bố đánh giá tác động, dữ liệu và tiến độ thực hiện.'],['Chống tin giả có trách nhiệm','Phối hợp xác minh nhanh, bảo vệ quyền tiếp cận thông tin hợp pháp.'],['Tham vấn công chúng trực tuyến','Mở cổng góp ý có phản hồi và công khai tổng hợp ý kiến.']]
-};
-const s=state; if(!s)return;
-const ensure=()=>{s.v4=s.v4||{policyProtests:{},pendingReview:null,hearing:null,reviewVote:false,policyHistory:[],policySerial:0};return s.v4};
-const v=ensure();
-// Tạo danh mục chính sách có thể tra cứu theo từng bộ trưởng.
-function allPolicies(){return s.ministers.flatMap(m=>(policyBank[m.role]||[]).map((p,i)=>({ministerId:m.id,minister:m.name,role:m.role,title:p[0],description:p[1],index:i,topic:({'Tài chính':'economy','Công thương':'economy','Giao thông':'economy','Quốc phòng':'defense','Nội vụ':'law','Tư pháp':'law','An ninh':'defense','Y tế':'health','Lao động':'health','Nông nghiệp':'env','Văn hóa':'law','Giáo dục':'health','Ngoại giao':'law','Thông tin':'law'})[m.role]||'law'})));}
-function policyModal(){let old=$('ncbV4PolicyModal');if(old)old.remove();let el=document.createElement('div');el.id='ncbV4PolicyModal';el.innerHTML=`<div class="ncb-v4-panel"><div style="font:30px VT323;color:#facc15">DANH MỤC ĐỀ ÁN NỘI CÁC</div><p style="font-size:12px">Mỗi bộ trưởng có tối thiểu 3 đề án chuyên ngành. Chọn một đề án để đưa ra phiên họp.</p><div class="ncb-v4-grid" id="ncbV4PolicyGrid"></div><button class="ncb-v4-btn" id="ncbV4PolicyClose">ĐÓNG</button></div>`;document.body.appendChild(el);let grid=$('ncbV4PolicyGrid');allPolicies().forEach(p=>{let b=document.createElement('button');b.className='ncb-v4-card';b.innerHTML=`<b>${p.title}</b><div style="font-size:11px;margin-top:5px">${p.role} — ${p.minister}</div><div style="font-size:11px;margin-top:5px;color:#d6c4a1">${p.description}</div>`;b.onclick=()=>{el.remove();v.policySerial++;v.currentPolicy=p;startRound(p.title,p.topic,p.ministerId,false);s.proposal=p.title;s.topic=p.topic;log(`📜 ${p.minister} trình đề án: ${p.title}.`,'text-amber-300 font-bold');updateUI();};grid.appendChild(b)});$('ncbV4PolicyClose').onclick=()=>el.remove();}
-// Gắn nút mở danh mục vào giao diện hiện tại, không thay bố cục canvas.
-const policyBtn=document.createElement('button');policyBtn.id='ncbV4PolicyButton';policyBtn.className='rpg-btn px-3 py-2 rounded font-pixel text-lg';policyBtn.textContent='📚 DANH MỤC 42 ĐỀ ÁN';policyBtn.onclick=policyModal;const anchor=$('btnCallVote');if(anchor?.parentElement)anchor.parentElement.insertBefore(policyBtn,anchor);
-// Dự báo dư luận ngẫu nhiên, không mặc định mọi chính sách đều bị phản đối.
-const oldStartRound=window.startRound;window.startRound=function(...args){let out=oldStartRound.apply(this,args);if(!s.isNoConfidence&&!v.reviewVote){let chance=.24+(s.tension/100)*.12+(s.publicSupport<30?.08:0);let protest=Math.random()<chance;v.currentPolicy=v.currentPolicy||null;v.forecast=protest?'negative':(Math.random()<.28?'mixed':'positive');let news=$('ncbV4News');if(!news){news=document.createElement('div');news.id='ncbV4News';let logBox=$('logList');if(logBox?.parentElement)logBox.parentElement.insertBefore(news,logBox);}news.innerHTML=protest?`📰 <b>DƯ LUẬN & BÁO CHÍ:</b> Một bộ phận người dân bày tỏ lo ngại, có nguy cơ xuống đường nếu đề án được thông qua. Đây là dự báo, chưa phải biểu tình.`:`📰 <b>DƯ LUẬN & BÁO CHÍ:</b> Phản ứng ban đầu tương đối ổn định; chưa ghi nhận dấu hiệu phản đối lớn.`;v.forecastProtest=protest;}return out;};
-function protestKey(){return (s.proposal||'').toLowerCase().trim();}
-function showReviewControls(){let modal=$('endModal');if(!modal)return;let old=$('ncbV4ReviewControls');if(old)old.remove();let p=v.pendingReview;if(!p)return;let box=document.createElement('div');box.id='ncbV4ReviewControls';box.style.cssText='margin-top:12px;padding:10px;border:2px solid #b7791f;background:#21170f';box.innerHTML=`<div style="font:24px VT323;color:#fbbf24">📣 DƯ LUẬN SAU PHIÊN HỌP</div><p style="font-size:12px">Người dân đã xuống đường phản đối đề án <b>${p.title}</b>. Số phiên biểu tình liên tiếp: <b>${p.sessions}/2+</b>.</p><button class="ncb-v4-btn" id="ncbV4ReviewYes">🔄 XEM XÉT LẠI & BỎ PHIẾU LẠI</button><button class="ncb-v4-btn" id="ncbV4ReviewNo">➡️ KHÔNG XEM XÉT — CHUYỂN ĐỀ ÁN KHÁC</button>`;modal.querySelector('.ncb-v4-panel')?.appendChild(box);$('btnNextRound')?.classList.add('hidden');$('ncbV4ReviewYes').onclick=()=>{v.reviewVote=true;v.pendingReview=null;box.remove();$('endModal').classList.add('hidden');startRound(p.title,p.topic,p.ministerId,false);v.reviewVote=true;startVoting();};$('ncbV4ReviewNo').onclick=()=>{v.reviewVote=false;v.pendingReview=null;box.remove();$('endModal').classList.add('hidden');goNextPolicy();};}
-function goNextPolicy(){s.round++;if(s.noConfCooldown>0)s.noConfCooldown--;let p=allPolicies().filter(x=>x.title!==s.proposal)[Math.floor(Math.random()*Math.max(1,allPolicies().filter(x=>x.title!==s.proposal).length))];if(p){v.currentPolicy=p;startRound(p.title,p.topic,p.ministerId,false);}else{const q=AI_PROPOSALS[Math.floor(Math.random()*AI_PROPOSALS.length)];startRound(q.title,q.topic,-1,false);}updateUI();}
-// V4 vote resolution wraps V2. Existing vote counts, thresholds and shutdown logic remain intact.
-let v4ProcessedRound=-1;let v4PassedBaseline=0;const v4OriginalStart=window.startRound;window.startRound=function(...args){v4PassedBaseline=s.passedPolicies||0;return v4OriginalStart.apply(this,args);};const v4EndObserver=new MutationObserver(()=>{const modal=$('endModal');if(!modal||modal.classList.contains('hidden')||s.phase!=='ended'||s.isNoConfidence||v4ProcessedRound===s.round)return;v4ProcessedRound=s.round;setTimeout(()=>{const passed=(s.passedPolicies||0)>v4PassedBaseline;const key=protestKey();if(passed&&v.forecastProtest&&!v.reviewVote){let rec=v.policyProtests[key]||{sessions:0,title:s.proposal,ministerId:s.sponsorId,topic:s.topic};rec.sessions++;rec.lastRound=s.round;v.policyProtests[key]=rec;v.pendingReview=rec;s.publicSupport=Math.max(0,s.publicSupport-8);s.tension=Math.min(100,s.tension+7);log(`📣 BIỂU TÌNH: người dân phản đối chính sách “${s.proposal}”. Dư luận giảm 8%, căng thẳng tăng 7%.`,'text-rose-300 font-bold');showReviewControls();}else if(passed){log('📰 Dư luận ghi nhận phản ứng trái chiều nhưng chưa hình thành biểu tình.','text-sky-200');}v.reviewVote=false;saveGameToStorage?.();},500);});v4EndObserver.observe($('endModal'),{attributes:true,attributeFilter:['class']});
-// Hearing cycle: protest continues across sessions; absent in session 3; Congress rejects after session 3; returns in session 4.
-const oldNextBtn=$('btnNextRound');if(oldNextBtn){const b=oldNextBtn.cloneNode(true);oldNextBtn.parentNode.replaceChild(b,oldNextBtn);b.addEventListener('click',()=>{if(v.pendingReview){showReviewControls();return;}const h=v.hearing;if(h&&h.stage==='hearing'&&s.round>=3){h.stage='rejected';log(`🏛️ QUỐC HỘI BÁC BỎ ĐỀ ÁN GÂY TRANH CÃI: ${h.title}.`,'text-rose-300 font-bold');}if(h&&h.stage==='hearing'&&s.round===2){const m=s.ministers[h.ministerId];if(m){m.hearingAbsent=true;log(`⚖️ Bộ trưởng ${m.role} phải vắng mặt ở phiên 3 để điều trần trước Quốc hội.`,'text-amber-300 font-bold');}}if(h&&h.stage==='rejected'&&s.round>=3){const m=s.ministers[h.ministerId];if(m){m.hearingAbsent=false;m.hearingSensitive=true;}h.stage='returned';log(`⚖️ Bộ trưởng ${m?.role||'liên quan'} trở lại Nội các ở phiên 4; tâm lý nhạy cảm hơn.`,'text-sky-300');}goNextPolicy();});}
-// After two consecutive protest sessions, trigger hearing process.
-const originalReviewYes=$('ncbV4ReviewYes');
-const origShow=showReviewControls;showReviewControls=function(){origShow();const p=v.pendingReview;if(p&&p.sessions>=2&&!v.hearing){v.hearing={stage:'hearing',title:p.title,ministerId:p.ministerId};log('🏛️ QUỐC HỘI YÊU CẦU BỘ TRƯỞNG TRÌNH ĐỀ ÁN ĐIỀU TRẦN DO BIỂU TÌNH KÉO DÀI QUÁ 2 PHIÊN.','text-rose-300 font-bold');}};
-// Missing minister is visibly labelled on the chair and excluded from vote.
-const oldDraw=window.drawMinister;window.drawMinister=function(m,W,H){if(m.hearingAbsent){const x=m.nx*W,y=m.ny*H;ctx.save();ctx.fillStyle='#34251b';ctx.fillRect(x-34,y-19,68,44);ctx.strokeStyle='#d6b36b';ctx.strokeRect(x-34,y-19,68,44);ctx.fillStyle='#f8d88a';ctx.font='bold 10px Chakra Petch';ctx.textAlign='center';ctx.fillText('ĐANG BỊ',x,y-2);ctx.fillText('ĐIỀU TRẦN',x,y+11);ctx.restore();return;}oldDraw.call(this,m,W,H);};
-// Arrest sequence đã được thay trực tiếp trong extension V2 để giữ đúng closure xử lý bắt giữ.
-// Persist V4-specific states in the same existing save object.
-const oldSave=window.saveGameToStorage;window.saveGameToStorage=function(){s.v4=v;return oldSave?.();};const oldLoad=window.loadGameFromObject;window.loadGameFromObject=function(data){const ok=oldLoad?.(data);if(ok){Object.assign(v,data.v4||{});s.v4=v;}return ok;};
-// Mark absent ministers as non-voting in advanced vote engine through state filtering.
-const voteButtons=['btnCallVote'];const originalOpenSeatCount=window.openSeatCount;window.openSeatCount=function(){return s.ministers.filter(m=>!m.vacant&&!m.hearingAbsent).length;};const originalVote=window.startVoting;window.startVoting=function(){if(v.hearing?.stage==='hearing'&&s.round===3){const m=s.ministers[v.hearing.ministerId];if(m)m.hearingAbsent=true;}return originalVote?.();};
-// Add a subtle label to selected minister panel for sensitive return.
-const oldPanel=window.renderMinisterPanel;window.renderMinisterPanel=function(m){const r=oldPanel?.(m);if(m?.hearingSensitive){const panel=$('ministerPanel')||$('ministerDetail')||$('ministerInfo');if(panel&&!panel.querySelector('.ncb-v4-sensitive')){const x=document.createElement('div');x.className='ncb-v4-sensitive';x.style.cssText='color:#fbbf24;font-size:11px;border:1px solid #a16207;padding:4px;margin-top:4px';x.textContent='TÂM LÝ NHẠY CẢM SAU ĐIỀU TRẦN';panel.appendChild(x);}}return r;};
-// V4.2 MOBILE/DESKTOP GAMEPLAY PATCH — thao tác trực tiếp, NPC, ghế niêm phong và cảm xúc.
-// Loại bỏ hộp thoại xác nhận trình duyệt; mọi thao tác đã bấm được thực hiện ngay.
-window.confirm = () => true;
-// Từ chức là hành động trực tiếp, không bật hộp thoại xác nhận.
-$('btnResign')?.addEventListener('click',()=>{s.phase='start';saveGameToStorage?.();$('endModal')?.classList.add('hidden');$('startModal')?.classList.remove('hidden');log('🚪 Thủ tướng tuyên bố từ chức.','text-rose-300 font-bold');});
-// Mọi lần cách chức không vì vi phạm pháp luật vẫn được bổ nhiệm lại ở phiên sau;
-// trường hợp có kết luận vi phạm thì ghế được niêm phong đến hết phiên hiện tại.
-const ncbOldFire=executeFireMinister;
-executeFireMinister=function(m){
-  if(!m)return;
-  const legal=!!(m.legalViolation&&m.scandal);
-  const oldPending=(s.pendingAppointments||[]).slice();
-  ncbOldFire(m);
-  if(legal){
-    m.sealed=true;m.vacant=true;m.dismissalReason='legal-violation';
-    s.pendingAppointments=(s.pendingAppointments||[]).filter(id=>id!==m.id);
-    if(!s.sealedSeats.includes(m.id))s.sealedSeats.push(m.id);
-    // Hiệu ứng răn đe: các thành viên còn lại tăng ủng hộ ngẫu nhiên tối đa 30 điểm.
-    s.ministers.forEach(o=>{if(o.id!==m.id&&!o.vacant){const gain=10+Math.floor(Math.random()*21);o.support=Math.min(100,(o.support||0)+gain);o.sweating=true;o.fearReactionUntil=(s.time||0)+3.2;}});
-    log(`🚨 HIỆU ỨNG RĂN ĐE: Nội các hoảng sợ sau vụ bắt giữ ${m.role}; mức ủng hộ của từng bộ trưởng còn lại tăng 10–30 điểm (không vượt 100%).`,'text-emerald-300 font-bold');
-  } else {
-    m.sealed=false;
-    s.sealedSeats=(s.sealedSeats||[]).filter(id=>id!==m.id);
-    if(!(s.pendingAppointments||[]).includes(m.id))s.pendingAppointments.push(m.id);
-    log(`🪑 Ghế ${m.role} được đưa vào danh sách bổ nhiệm ở phiên kế tiếp; không áp giải công an.`,'text-sky-300');
-  }
-  updateUI();saveGameToStorage?.();
-};
-// Đảm bảo ghế có người bị bắt luôn trống, không mở modal bổ nhiệm trong cùng phiên.
-const ncbOldOpenAppoint=openAppointModal;
-openAppointModal=function(id,role,faction){const m=s.ministers[id];if(m?.dismissalReason==='legal-violation'&&m.sealed&&s.round<=m.dismissedRound){return;}return ncbOldOpenAppoint(id,role,faction);};
-// Ghi nhận phiên cách chức, phục vụ điều kiện chỉ bổ nhiệm từ phiên tiếp theo.
-const ncbFireForRound=executeFireMinister;
-executeFireMinister=function(m){if(m){m.dismissedRound=s.round;}return ncbFireForRound(m);};
-// Ghế đã bị bắt: dán nhãn trắng/đỏ chéo lên ghế thay cho chữ TRỐNG.
-const ncbDrawBase=window.drawMinister;
-window.drawMinister=function(m,W,H){
-  ncbDrawBase.call(this,m,W,H);
-  if(m?.vacant&&m.dismissalReason==='legal-violation'&&m.sealed){
-    const x=m.nx*W,y=m.ny*H,sc=Math.max(.72,Math.min(1.15,Math.min(W/760,H/460)));
-    ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.translate(0,2);ctx.rotate(-Math.PI/7);
-    ctx.fillStyle='#fffdf4';ctx.strokeStyle='#b91c1c';ctx.lineWidth=2;ctx.fillRect(-35,-8,70,16);ctx.strokeRect(-35,-8,70,16);
-    ctx.fillStyle='#b91c1c';ctx.font='bold 10px Chakra Petch';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ĐÃ NHẬP KHO',0,0);ctx.restore();
-  }
-  // Tóc nữ là mảng tóc sau đầu và hai dải tóc hai bên, không vẽ đè lên cổ áo/cà vạt.
-  if(m&&!m.vacant&&/^Bà\s/.test(m.name||'')){
-    const x=m.nx*W,y=m.ny*H,sc=Math.max(.72,Math.min(1.15,Math.min(W/760,H/460)));
-    ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);const hc=m.hair||'#211813';
-    ctx.fillStyle=hc;ctx.fillRect(-13,-22,26,5);ctx.fillRect(-14,-17,4,20);ctx.fillRect(10,-17,4,20);
-    // Tóc dài rủ phía sau vai, nằm ngoài ve áo và không che cà vạt.
-    ctx.fillRect(-15,-3,3,17);ctx.fillRect(12,-3,3,17);
-    ctx.fillStyle='#f8fafc';ctx.fillRect(-5,6,10,14);ctx.fillStyle=FACTIONS[m.faction].tie;ctx.fillRect(-2,7,4,12);
-    ctx.restore();
-  }
-  // Biểu cảm đa dạng theo trạng thái chính trị và áp lực phiên họp.
-  if(m&&!m.vacant&&!m.hearingAbsent){
-    const x=m.nx*W,y=m.ny*H,sc=Math.max(.72,Math.min(1.15,Math.min(W/760,H/460)));
-    const angry=m.emotion==='angry'||(m.support<22&&s.tension>55);
-    const afraid=m.emotion==='afraid'||m.sweating||((m.fearReactionUntil||0)>(s.time||0));
-    const happy=m.emotion==='happy'||m.support>=78;
-    ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
-    if(angry){ctx.fillStyle='#7f1d1d';ctx.fillRect(-7,-12,5,2);ctx.fillRect(2,-12,5,2);ctx.fillStyle='#3b0a0a';ctx.fillRect(-4,-1,8,5);ctx.fillStyle='#fca5a5';ctx.fillRect(-3,0,6,2);m.emotion='angry';
-      // Cánh tay đập bàn nhấp nhô theo nhịp, không làm thay đổi vị trí NPC.
-      const hit=(Math.sin((s.time||0)*12+m.id)>0);ctx.fillStyle=m.suit;ctx.fillRect(hit?-21:17,15,6,8);ctx.fillStyle='#e7c99a';ctx.fillRect(hit?-22:17,21,7,4);
-    }else if(afraid){ctx.fillStyle='#38bdf8';ctx.fillRect(10,-13+Math.floor(((s.time||0)*9+m.id)%5),3,5);ctx.fillRect(-13,-10+Math.floor(((s.time||0)*7+m.id)%4),3,4);ctx.fillStyle='#78350f';ctx.fillRect(-3,0,6,4);m.emotion='afraid';
-    }else if(happy){ctx.fillStyle='#14532d';ctx.fillRect(-5,-1,10,2);ctx.fillRect(-4,1,2,2);ctx.fillRect(2,1,2,2);m.emotion='happy';
-    }else{m.emotion='neutral';}
-    ctx.restore();
-  }
-};
-// Dữ liệu cảm xúc/nhãn ghế được lưu cùng state hiện tại.
-s.ministers.forEach(m=>{if(!m.emotion)m.emotion='neutral';if(typeof m.dismissedRound!=='number')m.dismissedRound=0;});
-try{saveGameToStorage?.();}catch(e){}
-})();
-</script>
-
-
-<!-- V4.4 PATCH: fix result/appointment sequencing, randomized legal findings, warning counter -->
-<script>
-(function(){
-  const $=id=>document.getElementById(id);
-  const s=state;
-  if(!s || !Array.isArray(s.ministers)) return;
-  const rules=crimeRules;
-  const modal=$('endModal'), appoint=$('appointModal');
-
-  // The result modal always has priority. Never let appointment UI cover the vote result.
-  function syncModalOrder(){
-    if(modal && !modal.classList.contains('hidden')){
-      appoint?.classList.add('hidden');
-      modal.style.zIndex='120';
-    } else if(appoint && !appoint.classList.contains('hidden')){
-      appoint.style.zIndex='110';
-    }
-  }
-  if(modal){
-    const mo=new MutationObserver(syncModalOrder);
-    mo.observe(modal,{attributes:true,attributeFilter:['class']});
-  }
-  if(appoint){
-    const mo2=new MutationObserver(syncModalOrder);
-    mo2.observe(appoint,{attributes:true,attributeFilter:['class']});
-  }
-  syncModalOrder();
-
-  // Replace the layered/duplicated next-round handlers with one deterministic handler.
-  const nextOld=$('btnNextRound');
-  if(nextOld){
-    const next=nextOld.cloneNode(true);
-    nextOld.parentNode.replaceChild(next,nextOld);
-    next.addEventListener('click',()=>{
-      if(modal) modal.classList.add('hidden');
-      appoint?.classList.add('hidden');
-      if(s.noConfCooldown>0) s.noConfCooldown--;
-      s.round++;
-      s.arrestsThisRound=0;
-      s.crimesThisRound=[];
-      if(s.consecutiveTies>0 || s.governmentShutdown){
-        startRound(s.proposal,s.topic,-1,!!s.isNoConfidence);
-      }else if(s.tension>=100 && s.noConfCooldown===0){
-        startRound('BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA','law',Math.floor(Math.random()*14),true);
-      }else{
-        const prop=AI_PROPOSALS[Math.floor(Math.random()*AI_PROPOSALS.length)];
-        const sponsor=s.round%2===0?Math.floor(Math.random()*14):-1;
-        startRound(prop.title,prop.topic,sponsor,false);
-      }
-      sfx.playGavel();
-      updateUI();
-      saveGameToStorage?.();
-    });
-  }
-  const restartOld=$('btnRestart');
-  if(restartOld){
-    const restart=restartOld.cloneNode(true);
-    restartOld.parentNode.replaceChild(restart,restartOld);
-    restart.addEventListener('click',()=>{
-      modal?.classList.add('hidden');
-      appoint?.classList.add('hidden');
-      $('startModal')?.classList.remove('hidden');
-    });
-  }
-
-  // Each successful investigation receives a random offence group and a non-repeating
-  // offence name for the current session.
-  s.crimesThisRound=Array.isArray(s.crimesThisRound)?s.crimesThisRound:[];
-  function assignRandomCrime(m){
-    const groups=[
-      {key:'two-warnings',weight:45},
-      {key:'one-warning',weight:35},
-      {key:'no-warning',weight:20}
-    ].filter(g=>(rules[g.key]?.names||[]).some(n=>!s.crimesThisRound.includes(n)));
-    if(!groups.length) return null;
-    const total=groups.reduce((a,g)=>a+g.weight,0);
-    let roll=Math.random()*total, chosen=groups[groups.length-1];
-    for(const g of groups){roll-=g.weight;if(roll<=0){chosen=g;break;}}
-    const available=rules[chosen.key].names.filter(n=>!s.crimesThisRound.includes(n));
-    const crime=available[Math.floor(Math.random()*available.length)];
-    m.crimeGroup=chosen.key;m.crimeName=crime;m.legalViolation=true;m.scandal=true;
-    m.warningCount=0;m.sweating=true;s.crimesThisRound.push(crime);
-    return {group:chosen.key,rule:rules[chosen.key],crime};
-  }
-  const performBeforeV44=performAction;
-  performAction=function(type){
-    if(type==='investigate'){
-      if(s.phase!=='lobby'||s.selectedId===null)return;
-      const m=s.ministers[s.selectedId];
-      if(!m||m.scandal||s.budget<20)return;
-      s.budget-=20;
-      if(Math.random()*100<=DIFFICULTIES[s.difficulty].scanChance){
-        const found=assignRandomCrime(m);
-        if(found){
-          addLog(`📨 CƠ QUAN ĐIỀU TRA BỘ CÔNG AN: phát hiện ${found.crime} đối với Bộ trưởng ${m.role}. ${found.rule.label}; tối đa ${found.rule.max} lần cảnh cáo.`,'text-rose-300 font-bold');
-          sfx.playAlert();spawnParticle(m.nx,m.ny,'PHÁT HIỆN VI PHẠM','#f87171');
-        }else{
-          addLog('📨 Đợt xác minh đã phát hiện đủ các nhóm hành vi trong phiên; không phát sinh thêm tội danh trùng lặp.','text-amber-200');
-        }
-      }else{
-        m.legalViolation=false;
-        s.tension=Math.min(100,s.tension+6);
-        addLog(`📨 Cơ quan điều tra Bộ Công an xác minh hồ sơ Bộ trưởng ${m.role}: không phát hiện vi phạm pháp luật.`,'text-amber-200');
-      }
-      consumeTurn();updateUI();saveGameToStorage?.();return;
-    }
-    return performBeforeV44(type);
-  };
-
-  // Campaign investigation: same weighted offence assignment, no identical offence twice in a session.
-  const campaignOld=$('btnAntiCorruption');
-  if(campaignOld){
-    const campaign=campaignOld.cloneNode(true);
-    campaignOld.parentNode.replaceChild(campaign,campaignOld);
-    campaign.addEventListener('click',()=>{
-      if(s.phase!=='lobby')return showToast('Chỉ có thể mở chiến dịch trong giai đoạn vận động.');
-      if(s.budget<45)return showToast('Cần ít nhất 45 ngân sách để mở chiến dịch.');
-      s.budget-=45;let found=0;
-      const candidates=s.ministers.filter(m=>!m.vacant&&!m.scandal);
-      candidates.forEach(m=>{
-        if(Math.random()*100<=DIFFICULTIES[s.difficulty].scanChance*.62){
-          const item=assignRandomCrime(m);
-          if(item){found++;spawnParticle(m.nx,m.ny,'PHÁT HIỆN VI PHẠM','#fb7185');}
-        }
-      });
-      s.publicSupport=Math.min(100,s.publicSupport+Math.min(25,8+found*3));
-      s.tension=Math.min(100,s.tension+4);s.massInvestigations++;
-      addLog(`⚖️ CHIẾN DỊCH KIỂM TRA DIỆN RỘNG: phát hiện ${found} hồ sơ vi phạm thuộc các nhóm tội danh được phân loại; không có hai hồ sơ cùng tội danh trong phiên.`,'text-emerald-300 font-bold');
-      sfx.playAlert();consumeTurn();evaluateAwards();updateUI();saveGameToStorage?.();
-    });
-  }
-
-  // Show the warning count on the button; remove the misleading "Từ chức" wording.
-  const oldPanel=renderMinisterPanel;
-  renderMinisterPanel=function(m){
-    oldPanel(m);
-    const btn=$('actWarn');
-    if(btn && m){
-      const rule=rules[m.crimeGroup]||rules['two-warnings'];
-      const used=Math.min(m.warningCount||0,rule.max);
-      const title=btn.querySelector('.font-bold');
-      if(title) title.textContent=`⚠️ CẢNH CÁO ${used}/${rule.max}`;
-      const desc=btn.querySelector('div:nth-child(2)');
-      if(desc) desc.textContent=rule.max===0?'Nhóm này không áp dụng cảnh cáo':`Đã sử dụng ${used}/${rule.max} lần cảnh cáo`;
-      btn.disabled=s.phase!=='lobby'||rule.max===0||used>=rule.max;
-    }
-  };
-  // Keep the counter current after every UI refresh.
-  const updateBeforeV44=updateUI;
-  updateUI=function(){
-    updateBeforeV44();
-    if(s.selectedId!==null){
-      const m=s.ministers[s.selectedId];
-      if(m) renderMinisterPanel(m);
-    }
-    syncModalOrder();
-  };
-
-  // Persist per-session non-repeat tracking in the existing save object.
-  const saveBeforeV44=saveGameToStorage;
-  saveGameToStorage=function(){s.crimesThisRound=s.crimesThisRound||[];return saveBeforeV44.apply(this,arguments);};
-})();
-</script>
-<!--
-
-  ========================================================================
-
-  NỘI CÁC BÓNG ĐÊM - BẢN VÁ HỢP NHẤT LOGIC (V4.10.1)
-
-  Hướng dẫn: Dán toàn bộ đoạn mã này vào cuối file Noi_Cac_Bong_Dem_V4.9.html,
-
-  ngay trước thẻ </body>.
-
-  Cam kết: KHÔNG thay đổi giao diện, CSS, hay hình ảnh/hoạt cảnh NPC.
-
-  Đã sửa thêm: Lỗi ẩn nút "Bước sang phiên họp tiếp theo" khi thông qua đề án.
-
-  ========================================================================
-
--->
-
-<script id="ncb-v410-unified-patch">
-
-(function () {
-
-  'use strict';
-
-
-
-  const $ = (id) => document.getElementById(id);
-
-  const s = window.state;
-
-  if (!s || !Array.isArray(s.ministers)) return;
-
-
-
-  // 1. KHÔI PHỤC window.confirm ĐỂ TRÁNH TỰ ĐỘNG ĐỒNG Ý (chi tiền / phủ quyết ngầm)
-
-  if (window.confirm.toString().includes('true') && window.confirm.toString().length < 25) {
-
-    try {
-
-      const iframe = document.createElement('iframe');
-
-      iframe.style.display = 'none';
-
-      document.body.appendChild(iframe);
-
-      window.confirm = iframe.contentWindow.confirm.bind(window);
-
-      document.body.removeChild(iframe);
-
-    } catch (e) {}
-
-  }
-
-
-
-  // Đảm bảo dữ liệu trạng thái ghế luôn tồn tại
-
-  s.v43 = s.v43 || { seats: {}, promptedRound: -1, promptedIds: [] };
-
-  s.pendingAppointments = Array.isArray(s.pendingAppointments) ? s.pendingAppointments : [];
-
-  s.sealedSeats = Array.isArray(s.sealedSeats) ? s.sealedSeats : [];
-
-  s.crimesThisRound = Array.isArray(s.crimesThisRound) ? s.crimesThisRound : [];
-
-
-
-  const getSeatRecord = (m) => {
-
-    if (!s.v43.seats[m.id]) {
-
-      s.v43.seats[m.id] = {
-
-        kind: null,
-
-        dismissedRound: 0,
-
-        missed: 0,
-
-        former: null,
-
-        promptedRound: -1
-
-      };
-
-    }
-
-    return s.v43.seats[m.id];
-
-  };
-
-
-
-  const persist = () => {
-
-    try { window.saveGameToStorage?.(); } catch (e) {}
-
-  };
-
-
-
-  const logMsg = (msg, cls = 'text-amber-200') => {
-
-    try { window.addLog?.(msg, cls); } catch (e) {}
-
-  };
-
-
-
-  // 2. SỬA LỖI KẸT Ở MÀN KẾT QUẢ (CHƠI LIÊN TỤC ĐẾN KHI BẤT TÍN NHIỆM THẤT BẠI HOẶC TỪ CHỨC)
-
-  function ensureContinuousPlayButton() {
-
-    const endModal = $('endModal');
-
-    const btnNext = $('btnNextRound');
-
-    if (!endModal || !btnNext || endModal.classList.contains('hidden')) return;
-
-
-
-    // Chỉ ẩn nút sang phiên tiếp theo khi THỰC SỰ bị phế truất do bỏ phiếu bất tín nhiệm thua
-
-    const titleText = ($('endTitle')?.textContent || '').toUpperCase();
-
-    const isImpeached =
-
-      (s.isNoConfidence && titleText.includes('PHẾ TRUẤT')) ||
-
-      titleText.includes('BỊ PHẾ TRUẤT');
-
-
-
-    // Nếu không bị phế truất, luôn cho phép chơi tiếp (kể cả khi thắng đề án hoặc có dự báo biểu tình)
-
-    if (!isImpeached) {
-
-      btnNext.classList.remove('hidden');
-
-      // Gỡ bỏ các thông báo review lỗi nếu còn sót
-
-      const brokenReview = $('ncbV4ReviewControls');
-
-      if (brokenReview && !brokenReview.querySelector('#ncbV4ReviewYes')) {
-
-        brokenReview.remove();
-
-      }
-
-      if (s.v4) s.v4.pendingReview = null;
-
-    }
-
-  }
-
-
-
-  const endModalEl = $('endModal');
-
-  if (endModalEl) {
-
-    const endObserver = new MutationObserver(() => {
-
-      // Chờ 550ms để chạy SAU observer cũ của V4.1 (500ms) đã lỡ ẩn nút
-
-      setTimeout(ensureContinuousPlayButton, 550);
-
-      ensureContinuousPlayButton();
-
-    });
-
-    endObserver.observe(endModalEl, { attributes: true, attributeFilter: ['class'] });
-
-  }
-
-  const btnNextEl = $('btnNextRound');
-
-  if (btnNextEl) {
-
-    const btnObserver = new MutationObserver(() => {
-
-      ensureContinuousPlayButton();
-
-    });
-
-    btnObserver.observe(btnNextEl, { attributes: true, attributeFilter: ['class'] });
-
-  }
-
-
-
-  // 3. HỢP NHẤT HÀM SA THẢI / CÁCH CHỨC (Thay thế toàn bộ các lớp ghi đè V2 -> V4.6)
-
-  const legalCrimeNames = [
-
-    'Tội vi phạm quy định về quản lý đất đai',
-
-    'Tội thiếu trách nhiệm gây hậu quả nghiêm trọng',
-
-    'Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ',
-
-    'Tội giả mạo trong công tác',
-
-    'Tội lạm quyền trong khi thi hành công vụ',
-
-    'Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng',
-
-    'Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí',
-
-    'Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng',
-
-    'Tội tham ô tài sản',
-
-    'Tội nhận hối lộ'
-
-  ];
-
-
-
-  function isVerifiedLegalCrime(m) {
-
-    return !!(
-
-      m &&
-
-      m.scandal === true &&
-
-      m.legalViolation === true &&
-
-      (m.scandalType === 'legal' || legalCrimeNames.includes(m.crimeName))
-
-    );
-
-  }
-
-
-
-  window.executeFireMinister = function (m) {
-
-    if (!m || m.vacant || s.phase !== 'lobby') return;
-
-
-
-    const legal = isVerifiedLegalCrime(m);
-
-    const hasScandal = !!m.scandal || legal;
-
-    const cost = hasScandal ? 5 : 15;
-
-
-
-    if (s.power < cost) {
-
-      window.showToast?.('Không đủ Quyền lực để cách chức!');
-
-      return;
-
-    }
-
-
-
-    const rec = getSeatRecord(m);
-
-    rec.kind = legal ? 'legal' : 'nonlegal';
-
-    rec.dismissedRound = s.round;
-
-    rec.missed = 0;
-
-    rec.former = legal ? null : JSON.parse(JSON.stringify(m));
-
-
-
-    m.dismissedRound = s.round;
-
-    m.dismissalReason = legal ? 'legal-violation' : (hasScandal ? 'ethical' : 'without-cause');
-
-    m.vacant = true;
-
-    m.sealed = legal;
-
-    m.sweating = legal;
-
-    m.hearingAbsent = false;
-
-    m.shakeTimer = legal ? 0 : 1.5;
-
-
-
-    s.phase = 'firing';
-
-    s.power -= cost;
-
-    s.firedCount = (s.firedCount || 0) + 1;
-
-    s.vacantId = m.id;
-
-    s.spotlight = { id: m.id, alpha: 0 };
-
-
-
-    if (!s.pendingAppointments.includes(m.id)) {
-
-      s.pendingAppointments.push(m.id);
-
-    }
-
-    if (legal) {
-
-      if (!s.sealedSeats.includes(m.id)) s.sealedSeats.push(m.id);
-
-    } else {
-
-      s.sealedSeats = s.sealedSeats.filter((id) => id !== m.id);
-
-    }
-
-
-
-    try { window.sfx?.playFireGavel(); } catch (e) {}
-
-    try { window.triggerShake?.(); } catch (e) {}
-
-
-
-    if (legal) {
-
-      s.arrestsThisRound = (s.arrestsThisRound || 0) + 1;
-
-      s.tension = Math.min(100, (s.tension || 0) + 3);
-
-      logMsg(
-
-        `🚓 THI HÀNH LỆNH BẮT: Bộ trưởng ${m.role} (${m.name}) bị xử lý do ${m.crimeName || 'vi phạm pháp luật'}. Ghế được niêm phong đến hết phiên.`,
-
-        'text-rose-300 font-bold'
-
-      );
-
-
-
-      if (typeof window.ncbShowArrestSequence === 'function') {
-
-        window.ncbShowArrestSequence(m);
-
-      }
-
-
-
-      if (s.arrestsThisRound === 1) {
-
-        s.ministers.forEach((o) => {
-
-          if (o.id !== m.id && !o.vacant) {
-
-            const gain = 10 + Math.floor(Math.random() * 21);
-
-            o.support = Math.min(100, (o.support || 0) + gain);
-
-            o.sweating = true;
-
-            o.emotion = 'afraid';
-
-            o.fearReactionUntil = (s.time || 0) + 4;
-
-          }
-
-        });
-
-        logMsg(
-
-          '🚨 HIỆU ỨNG RĂN ĐE: Nội các hoảng sợ; mức ủng hộ của các bộ trưởng còn lại tăng 10–30 điểm.',
-
-          'text-emerald-300 font-bold'
-
-        );
-
-      }
-
-      if (s.arrestsThisRound >= 3) {
-
-        s.publicSupport = Math.max(0, (s.publicSupport || 0) - 15);
-
-        s.tension = Math.min(100, s.tension + 12);
-
-      }
-
-    } else if (hasScandal) {
-
-      s.tension = Math.min(100, (s.tension || 0) + 3);
-
-      logMsg(
-
-        `⚖️ Bộ trưởng ${m.role} (${m.name}) bị cách chức do scandal đạo đức/nội bộ; không áp giải công an.`,
-
-        'text-amber-300 font-bold'
-
-      );
-
-    } else {
-
-      const diff = (window.DIFFICULTIES && window.DIFFICULTIES[s.difficulty]) || { tensionMult: 1 };
-
-      const inc = Math.round(22 * diff.tensionMult);
-
-      s.tension = Math.min(100, (s.tension || 0) + inc);
-
-      let domino = 0;
-
-      s.ministers.forEach((o) => {
-
-        if (o.id !== m.id && o.faction === m.faction && !o.vacant) {
-
-          o.support = Math.max(5, (o.support || 0) - 16);
-
-          domino++;
-
-        }
-
-      });
-
-      logMsg(
-
-        `🪓 Bộ trưởng ${m.role} bị cách chức vì quyết định chính trị; không áp giải. Căng thẳng +${inc}%, ${domino} thành viên cùng phe phản ứng.`,
-
-        'text-rose-300 font-bold'
-
-      );
-
-    }
-
-
-
-    try { window.selectMinister?.(null); } catch (e) {}
-
-    window.updateUI?.();
-
-    persist();
-
-
-
-    setTimeout(() => {
-
-      s.spotlight = null;
-
-      if (s.phase === 'firing') s.phase = 'lobby';
-
-      window.updateUI?.();
-
-      persist();
-
-    }, legal ? 9300 : 1650);
-
-  };
-
-  executeFireMinister = window.executeFireMinister;
-
-
-
-  // 4. HỢP NHẤT LUỒNG CHUYỂN PHIÊN & BỔ NHIỆM (Kết quả -> Bổ nhiệm -> Phiên mới)
-
-  const originalOpenAppoint = window.openAppointModal;
-
-  let allowAppointModal = false;
-
-
-
-  window.openAppointModal = function (...args) {
-
-    if (!allowAppointModal) return;
-
-    return originalOpenAppoint?.apply(this, args);
-
-  };
-
-
-
-  function runNextRoundLogic() {
-
-    if (s.noConfCooldown > 0) s.noConfCooldown--;
-
-    s.arrestsThisRound = 0;
-
-    s.crimesThisRound = [];
-
-    if (s.v4) s.v4.pendingReview = null;
-
-
-
-    // Đồng bộ mốc hòa phiếu: hòa >= 2 lần liên tiếp kích hoạt đóng cửa chính phủ
-
-    if (s.consecutiveTies >= 2 && !s.governmentShutdown) {
-
-      s.governmentShutdown = true;
-
-      s.budget = Math.max(0, (s.budget || 0) - 45);
-
-      s.publicSupport = Math.max(0, (s.publicSupport || 0) - 25);
-
-      s.tension = Math.min(100, (s.tension || 0) + 25);
-
-      logMsg(
-
-        '🚨 CHÍNH PHỦ TẠM ĐÓNG CỬA: Đã hòa phiếu 2 lần liên tiếp. Ngân sách và dư luận suy giảm mạnh.',
-
-        'text-rose-400 font-bold'
-
-      );
-
-    }
-
-
-
-    if (s.consecutiveTies > 0 || s.governmentShutdown) {
-
-      window.startRound(s.proposal, s.topic, -1, !!s.isNoConfidence);
-
-    } else if (s.tension >= 100 && s.noConfCooldown === 0) {
-
-      window.startRound('BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA', 'law', Math.floor(Math.random() * 14), true);
-
-    } else {
-
-      const pool = window.AI_PROPOSALS || [];
-
-      const prop = pool[Math.floor(Math.random() * pool.length)] || { title: 'Đề án ổn định Nội các', topic: 'law' };
-
-      const sponsor = s.round % 2 === 0 ? Math.floor(Math.random() * 14) : -1;
-
-      window.startRound(prop.title, prop.topic, sponsor, false);
-
-    }
-
-
-
-    try { window.sfx?.playGavel(); } catch (e) {}
-
-    window.updateUI?.();
-
-    persist();
-
-  }
-
-
-
-  // Gắn lại DUY NHẤT 1 handler cho nút chuyển phiên (#btnNextRound)
-
-  const oldNextBtn = $('btnNextRound');
-
-  if (oldNextBtn) {
-
-    const newNextBtn = oldNextBtn.cloneNode(true);
-
-    oldNextBtn.parentNode.replaceChild(newNextBtn, oldNextBtn);
-
-
-
-    newNextBtn.addEventListener('click', () => {
-
-      $('endModal')?.classList.add('hidden');
-
-      $('appointModal')?.classList.add('hidden');
-
-      s.round++;
-
-
-
-      const queue = s.pendingAppointments.filter((id) => {
-
-        const m = s.ministers[id];
-
-        return m && m.vacant;
-
-      });
-
-
-
-      let idx = 0;
-
-      const processQueue = () => {
-
-        if (idx >= queue.length) {
-
-          runNextRoundLogic();
-
-          return;
-
-        }
-
-        const id = queue[idx++];
-
-        const m = s.ministers[id];
-
-        if (!m || !m.vacant) {
-
-          processQueue();
-
-          return;
-
-        }
-
-
-
-        const rec = getSeatRecord(m);
-
-        if (rec.kind === 'legal' && s.round <= rec.dismissedRound) {
-
-          processQueue();
-
-          return;
-
-        }
-
-
-
-        allowAppointModal = true;
-
-        originalOpenAppoint?.(id, m.role, m.faction);
-
-        allowAppointModal = false;
-
-
-
-        const modal = $('appointModal');
-
-        if (!modal || modal.classList.contains('hidden')) {
-
-          processQueue();
-
-          return;
-
-        }
-
-
-
-        const watcher = new MutationObserver(() => {
-
-          if (modal.classList.contains('hidden')) {
-
-            watcher.disconnect();
-
-            setTimeout(processQueue, 220);
-
-          }
-
-        });
-
-        watcher.observe(modal, { attributes: true, attributeFilter: ['class'] });
-
-      };
-
-
-
-      processQueue();
-
-    });
-
-  }
-
-
-
-  console.info('[NCB V4.10.1] Unified logic + continuous play patch loaded.');
-
-})();
-
-</script>
+<!-- Continuous-play guard removed: the core round flow owns the next-round button. -->
 </body>
 </html>
-
-<!-- V4.3 PATCH: quản lý ghế trống, tái bổ nhiệm và cơ hội quay lại -->
-<script>
-(function(){
-  const S = state;
-  if (!S) return;
-  S.v43 = S.v43 || { seats:{}, promptedRound:-1, promptedIds:[] };
-  const V = S.v43;
-  const $ = id => document.getElementById(id);
-  const persist = () => { try { window.saveGameToStorage?.(); } catch(e){} };
-  const logV = (msg, cls='text-sky-300') => { try { window.addLog?.(msg, cls); } catch(e){} };
-  const oldStartRoundV43 = window.startRound;
-  const factionKeys = Object.keys(FACTIONS || {economy:1,conservative:1,populist:1,tech:1});
-  const names = REPLACEMENT_NAMES || ['Nguyễn Minh An','Trần Gia Bảo','Lê Hoàng Nam','Phạm Thu Hà','Vũ Quốc Hưng','Đỗ Minh Châu'];
-
-  function seatRecord(m){
-    return V.seats[m.id] || (V.seats[m.id] = {kind:null, dismissedRound:0, missed:0, former:null, promptedRound:-1});
-  }
-  function openSeatPrompt(id){
-    const m=S.ministers[id], rec=m&&seatRecord(m);
-    if(!m || !m.vacant || !rec || rec.kind===null) return false;
-    if(typeof window.openAppointModal==='function') window.openAppointModal(id,m.role,m.faction);
-    return true;
-  }
-  function promptNextSeat(){
-    if(S.phase==='ended' || S.phase==='voting' || S.phase==='playerVote') return;
-    if(V.promptedRound!==S.round){V.promptedRound=S.round;V.promptedIds=[];}
-    const id=(S.pendingAppointments||[]).find(x=>!V.promptedIds.includes(x));
-    if(id===undefined) return;
-    V.promptedIds.push(id);
-    openSeatPrompt(id);
-  }
-
-  // Sa thải: chỉ hồ sơ có kết luận vi phạm pháp luật mới kích hoạt công an.
-  window.executeFireMinister = function(m){
-    if(!m || m.vacant) return;
-    const legal=!!(m.scandal && m.legalViolation);
-    const cost=legal?5:(m.scandal?5:15);
-    if(S.power<cost){window.showToast?.('Không đủ Quyền lực để cách chức!');return;}
-    const rec=seatRecord(m);
-    rec.kind=legal?'legal':'nonlegal';
-    rec.dismissedRound=S.round;
-    rec.missed=0;
-    rec.former=legal?null:JSON.parse(JSON.stringify(m));
-    m.dismissedRound=S.round;
-    m.dismissalReason=legal?'legal-violation':(m.scandal?'ethical':'without-cause');
-    m.vacant=true; m.sealed=legal; m.sweating=false; m.hearingAbsent=false;
-    S.phase='lobby'; S.power-=cost; S.firedCount=(S.firedCount||0)+1;
-    S.vacantId=m.id; S.spotlight=null;
-    S.pendingAppointments=S.pendingAppointments||[];
-    if(!S.pendingAppointments.includes(m.id)) S.pendingAppointments.push(m.id);
-    if(legal){
-      S.sealedSeats=S.sealedSeats||[];
-      if(!S.sealedSeats.includes(m.id)) S.sealedSeats.push(m.id);
-      S.tension=Math.min(100,(S.tension||0)+3);
-      window.addLog?.(`🚓 ${m.role} (${m.name}) bị cách chức do ${m.crimeName||'vi phạm pháp luật'}; ghế được niêm phong đến hết phiên.`, 'text-rose-300 font-bold');
-      window.ncbShowArrestSequence?.(m);
-      if((S.arrestsThisRound||0)===0){
-        S.ministers.forEach(o=>{if(o.id!==m.id&&!o.vacant){
-          const gain=10+Math.floor(Math.random()*21);
-          o.support=Math.min(100,(o.support||0)+gain);
-          o.sweating=true; o.emotion='afraid'; o.fearReactionUntil=(S.time||0)+4;
-        }});
-        window.addLog?.('🚨 HIỆU ỨNG RĂN ĐE: các bộ trưởng còn lại hoảng sợ; mức ủng hộ tăng ngẫu nhiên 10–30 điểm.', 'text-emerald-300 font-bold');
-      }
-      S.arrestsThisRound=(S.arrestsThisRound||0)+1;
-    } else {
-      S.sealedSeats=(S.sealedSeats||[]).filter(x=>x!==m.id);
-      m.sealed=false;
-      window.addLog?.(`🪑 ${m.role} (${m.name}) bị cách chức nhưng không có kết luận vi phạm pháp luật; không bị công an áp giải. Ghế sẽ được xem xét bổ nhiệm người khác ở phiên sau.`, 'text-amber-300 font-bold');
-    }
-    window.selectMinister?.(null);
-    window.updateUI?.();
-    persist();
-  };
-
-  // Modal bổ nhiệm: chỉ đưa người mới vào ghế; người cũ không tự động quay lại.
-  window.openAppointModal = function(id, role, oldFaction){
-    const m=S.ministers[id], rec=seatRecord(m);
-    if(!m || !m.vacant || (rec.kind==='legal' && S.round<=rec.dismissedRound)) return;
-    S.currentAppointmentId=id; S.phase='appoint';
-    const modal=$('appointModal'), list=$('candidateList'), subtitle=$('appointSubtitle');
-    if(!modal || !list) return;
-    if(subtitle) subtitle.textContent=`Ghế Bộ trưởng ${role} đang trống. Chọn người mới hoặc tiếp tục để trống:`;
-    list.innerHTML='';
-    const fkeys=Object.keys(FACTIONS||{});
-    const sorted=fkeys.slice().sort((a,b)=>{
-      const ca=S.ministers.filter(x=>!x.vacant&&x.faction===a).length;
-      const cb=S.ministers.filter(x=>!x.vacant&&x.faction===b).length;
-      return ca-cb;
-    });
-    const choices=[
-      {name:names[Math.floor(Math.random()*names.length)],faction:sorted[0]||oldFaction,support:72,label:'Ứng viên cân bằng',budget:-8,tension:-2},
-      {name:names[Math.floor(Math.random()*names.length)],faction:sorted[1]||oldFaction,support:58,label:'Ứng viên kỹ trị',budget:10,tension:-3},
-      {name:names[Math.floor(Math.random()*names.length)],faction:sorted[2]||oldFaction,support:48,label:'Ứng viên đại diện phe',budget:0,tension:-8}
-    ];
-    choices.forEach((c,i)=>{
-      if(choices.some((x,j)=>j<i&&x.name===c.name)) c.name=names[(names.indexOf(c.name)+i+1)%names.length]||`${c.name} ${i+1}`;
-      const card=document.createElement('button'); card.className='rpg-btn p-3 rounded text-left flex flex-col gap-1.5 border-amber-600/80';
-      const faction=FACTIONS?.[c.faction];
-      card.innerHTML=`<div class="flex justify-between items-center"><span class="font-pixel text-2xl text-amber-200">${c.name}</span><span class="text-xs">${faction?.name||c.faction}</span></div><b class="text-amber-300">${c.label}</b><small>Ủng hộ ${c.support}% · Ngân sách ${c.budget>=0?'+':''}${c.budget}</small>`;
-      card.onclick=()=>{
-        Object.assign(m,{name:c.name,faction:c.faction,support:c.support,vacant:false,sealed:false,scandal:false,legalViolation:false,crimeName:null,warningCount:0,sweating:false,hearingAbsent:false,emotion:'neutral',dismissalReason:null});
-        S.budget=Math.max(0,(S.budget||0)+c.budget); S.tension=Math.max(0,Math.min(100,(S.tension||0)+c.tension));
-        S.pendingAppointments=(S.pendingAppointments||[]).filter(x=>x!==id);
-        S.sealedSeats=(S.sealedSeats||[]).filter(x=>x!==id);
-        rec.kind=null;rec.missed=0;rec.former=null;rec.promptedRound=S.round;
-        modal.classList.add('hidden');S.currentAppointmentId=null;S.phase='lobby';
-        window.addLog?.(`🪑 BỔ NHIỆM: ${c.name} (${faction?.name||c.faction}) giữ chức Bộ trưởng ${role}.`, 'text-sky-300 font-bold');
-        window.updateUI?.();persist();setTimeout(promptNextSeat,180);
-      };
-      list.appendChild(card);
-    });
-
-    // Sau hai phiên trọn vẹn, người cũ có thể được cân nhắc trở lại; không tự động phục chức.
-    if(rec.kind==='nonlegal' && rec.former && S.round>=rec.dismissedRound+2){
-      const old=rec.former;
-      const back=document.createElement('button');back.className='rpg-btn p-3 rounded text-left border-2 border-amber-400';
-      back.innerHTML=`<b class="font-pixel text-xl text-amber-200">${old.name}</b><div class="text-xs text-amber-100">Cựu Bộ trưởng · ${FACTIONS?.[old.faction]?.name||old.faction}</div><div class="text-xs text-rose-300">ĐÃ BỊ CÁCH CHỨC TỪ PHIÊN ${rec.dismissedRound} — Có thể cân nhắc tái bổ nhiệm</div>`;
-      back.onclick=()=>{
-        const keep={id:m.id,nx:m.nx,ny:m.ny,role:m.role};
-        Object.assign(m,old,keep,{vacant:false,sealed:false,scandal:false,legalViolation:false,hearingAbsent:false,emotion:'neutral'});
-        S.pendingAppointments=(S.pendingAppointments||[]).filter(x=>x!==id);S.sealedSeats=(S.sealedSeats||[]).filter(x=>x!==id);
-        rec.kind=null;rec.missed=0;rec.former=null;S.currentAppointmentId=null;S.phase='lobby';modal.classList.add('hidden');
-        window.addLog?.(`↩️ ${m.name} được người chơi lựa chọn quay lại Nội các sau khi đã bị cách chức từ phiên ${rec.dismissedRound}.`, 'text-amber-300 font-bold');
-        window.updateUI?.();persist();setTimeout(promptNextSeat,180);
-      };
-      list.appendChild(back);
-    }
-
-    const leave=document.createElement('button');leave.className='rpg-btn py-2 rounded font-pixel text-lg border-rose-500';leave.textContent='ĐỂ TRỐNG GHẾ';
-    leave.onclick=()=>{
-      rec.missed=(rec.missed||0)+1;
-      S.pendingAppointments=(S.pendingAppointments||[]).filter(x=>x!==id);S.pendingAppointments.push(id);
-      S.currentAppointmentId=null;S.phase='lobby';modal.classList.add('hidden');
-      if(rec.missed>2){
-        S.publicSupport=Math.max(0,(S.publicSupport||0)-15);
-        window.addLog?.(`📰 BÁO CHÍ & DƯ LUẬN PHẢN ỨNG: ghế ${role} tiếp tục bỏ trống quá 2 phiên; dư luận xã hội giảm 15%.`, 'text-rose-300 font-bold');
-      } else {
-        window.addLog?.(`Ghế ${role} tiếp tục để trống (${rec.missed}/2 phiên chưa bổ nhiệm).`, 'text-amber-300');
-      }
-      V.promptedIds.push(id);window.updateUI?.();persist();setTimeout(promptNextSeat,180);
-    };
-    list.appendChild(leave);modal.classList.remove('hidden');
-  };
-
-  // Gọi cơ chế phiên cũ nhưng tạm ẩn hàng đợi để tránh modal tự bật sai thời điểm.
-  window.startRound = function(...args){
-    const pending=(S.pendingAppointments||[]).slice();
-    S.pendingAppointments=[];
-    if(V.promptedRound!==S.round){V.promptedRound=S.round;V.promptedIds=[];}
-    const result=oldStartRoundV43?.apply(this,args);
-    S.pendingAppointments=pending;
-    setTimeout(promptNextSeat,650);
-    return result;
-  };
-
-  // Ghế trống hiển thị nhãn khác nhau tùy lý do cách chức.
-  const oldDrawV43=window.drawMinister;
-  if(oldDrawV43) window.drawMinister=function(m,W,H){
-    oldDrawV43.call(this,m,W,H);
-    if(!m?.vacant || !m.dismissalReason) return;
-    const rec=seatRecord(m),x=m.nx*W,y=m.ny*H,sc=Math.max(.72,Math.min(1.1,Math.min(W/760,H/460)));
-    if(rec.kind==='legal' || m.dismissalReason==='legal-violation'){
-      // Nhãn ĐÃ NHẬP KHO đã được bản trước vẽ; không vẽ trùng.
-      return;
-    }
-    if(typeof ctx==='undefined')return;
-    ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.rotate(-Math.PI/7);
-    ctx.fillStyle='#fff';ctx.strokeStyle='#b91c1c';ctx.lineWidth=2;ctx.fillRect(-28,-8,56,16);ctx.strokeRect(-28,-8,56,16);
-    ctx.fillStyle='#b91c1c';ctx.font='bold 11px Chakra Petch';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('GHẾ TRỐNG',0,0);ctx.restore();
-  };
-
-  // Khôi phục trạng thái ghế V4.3 khi tải ván đã lưu.
-  const oldSaveV43=window.saveGameToStorage;
-  window.saveGameToStorage=function(){S.v43=V;return oldSaveV43?.apply(this,arguments);};
-  const oldLoadV43=window.loadGameFromObject;
-  if(oldLoadV43) window.loadGameFromObject=function(data){
-    const ok=oldLoadV43.apply(this,arguments);
-    if(ok){S.v43=data.v43||{seats:{},promptedRound:-1,promptedIds:[]};Object.assign(V,S.v43);S.v43=V;}
-    return ok;
-  };
-  S.ministers.forEach(m=>{if(m.vacant&&m.dismissalReason&&!V.seats[m.id])V.seats[m.id]={kind:m.dismissalReason==='legal-violation'?'legal':'nonlegal',dismissedRound:m.dismissedRound||S.round,missed:0,former:null};});
-  persist();
-})();
-</script>
-
-
-<!-- V4.4 sequencing fix: resolve result first, then appointments, then begin next session -->
-<script>
-(function(){
-  const $=id=>document.getElementById(id), s=state;
-  if(!s)return;
-  const manualOpen=window.openAppointModal;
-  let allowManual=false;
-  // Suppress automatic appointment popups triggered by startRound; they are queued until
-  // the player has dismissed the vote result and explicitly advanced.
-  if(manualOpen){
-    window.openAppointModal=function(...args){
-      if(!allowManual)return;
-      return manualOpen.apply(this,args);
-    };
-  }
-  function chooseNextRound(){
-    if(s.noConfCooldown>0)s.noConfCooldown--;
-    s.arrestsThisRound=0;s.crimesThisRound=[];
-    if(s.consecutiveTies>0||s.governmentShutdown){
-      startRound(s.proposal,s.topic,-1,!!s.isNoConfidence);
-    }else if(s.tension>=100&&s.noConfCooldown===0){
-      startRound('BỎ PHIẾU BẤT TÍN NHIỆM CHỦ TỌA','law',Math.floor(Math.random()*14),true);
-    }else{
-      const p=AI_PROPOSALS[Math.floor(Math.random()*AI_PROPOSALS.length)];
-      startRound(p.title,p.topic,s.round%2===0?Math.floor(Math.random()*14):-1,false);
-    }
-    sfx.playGavel();updateUI();saveGameToStorage?.();
-  }
-  const old=$('btnNextRound');
-  if(old){
-    const b=old.cloneNode(true);old.parentNode.replaceChild(b,old);
-    b.addEventListener('click',()=>{
-      $('endModal')?.classList.add('hidden');
-      $('appointModal')?.classList.add('hidden');
-      s.round++;
-      const queue=(s.pendingAppointments||[]).filter(id=>{
-        const m=s.ministers[id];return m&&m.vacant;
-      }).slice();
-      let index=0;
-      const finish=()=>{chooseNextRound();};
-      const showNext=()=>{
-        if(index>=queue.length){finish();return;}
-        const id=queue[index++],m=s.ministers[id];
-        if(!m||!m.vacant){showNext();return;}
-        allowManual=true;
-        manualOpen?.(id,m.role,m.faction);
-        allowManual=false;
-        const modal=$('appointModal');
-        if(!modal||modal.classList.contains('hidden')){showNext();return;}
-        const watcher=new MutationObserver(()=>{
-          if(modal.classList.contains('hidden')){
-            watcher.disconnect();
-            setTimeout(showNext,260);
-          }
-        });
-        watcher.observe(modal,{attributes:true,attributeFilter:['class']});
-      };
-      showNext();
-    });
-  }
-})();
-</script>
-
-
-<!-- V4.5 HOTFIX: ensure legal dismissal always triggers arrest sequence -->
-<script>
-(function(){
-  // Replace the accumulated V4.1–V4.4 dismissal wrappers with one authoritative handler.
-  // The original UI calls the global lexical executeFireMinister function.
-  const legalArrest = function(m){
-    if(!m || m.vacant) return;
-    const legal = !!(m.legalViolation || (m.scandal && m.crimeName));
-    const hasScandal = !!m.scandal || legal;
-    const cost = hasScandal ? 5 : 15;
-    if(state.power < cost){ showToast("Không đủ Quyền lực để cách chức!"); return; }
-
-    state.phase = 'firing';
-    state.power -= cost;
-    state.firedCount = (state.firedCount || 0) + 1;
-    state.vacantId = m.id;
-    state.spotlight = {id:m.id, alpha:0};
-    m.dismissedRound = state.round;
-    m.dismissalReason = legal ? 'legal-violation' : (hasScandal ? 'ethical' : 'without-cause');
-    m.vacant = true;
-    m.sealed = legal;
-    m.sweating = !!legal;
-    m.shakeTimer = legal ? 0 : 1.6;
-
-    state.pendingAppointments = state.pendingAppointments || [];
-    if(!state.pendingAppointments.includes(m.id)) state.pendingAppointments.push(m.id);
-    state.sealedSeats = state.sealedSeats || [];
-    if(legal && !state.sealedSeats.includes(m.id)) state.sealedSeats.push(m.id);
-    if(!legal) state.sealedSeats = state.sealedSeats.filter(id=>id!==m.id);
-
-    try { sfx.playFireGavel(); } catch(e){}
-    try { triggerShake(); } catch(e){}
-
-    if(legal){
-      state.arrestsThisRound = (state.arrestsThisRound || 0) + 1;
-      state.tension = Math.min(100, (state.tension||0) + 3);
-      addLog(`🚓 THI HÀNH LỆNH BẮT: Bộ trưởng ${m.role} (${m.name}) bị xử lý do ${m.crimeName || 'vi phạm pháp luật'}.`, 'text-rose-300 font-bold');
-
-      // Call the actual animation function exported by the V4.4 arrest module.
-      if(typeof window.ncbShowArrestSequence === 'function'){
-        window.ncbShowArrestSequence(m);
-      } else {
-        addLog('⚠️ Không tìm thấy mô-đun hoạt ảnh áp giải; đã ghi nhận lệnh bắt.', 'text-amber-300');
-      }
-
-      if(state.arrestsThisRound === 1){
-        state.ministers.filter(o=>o.id!==m.id && !o.vacant).forEach(o=>{
-          const gain = 10 + Math.floor(Math.random()*21);
-          o.support = Math.min(100, (o.support||0) + gain);
-          o.sweating = true;
-          o.emotion = 'afraid';
-        });
-        addLog('🚨 HIỆU ỨNG RĂN ĐE: Nội các hoảng sợ; mức ủng hộ tăng ngẫu nhiên 10–30 điểm.', 'text-emerald-300 font-bold');
-      }
-      if(state.arrestsThisRound >= 3){
-        state.publicSupport = Math.max(0, (state.publicSupport||0) - 15);
-        state.tension = Math.min(100, state.tension + 12);
-      }
-    } else if(hasScandal){
-      state.tension = Math.min(100, (state.tension||0) + 3);
-      addLog(`⚖️ Bộ trưởng ${m.role} bị cách chức vì lý do đạo đức/nội bộ; không có kết luận vi phạm pháp luật nên không bị công an áp giải.`, 'text-amber-300 font-bold');
-    } else {
-      const diff = DIFFICULTIES[state.difficulty] || {tensionMult:1};
-      const inc = Math.round(22 * diff.tensionMult);
-      state.tension = Math.min(100, (state.tension||0) + inc);
-      let domino = 0;
-      state.ministers.forEach(o=>{
-        if(o.id!==m.id && o.faction===m.faction && !o.vacant){
-          o.support = Math.max(5, (o.support||0) - 16); domino++;
-        }
-      });
-      addLog(`🪓 Bộ trưởng ${m.role} bị cách chức vì quyết định chính trị; không áp giải. Căng thẳng +${inc}%; ${domino} thành viên cùng phe phản ứng.`, 'text-rose-300 font-bold');
-    }
-
-    try { selectMinister(null); } catch(e){}
-    updateUI();
-    saveGameToStorage?.();
-
-    // Keep the legal arrest overlay visible for its full 9-second animation.
-    setTimeout(()=>{
-      state.spotlight = null;
-      state.phase = 'lobby';
-      updateUI();
-      saveGameToStorage?.();
-    }, legal ? 9300 : 1650);
-  };
-  // Assign globally so the existing button handler and all legacy call sites use this implementation.
-  window.executeFireMinister = legalArrest;
-  executeFireMinister = legalArrest;
-})();
-</script>
-
-<!-- V4.6: phân loại scandal đạo đức / vi phạm pháp luật và hiển thị tội danh -->
-<script>
-(function () {
-  const rules = {
-    "two-warnings": {
-      label: "NHÓM I — tối đa 2 lần cảnh cáo",
-      max: 2,
-      names: [
-        "Tội vi phạm quy định về quản lý đất đai",
-        "Tội thiếu trách nhiệm gây hậu quả nghiêm trọng",
-        "Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ"
-      ]
-    },
-    "one-warning": {
-      label: "NHÓM II — tối đa 1 lần cảnh cáo",
-      max: 1,
-      names: [
-        "Tội giả mạo trong công tác",
-        "Tội lạm quyền trong khi thi hành công vụ",
-        "Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng",
-        "Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí",
-        "Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng"
-      ]
-    },
-    "no-warning": {
-      label: "NHÓM III — buộc từ chức, không cảnh cáo",
-      max: 0,
-      names: ["Tội tham ô tài sản", "Tội nhận hối lộ"]
-    }
-  };
-
-  const ethicalCases = [
-    "Vi phạm chuẩn mực đạo đức công vụ",
-    "Lợi dụng ảnh hưởng cá nhân để vận động không minh bạch",
-    "Thiếu gương mẫu trong thực hiện trách nhiệm nêu gương",
-    "Ứng xử không phù hợp, gây ảnh hưởng uy tín Nội các"
-  ];
-
-  function choose(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-  function isKnownLegalCrime(m) {
-    const r = rules[m.crimeGroup];
-    return !!(m && m.scandal === true && m.scandalType === "legal" && m.legalViolation === true &&
-      r && typeof m.crimeName === "string" && r.names.includes(m.crimeName));
-  }
-  function normalizeScandal(m) {
-    if (!m || !m.scandal) return;
-    // Chỉ cờ legalViolation=true kèm tội danh hợp lệ mới được xem là vi phạm pháp luật.
-    // Scandal cũ/không rõ nguồn được xếp vào nhóm đạo đức, tuyệt đối không tự suy ra tội phạm.
-    if (isKnownLegalCrime(m)) {
-      m.scandalType = "legal";
-      m.scandalDescription = m.crimeName;
-    } else {
-      m.legalViolation = false;
-      m.scandalType = "ethical";
-      if (!m.scandalDescription || rules[m.scandalDescription]) {
-        m.scandalDescription = choose(ethicalCases);
-      }
-      m.crimeName = null;
-    }
-  }
-
-  function renderScandalDetails(m) {
-    const banner = document.getElementById("mScandalBanner");
-    if (!banner) return;
-    banner.classList.toggle("hidden", !m?.scandal);
-    let detail = document.getElementById("ncbScandalClassification");
-    if (!detail) {
-      detail = document.createElement("div");
-      detail.id = "ncbScandalClassification";
-      detail.style.cssText = "margin-top:7px;padding:7px 9px;border:1px solid #8b6b45;border-radius:5px;background:#160d09;color:#f5e7c5;font-size:12px;line-height:1.45;white-space:normal";
-      banner.insertAdjacentElement("afterend", detail);
-    }
-    if (!m?.scandal) {
-      detail.classList.add("hidden");
-      return;
-    }
-    normalizeScandal(m);
-    detail.classList.remove("hidden");
-    if (m.scandalType === "legal") {
-      const r = rules[m.crimeGroup];
-      detail.style.borderColor = "#be123c";
-      detail.innerHTML =
-        `<b style="color:#fb7185">SCANDAL VI PHẠM PHÁP LUẬT</b><br>` +
-        `<b>Tội danh:</b> ${m.crimeName}<br>` +
-        `<b>${r.label}</b><br>` +
-        `<b>Số lần cảnh cáo:</b> ${m.warningCount || 0}/${r.max}<br>` +
-        `<span style="color:#fda4af">Khi bị sa thải: công an đọc lệnh, còng tay và áp giải.</span>`;
-    } else {
-      detail.style.borderColor = "#b7791f";
-      detail.innerHTML =
-        `<b style="color:#fbbf24">SCANDAL ĐẠO ĐỨC / NỘI BỘ</b><br>` +
-        `<b>Nội dung:</b> ${m.scandalDescription}<br>` +
-        `<span style="color:#fde68a">Có thể cảnh cáo hoặc cách chức; không có hoạt cảnh công an bắt giữ.</span>`;
-    }
-  }
-
-  const previousRender = renderMinisterPanel;
-  renderMinisterPanel = function (m) {
-    const result = previousRender.apply(this, arguments);
-    renderScandalDetails(m);
-    return result;
-  };
-
-  // Explicitly classify a newly discovered legal offence before the user can act on it.
-  const previousAction = performAction;
-  performAction = function (type) {
-    if (type === "investigate" && state.selectedId !== null) {
-      const m = state.ministers[state.selectedId];
-      const before = !!m?.scandal;
-      const result = previousAction.apply(this, arguments);
-      if (m && m.scandal && !before && m.legalViolation === true) {
-        const r = rules[m.crimeGroup];
-        if (!r || !r.names.includes(m.crimeName)) {
-          m.crimeGroup = "two-warnings";
-          m.crimeName = choose(rules[m.crimeGroup].names);
-        }
-        m.scandalType = "legal";
-        m.scandalDescription = m.crimeName;
-      }
-      if (m && state.selectedId === m.id) {
-        renderScandalDetails(m);
-        updateUI();
-      }
-      return result;
-    }
-    return previousAction.apply(this, arguments);
-  };
-
-  // Authoritative dismissal rule: only a verified legal offence triggers police arrest.
-  const previousFire = executeFireMinister;
-  executeFireMinister = function (m) {
-    if (!m || m.vacant || state.phase !== "lobby") return;
-    normalizeScandal(m);
-    const legal = isKnownLegalCrime(m);
-    const hasScandal = !!m.scandal;
-    const cost = hasScandal ? 5 : 15;
-    if (state.power < cost) return showToast("Không đủ Quyền lực để sa thải!");
-
-    m.dismissedRound = state.round;
-    m.dismissalReason = legal ? "legal-violation" : (hasScandal ? "ethical" : "without-cause");
-    m.vacant = true;
-    m.sealed = legal;
-    m.sweating = legal;
-    state.phase = "firing";
-    state.power -= cost;
-    state.firedCount = (state.firedCount || 0) + 1;
-    state.vacantId = m.id;
-    state.spotlight = { id: m.id, alpha: 0 };
-    state.pendingAppointments = state.pendingAppointments || [];
-    if (!state.pendingAppointments.includes(m.id)) state.pendingAppointments.push(m.id);
-    state.sealedSeats = state.sealedSeats || [];
-    if (legal && !state.sealedSeats.includes(m.id)) state.sealedSeats.push(m.id);
-    if (!legal) state.sealedSeats = state.sealedSeats.filter(id => id !== m.id);
-
-    try { sfx.playFireGavel(); } catch (e) {}
-    try { triggerShake(); } catch (e) {}
-
-    if (legal) {
-      state.arrestsThisRound = (state.arrestsThisRound || 0) + 1;
-      state.tension = Math.min(100, (state.tension || 0) + 3);
-      addLog(
-        `🚓 THI HÀNH LỆNH BẮT: ${m.role} (${m.name}) bị áp giải do ${m.crimeName}. ${rules[m.crimeGroup].label}; đã cảnh cáo ${m.warningCount || 0}/${rules[m.crimeGroup].max} lần.`,
-        "text-rose-300 font-bold"
-      );
-      if (typeof window.ncbShowArrestSequence === "function") {
-        window.ncbShowArrestSequence(m);
-      } else if (typeof showArrestSequence === "function") {
-        showArrestSequence(m);
-      } else {
-        addLog("⚠️ Không tìm thấy hoạt ảnh áp giải trong phiên bản hiện tại.", "text-amber-300");
-      }
-      if (state.arrestsThisRound === 1) {
-        state.ministers.filter(o => o.id !== m.id && !o.vacant).forEach(o => {
-          o.support = Math.min(100, (o.support || 0) + 2);
-        });
-      }
-      if (state.arrestsThisRound >= 3) {
-        state.publicSupport = Math.max(0, (state.publicSupport || 0) - 15);
-        state.tension = Math.min(100, state.tension + 12);
-      }
-    } else if (hasScandal) {
-      state.tension = Math.min(100, (state.tension || 0) + 3);
-      addLog(
-        `⚖️ ${m.role} (${m.name}) bị cách chức do SCANDAL ĐẠO ĐỨC: ${m.scandalDescription}. Không có tội danh hình sự; không bị công an áp giải.`,
-        "text-amber-300 font-bold"
-      );
-    } else {
-      const diff = DIFFICULTIES[state.difficulty] || { tensionMult: 1 };
-      const inc = Math.round(22 * diff.tensionMult);
-      state.tension = Math.min(100, (state.tension || 0) + inc);
-      let domino = 0;
-      state.ministers.forEach(o => {
-        if (o.id !== m.id && o.faction === m.faction && !o.vacant) {
-          o.support = Math.max(5, o.support - 16);
-          domino++;
-        }
-      });
-      addLog(`🪓 ${m.role} bị cách chức vì quyết định chính trị, không có hồ sơ vi phạm pháp luật; không áp giải.`, "text-rose-300 font-bold");
-    }
-
-    try { selectMinister(null); } catch (e) {}
-    updateUI();
-    saveGameToStorage?.();
-    setTimeout(() => {
-      state.spotlight = null;
-      state.phase = "lobby";
-      updateUI();
-      saveGameToStorage?.();
-    }, legal ? 9300 : 1650);
-  };
-
-  // Tag legal findings from the mass-investigation button after its existing handler runs.
-  document.addEventListener("click", function (event) {
-    if (!event.target?.closest?.("#btnAntiCorruption")) return;
-    setTimeout(() => {
-      state.ministers.forEach(m => {
-        if (!m.scandal || m.scandalType || m.legalViolation !== true) return;
-        const r = rules[m.crimeGroup];
-        if (!r || !r.names.includes(m.crimeName)) return;
-        m.scandalType = "legal";
-        m.scandalDescription = m.crimeName;
-      });
-      saveGameToStorage?.();
-    }, 0);
-  });
-
-  // Migrate saved state safely: old generic scandal flags are not proof of a criminal offence.
-  state.ministers.forEach(m => {
-    if (!m.scandal) return;
-    if (m.scandalType !== "legal") {
-      m.scandalType = "ethical";
-      m.legalViolation = false;
-      m.crimeName = null;
-      m.scandalDescription = m.scandalDescription || choose(ethicalCases);
-    }
-    normalizeScandal(m);
-  });
-  if (state.selectedId !== null && state.ministers[state.selectedId]) {
-    renderScandalDetails(state.ministers[state.selectedId]);
-  }
-  saveGameToStorage?.();
-})();
-</script>
-
-<!-- V4.7 UI FIX: label the scandal category prominently and show its specific description below -->
-<script>
-(function () {
-  const legalCrimes = {
-    "two-warnings": [
-      "Tội vi phạm quy định về quản lý đất đai",
-      "Tội thiếu trách nhiệm gây hậu quả nghiêm trọng",
-      "Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ"
-    ],
-    "one-warning": [
-      "Tội giả mạo trong công tác",
-      "Tội lạm quyền trong khi thi hành công vụ",
-      "Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng",
-      "Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí",
-      "Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng"
-    ],
-    "no-warning": [
-      "Tội tham ô tài sản",
-      "Tội nhận hối lộ"
-    ]
-  };
-
-  function renderClearScandalLabel(m) {
-    const banner = document.getElementById("mScandalBanner");
-    if (!banner) return;
-
-    let title = document.getElementById("mScandalTitle");
-    if (!title) {
-      title = banner.querySelector("span:last-child");
-      if (title) title.id = "mScandalTitle";
-    }
-    if (!title) {
-      title = document.createElement("span");
-      title.id = "mScandalTitle";
-      banner.appendChild(title);
-    }
-
-    let detail = document.getElementById("mScandalDetailLine");
-    if (!detail) {
-      detail = document.createElement("div");
-      detail.id = "mScandalDetailLine";
-      detail.style.cssText = "display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:5px 8px;border-radius:4px;background:rgba(10,7,6,.55);font-size:10px;font-weight:500;line-height:1.45;white-space:normal;overflow-wrap:anywhere";
-      banner.insertAdjacentElement("afterend", detail);
-    }
-
-    if (!m || !m.scandal) {
-      banner.classList.add("hidden");
-      detail.classList.add("hidden");
-      return;
-    }
-
-    banner.classList.remove("hidden");
-    detail.classList.remove("hidden");
-
-    const isLegal = m.scandalType === "legal" ||
-      (m.legalViolation === true &&
-       Object.values(legalCrimes).some(list => list.includes(m.crimeName)));
-
-    if (isLegal) {
-      title.textContent = "SCANDAL VI PHẠM PHÁP LUẬT";
-      banner.className = "bg-rose-950/90 border border-rose-500 rounded px-2 py-1 text-[11px] text-rose-200 font-bold flex items-center gap-1.5 mt-1";
-      const group = m.crimeGroup || "two-warnings";
-      const groupLabel = group === "two-warnings"
-        ? "Nhóm I · tối đa 2 lần cảnh cáo"
-        : group === "one-warning"
-          ? "Nhóm II · tối đa 1 lần cảnh cáo"
-          : "Nhóm III · không cảnh cáo";
-      detail.style.color = "#fecdd3";
-      detail.style.border = "1px solid rgba(244,63,94,.45)";
-      detail.textContent = `Tội danh: ${m.crimeName || "Chưa xác định"} · ${groupLabel} · Đã cảnh cáo: ${m.warningCount || 0}/${group === "two-warnings" ? 2 : group === "one-warning" ? 1 : 0}`;
-    } else {
-      title.textContent = "SCANDAL ĐẠO ĐỨC";
-      banner.className = "bg-amber-950/90 border border-amber-500 rounded px-2 py-1 text-[11px] text-amber-200 font-bold flex items-center gap-1.5 mt-1";
-      detail.style.color = "#fde68a";
-      detail.style.border = "1px solid rgba(245,158,11,.4)";
-      const description = m.scandalDescription || m.ethicalViolation || m.scandalReason || "Hành vi bị phản ánh đang được xem xét về đạo đức công vụ.";
-      detail.textContent = `Nội dung: ${description} · Không phải scandal vi phạm pháp luật; không áp giải công an.`;
-    }
-  }
-
-  const previousRender = renderMinisterPanel;
-  renderMinisterPanel = function (m) {
-    const result = previousRender.apply(this, arguments);
-    renderClearScandalLabel(m);
-    return result;
-  };
-
-  // Update the selected panel immediately when the game loads this patch.
-  if (typeof state !== "undefined" && state.selectedId !== null) {
-    renderClearScandalLabel(state.ministers[state.selectedId]);
-  }
-})();
-</script>
-
-<!-- V4.8: compact top-right menu + scandal population balancing -->
-<script>
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-
-  const style = document.createElement('style');
-  style.textContent = `
-    #actionBarMobile #btnCabinetList,
-    #actionBarMobile #btnAntiCorruption,
-    #actionBarMobile #btnAwards,
-    #actionBarMobile #btnResign,
-    #actionBarMobile #ncbV4PolicyButton { display:none !important; }
-    #ncbTopMenuWrap{position:relative;display:inline-flex;align-items:center;z-index:90}
-    #ncbTopMenuButton{width:42px;height:42px;display:flex;align-items:center;justify-content:center;
-      border:2px solid #c79b42;border-radius:5px;background:linear-gradient(180deg,#49301d,#24170f);
-      color:#f8d77a;box-shadow:0 3px 0 #100905;cursor:pointer}
-    #ncbTopMenuButton:active{transform:translateY(2px);box-shadow:0 1px 0 #100905}
-    #ncbTopMenuPanel{position:absolute;right:0;top:calc(100% + 7px);width:min(270px,82vw);
-      padding:8px;background:#1b130f;border:2px solid #c79b42;border-radius:6px;
-      box-shadow:0 10px 28px #000c;display:none}
-    #ncbTopMenuPanel.open{display:grid;gap:6px}
-    #ncbTopMenuPanel button{width:100%;text-align:left;padding:10px 12px;border:1px solid #8c6d46;
-      border-radius:4px;background:#302014;color:#f7e7bd;font:20px VT323,monospace}
-    #ncbTopMenuPanel button:active{background:#5a3b20}
-    @media(max-width:600px){#ncbTopMenuPanel{position:fixed;top:72px;right:12px;max-height:70vh;overflow:auto}}
-  `;
-  document.head.appendChild(style);
-
-  // Move secondary navigation into a single top-right hamburger menu.
-  const header = document.querySelector('body > header');
-  const headerControls = header?.lastElementChild;
-  if (header && headerControls && !$('ncbTopMenuWrap')) {
-    const wrap = document.createElement('div');
-    wrap.id = 'ncbTopMenuWrap';
-    wrap.innerHTML = `
-      <button id="ncbTopMenuButton" type="button" aria-label="Mở menu" aria-expanded="false">
-        <span style="display:grid;gap:4px"><i style="display:block;width:18px;height:2px;background:#f8d77a"></i><i style="display:block;width:18px;height:2px;background:#f8d77a"></i><i style="display:block;width:18px;height:2px;background:#f8d77a"></i></span>
-      </button>
-      <div id="ncbTopMenuPanel" role="menu">
-        <button type="button" data-ncb-menu="policies">📚 DANH MỤC 42 ĐỀ ÁN</button>
-        <button type="button" data-ncb-menu="cabinet">☷ DANH SÁCH BỘ TRƯỞNG</button>
-        <button type="button" data-ncb-menu="campaign">⚖ CHIẾN DỊCH XÓA THAM NHŨNG</button>
-        <button type="button" data-ncb-menu="awards">🏆 DANH HIỆU</button>
-        <button type="button" data-ncb-menu="resign">TỪ CHỨC</button>
-      </div>`;
-    const saveButton = $('btnSaveLoad');
-    if (saveButton?.parentElement === headerControls) {
-      saveButton.insertAdjacentElement('afterend', wrap);
-    } else {
-      headerControls.appendChild(wrap);
-    }
-    const toggle = () => {
-      const panel = $('ncbTopMenuPanel');
-      const open = !panel.classList.contains('open');
-      panel.classList.toggle('open', open);
-      $('ncbTopMenuButton').setAttribute('aria-expanded', String(open));
-    };
-    $('ncbTopMenuButton').addEventListener('click', e => { e.stopPropagation(); toggle(); });
-    $('ncbTopMenuPanel').addEventListener('click', e => {
-      const key = e.target.closest('[data-ncb-menu]')?.dataset.ncbMenu;
-      if (!key) return;
-      const targets = {
-        policies: 'ncbV4PolicyButton',
-        cabinet: 'btnCabinetList',
-        campaign: 'btnAntiCorruption',
-        awards: 'btnAwards',
-        resign: 'btnResign'
-      };
-      const target = $(targets[key]);
-      $('ncbTopMenuPanel').classList.remove('open');
-      $('ncbTopMenuButton').setAttribute('aria-expanded','false');
-      target?.click();
-    });
-    document.addEventListener('click', e => {
-      if (!wrap.contains(e.target)) {
-        $('ncbTopMenuPanel')?.classList.remove('open');
-        $('ncbTopMenuButton')?.setAttribute('aria-expanded','false');
-      }
-    });
-  }
-
-  // Rename the existing campaign control; its click handler and game mechanics remain.
-  const campaignButton = $('btnAntiCorruption');
-  if (campaignButton) campaignButton.textContent = '⚖ CHIẾN DỊCH XÓA THAM NHŨNG';
-
-  // Random scandal generation with a strict maximum of 50% legal violations.
-  const ethicalDescriptions = [
-    'Vi phạm chuẩn mực đạo đức công vụ',
-    'Thiếu gương mẫu trong thực hiện trách nhiệm nêu gương',
-    'Ứng xử không phù hợp, gây ảnh hưởng uy tín Nội các',
-    'Vận động lợi ích không minh bạch, chưa đủ căn cứ xác định tội phạm',
-    'Thiếu trách nhiệm giải trình trước công chúng'
-  ];
-  const crimeRulesLocal = {
-    'two-warnings': {
-      max: 2,
-      names: [
-        'Tội vi phạm quy định về quản lý đất đai',
-        'Tội thiếu trách nhiệm gây hậu quả nghiêm trọng',
-        'Tội lợi dụng chức vụ, quyền hạn trong khi thi hành công vụ'
-      ]
-    },
-    'one-warning': {
-      max: 1,
-      names: [
-        'Tội giả mạo trong công tác',
-        'Tội lạm quyền trong khi thi hành công vụ',
-        'Tội vi phạm quy định về đấu thầu gây hậu quả nghiêm trọng',
-        'Tội vi phạm quy định về quản lý, sử dụng tài sản Nhà nước gây thất thoát, lãng phí',
-        'Tội vi phạm quy định về quản lý, sử dụng vốn đầu tư công gây hậu quả nghiêm trọng'
-      ]
-    },
-    'no-warning': { max: 0, names: ['Tội tham ô tài sản','Tội nhận hối lộ'] }
-  };
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  function currentScandalStats() {
-    const all = (window.state?.ministers || []).filter(m => m.scandal);
-    const legal = all.filter(m => m.scandalType === 'legal' && m.legalViolation === true);
-    return { total: all.length, legal: legal.length };
-  }
-  function legalAllowedAfterAdding() {
-    const st = currentScandalStats();
-    return st.legal < Math.floor((st.total + 1) / 2);
-  }
-  function assignEthical(m) {
-    m.scandal = true;
-    m.legalViolation = false;
-    m.scandalType = 'ethical';
-    m.crimeName = null;
-    m.scandalDescription = pick(ethicalDescriptions);
-    m.warningCount = 0;
-    m.sweating = true;
-  }
-  function assignLegal(m, usedNames) {
-    const options = Object.entries(crimeRulesLocal).flatMap(([group, rule]) =>
-      rule.names.filter(name => !usedNames.has(name)).map(name => ({group, rule, name}))
-    );
-    if (!options.length) return false;
-    const item = pick(options);
-    m.scandal = true;
-    m.legalViolation = true;
-    m.scandalType = 'legal';
-    m.crimeGroup = item.group;
-    m.crimeName = item.name;
-    m.scandalDescription = item.name;
-    m.warningCount = 0;
-    m.sweating = true;
-    usedNames.add(item.name);
-    return true;
-  }
-
-  // Campaign: random number of affected ministers; at most half are legal cases.
-  const oldCampaign = $('btnAntiCorruption');
-  if (oldCampaign) {
-    const newCampaign = oldCampaign.cloneNode(true);
-    oldCampaign.parentNode.replaceChild(newCampaign, oldCampaign);
-    newCampaign.addEventListener('click', () => {
-      if (state.phase !== 'lobby') return showToast('Chỉ có thể mở chiến dịch trong giai đoạn vận động.');
-      if (state.budget < 45) return showToast('Cần ít nhất 45 ngân sách để mở chiến dịch.');
-      state.budget -= 45;
-      const candidates = state.ministers.filter(m => !m.vacant && !m.scandal);
-      if (!candidates.length) {
-        addLog('⚖️ Chiến dịch kết thúc: không còn bộ trưởng chưa có hồ sơ scandal để xác minh.','text-amber-200');
-        consumeTurn(); updateUI(); saveGameToStorage?.(); return;
-      }
-      // Randomly select 1..min(6, eligible) cases, not a fixed number every campaign.
-      const maxCases = Math.min(6, candidates.length);
-      const count = 1 + Math.floor(Math.random() * maxCases);
-      const shuffled = candidates.slice().sort(() => Math.random() - 0.5).slice(0, count);
-      const legalSlots = Math.min(Math.floor(count / 2), Math.max(0, Math.floor(count / 2)));
-      const legalCount = legalAllowedAfterAdding() ? Math.min(legalSlots, Math.floor(count / 2)) : 0;
-      const usedNames = new Set(state.ministers.filter(m => m.scandalType === 'legal').map(m => m.crimeName).filter(Boolean));
-      let legalFound = 0, ethicalFound = 0;
-      shuffled.forEach((m, i) => {
-        const shouldLegal = i < legalCount && legalAllowedAfterAdding() && assignLegal(m, usedNames);
-        if (shouldLegal) {
-          legalFound++;
-          const rule = crimeRulesLocal[m.crimeGroup];
-          addLog(`📨 Hồ sơ xác minh: Bộ trưởng ${m.role} — ${m.crimeName} (${rule.max === 0 ? 'không cảnh cáo' : 'tối đa ' + rule.max + ' lần cảnh cáo'}).`,'text-rose-300 font-bold');
-        } else {
-          assignEthical(m);
-          ethicalFound++;
-          addLog(`📁 Hồ sơ đạo đức: Bộ trưởng ${m.role} — ${m.scandalDescription}.`,'text-amber-200');
-        }
-        spawnParticle(m.nx, m.ny, shouldLegal ? 'VI PHẠM PHÁP LUẬT' : 'SCANDAL ĐẠO ĐỨC', shouldLegal ? '#f87171' : '#fbbf24');
-      });
-      state.publicSupport = Math.min(100, state.publicSupport + Math.min(25, 8 + shuffled.length * 3));
-      state.tension = Math.min(100, state.tension + 4);
-      state.massInvestigations = (state.massInvestigations || 0) + 1;
-      addLog(`⚖️ CHIẾN DỊCH XÓA THAM NHŨNG: phát hiện ${shuffled.length} scandal — ${legalFound} vi phạm pháp luật, ${ethicalFound} scandal đạo đức. Tỷ lệ vi phạm pháp luật không vượt quá 50%.`,'text-emerald-300 font-bold');
-      sfx.playAlert(); consumeTurn(); evaluateAwards(); updateUI(); saveGameToStorage?.();
-    });
-  }
-
-  // For individual dossier investigations, keep the legal/ethical ratio <= 50% too.
-  const previousPerformAction = window.performAction;
-  if (typeof previousPerformAction === 'function') {
-    window.performAction = function(type, ...args) {
-      const before = currentScandalStats();
-      const selected = state.selectedId == null ? null : state.ministers[state.selectedId];
-      const wasScandal = !!selected?.scandal;
-      const result = previousPerformAction.call(this, type, ...args);
-      if (type === 'investigate' && selected && !wasScandal && selected.scandal) {
-        if (selected.legalViolation === true && !legalAllowedAfterAdding()) {
-          assignEthical(selected);
-        } else if (selected.legalViolation === true) {
-          selected.scandalType = 'legal';
-          selected.scandalDescription = selected.crimeName;
-        } else {
-          selected.scandalType = 'ethical';
-          selected.scandalDescription = selected.scandalDescription || pick(ethicalDescriptions);
-        }
-        updateUI();
-        saveGameToStorage?.();
-      }
-      return result;
-    };
-  }
-
-  // Normalize older saved scandal records without silently converting ethical cases to crimes.
-  if (window.state?.ministers) {
-    state.ministers.forEach(m => {
-      if (!m.scandal) return;
-      if (m.legalViolation === true && m.crimeName && Object.values(crimeRulesLocal).some(r => r.names.includes(m.crimeName))) {
-        m.scandalType = 'legal';
-        m.scandalDescription = m.crimeName;
-      } else {
-        m.legalViolation = false;
-        m.scandalType = 'ethical';
-        m.crimeName = null;
-        m.scandalDescription = m.scandalDescription || pick(ethicalDescriptions);
-      }
-    });
-  }
-  saveGameToStorage?.();
-})();
-</script>
-
-<!-- V4.9: keep anti-corruption campaign outside the hamburger menu -->
-<script>
-(function () {
-  const campaign = document.getElementById('btnAntiCorruption');
-  const menuCampaign = document.querySelector('#ncbTopMenuPanel [data-ncb-menu="campaign"]');
-  if (menuCampaign) menuCampaign.remove();
-
-  const style = document.createElement('style');
-  style.textContent = `
-    #actionBarMobile #btnAntiCorruption {
-      display: flex !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-    }
-  `;
-  document.head.appendChild(style);
-
-  if (campaign) {
-    campaign.textContent = '⚖ CHIẾN DỊCH XÓA THAM NHŨNG';
-    campaign.setAttribute('aria-label', 'Chiến dịch xóa tham nhũng');
-  }
-})();
-</script>
