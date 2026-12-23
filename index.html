@@ -838,11 +838,13 @@ function detectTopic(text) {
 }
 
 function createCabinet(freshNames = false) {
+    // Tọa độ ghế theo phòng họp chữ U mới (hệ quy chiếu 960x540).
+    // Giữ nguyên thứ tự ID bộ trưởng để không ảnh hưởng biểu quyết, bổ nhiệm và tương tác.
     const seatCoords = [
-        { nx: 0.20, ny: 0.27 }, { nx: 0.32, ny: 0.27 }, { nx: 0.44, ny: 0.27 },
-        { nx: 0.56, ny: 0.27 }, { nx: 0.68, ny: 0.27 }, { nx: 0.80, ny: 0.27 },
-        { nx: 0.14, ny: 0.44 }, { nx: 0.14, ny: 0.59 }, { nx: 0.14, ny: 0.74 }, { nx: 0.14, ny: 0.88 },
-        { nx: 0.86, ny: 0.44 }, { nx: 0.86, ny: 0.59 }, { nx: 0.86, ny: 0.74 }, { nx: 0.86, ny: 0.88 }
+        { nx: 185/960, ny: 205/540 }, { nx: 300/960, ny: 205/540 }, { nx: 415/960, ny: 205/540 },
+        { nx: 545/960, ny: 205/540 }, { nx: 660/960, ny: 205/540 }, { nx: 775/960, ny: 205/540 },
+        { nx: 135/960, ny: 270/540 }, { nx: 135/960, ny: 345/540 }, { nx: 135/960, ny: 420/540 }, { nx: 135/960, ny: 492/540 },
+        { nx: 825/960, ny: 270/540 }, { nx: 825/960, ny: 345/540 }, { nx: 825/960, ny: 420/540 }, { nx: 825/960, ny: 492/540 }
     ];
     return MINISTER_BASE.map((m, i) => ({
         id: i,
@@ -1833,29 +1835,68 @@ function drawPixelRect(x, y, w, h, c) {
 }
 
 function drawRoom(W, H) {
-    drawPixelRect(0, 0, W, H, "#2a1212");
-    ctx.strokeStyle = "rgba(234, 179, 8, 0.08)";
-    for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    drawPixelRect(0, 0, W, H * 0.14, "#3b2318");
-    drawPixelRect(0, H * 0.14, W, 6, "#8b6d46");
+    // Phòng họp mới từ code 2. Vẽ trong hệ tọa độ cố định 960x540,
+    // sau đó scale theo canvas hiện tại; các lớp NPC/hiệu ứng vẫn dùng hệ W/H gốc.
+    ctx.save();
+    ctx.scale(W / 960, H / 540);
 
-    const cx = W / 2;
-    drawPixelRect(cx - 34, H * 0.012, 68, H * 0.112, "#24150f");
-    ctx.strokeStyle = "#c49a58"; ctx.lineWidth = 3; ctx.strokeRect(cx - 34, H * 0.012, 68, H * 0.112);
-    drawPixelRect(cx - 27, H * 0.022, 54, H * 0.102, "#59331f");
-    ctx.strokeStyle = "#eab308"; ctx.lineWidth = 2; ctx.strokeRect(cx - 27, H * 0.022, 54, H * 0.102);
-    drawPixelRect(cx + 17, H * 0.071, 4, 4, "#facc15");
-    ctx.fillStyle = "#f5deb3"; ctx.font = "bold 11px VT323"; ctx.textAlign = "center"; ctx.fillText("CỬA CHÍNH", cx, H * 0.135);
+    // Tường kem sáng và sàn gỗ sồi.
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 195);
+    wallGrad.addColorStop(0, '#f3e5c8'); wallGrad.addColorStop(1, '#e6d2aa');
+    ctx.fillStyle = wallGrad; ctx.fillRect(0, 0, 960, 195);
+    ctx.fillStyle = 'rgba(139,101,56,0.12)';
+    for (let x = 20; x < 960; x += 24) ctx.fillRect(x, 0, 2, 195);
+    ctx.fillStyle = '#8b5e34'; ctx.fillRect(0, 180, 960, 16);
+    ctx.fillStyle = '#a67444'; ctx.fillRect(0, 176, 960, 4);
+    ctx.fillStyle = '#a97445'; ctx.fillRect(0, 196, 960, 344);
+    ctx.strokeStyle = 'rgba(78,46,20,0.35)'; ctx.lineWidth = 2;
+    for (let y = 196; y < 540; y += 26) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(960,y); ctx.stroke(); }
 
-    const tx = W * 0.21, ty = H * 0.33, tw = W * 0.58, th = H * 0.57;
-    drawPixelRect(tx - 6, ty + 8, tw + 12, th, "rgba(0,0,0,0.48)");
-    drawPixelRect(tx, ty, tw, H * 0.12, "#592e1b");
-    drawPixelRect(tx, ty, W * 0.11, th, "#4d2616");
-    drawPixelRect(tx + tw - W * 0.11, ty, W * 0.11, th, "#4d2616");
-    ctx.strokeStyle = "#a16207"; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, tw, H * 0.12);
+    // Hai cửa sổ vòm, khung gỗ, trời xanh và mảng cây bên ngoài.
+    function archedWindow(x,y,w,h) {
+        ctx.save();
+        ctx.fillStyle='#8b5e34'; ctx.beginPath(); ctx.arc(x+w/2,y+w/2,w/2+8,Math.PI,0); ctx.lineTo(x+w+8,y+h+8); ctx.lineTo(x-8,y+h+8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(x+w/2,y+w/2,w/2,Math.PI,0); ctx.lineTo(x+w,y+h); ctx.lineTo(x,y+h); ctx.closePath(); ctx.save(); ctx.clip();
+        const sky=ctx.createLinearGradient(x,y,x,y+h); sky.addColorStop(0,'#7dd3fc'); sky.addColorStop(1,'#e0f2fe'); ctx.fillStyle=sky; ctx.fillRect(x,y,w,h);
+        ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.fillRect(x+12,y+32,34,10); ctx.fillRect(x+20,y+26,18,8); ctx.fillRect(x+56,y+54,30,9);
+        ctx.fillStyle='#86efac'; ctx.beginPath(); ctx.arc(x+22,y+h+6,28,Math.PI,0); ctx.arc(x+w-18,y+h+10,32,Math.PI,0); ctx.fill(); ctx.restore();
+        ctx.strokeStyle='#a67444'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(x+w/2,y); ctx.lineTo(x+w/2,y+h); ctx.moveTo(x,y+h*.55); ctx.lineTo(x+w,y+h*.55); ctx.stroke();
+        ctx.fillStyle='rgba(255,248,210,0.14)'; ctx.beginPath(); ctx.moveTo(x,y+h); ctx.lineTo(x+w,y+h); ctx.lineTo(x+w+70,y+h+120); ctx.lineTo(x+30,y+h+120); ctx.closePath(); ctx.fill();
+        ctx.restore();
+    }
+    archedWindow(112,48,88,102); archedWindow(760,48,88,102);
+
+    // Cửa chính hai cánh ở giữa.
+    ctx.fillStyle='#5c381a'; ctx.fillRect(400,32,160,152);
+    ctx.fillStyle='#734620'; ctx.fillRect(394,24,172,10);
+    const leafW=68;
+    [410,482].forEach(lx=>{ctx.fillStyle='#8b5a2b';ctx.fillRect(lx,42,leafW,142);ctx.strokeStyle='#4a2c12';ctx.lineWidth=3;ctx.strokeRect(lx+8,52,leafW-16,48);ctx.strokeRect(lx+8,112,leafW-16,52);});
+    ctx.fillStyle='#eab308';ctx.fillRect(474,118,5,16);ctx.fillRect(481,118,5,16);
+
+    // Đồng hồ và khung bằng khen.
+    const cx=335,cy=88; ctx.fillStyle='#5c381a';ctx.beginPath();ctx.arc(cx,cy,22,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fef9e7';ctx.beginPath();ctx.arc(cx,cy,18,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#1f2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx,cy-12);ctx.moveTo(cx,cy);ctx.lineTo(cx+9,cy+3);ctx.stroke();
+    [{x:235,y:74,w:40,h:32},{x:645,y:66,w:42,h:32}].forEach(f=>{ctx.fillStyle='#7c4d25';ctx.fillRect(f.x,f.y,f.w,f.h);ctx.fillStyle='#f5ead2';ctx.fillRect(f.x+4,f.y+4,f.w-8,f.h-8);ctx.fillStyle='rgba(139,94,52,.35)';ctx.fillRect(f.x+8,f.y+10,f.w-16,4);ctx.fillRect(f.x+8,f.y+18,f.w-22,3);});
+
+    // Chậu cây pixel hai bên phòng.
+    function plant(x,y){ctx.fillStyle='#8b4513';ctx.fillRect(x-16,y,32,26);ctx.fillStyle='#a0522d';ctx.fillRect(x-20,y-6,40,8);[
+        [0,-22,16,'#166534'],[-16,-18,14,'#15803d'],[16,-18,14,'#15803d'],[-10,-34,13,'#22c55e'],[12,-32,13,'#22c55e'],[0,-42,12,'#4ade80']
+    ].forEach(a=>{ctx.fillStyle=a[3];ctx.beginPath();ctx.arc(x+a[0],y+a[1],a[2],0,Math.PI*2);ctx.fill();});}
+    plant(52,178); plant(908,178);
+
+    // Thảm xanh rêu ở trung tâm.
+    ctx.fillStyle='#2d5a47';ctx.fillRect(165,265,630,260);ctx.strokeStyle='#1d3d30';ctx.lineWidth=6;ctx.strokeRect(173,273,614,244);ctx.strokeStyle='rgba(234,179,8,.28)';ctx.lineWidth=2;ctx.strokeRect(183,283,594,224);
+
+    // Bàn họp chữ U, cạnh bàn và các tài liệu/micro.
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(195,226,580,74);ctx.fillRect(195,290,96,200);ctx.fillRect(679,290,96,200);
+    ctx.fillStyle='#9c6234';ctx.fillRect(190,218,580,72);ctx.fillRect(190,282,92,198);ctx.fillRect(678,282,92,198);
+    ctx.fillStyle='#6f421f';ctx.fillRect(282,290,396,26);ctx.fillRect(190,480,92,20);ctx.fillRect(678,480,92,20);
+    ctx.strokeStyle='#b97b48';ctx.lineWidth=2;ctx.strokeRect(192,220,576,68);
+    [245,355,465,575,685].forEach((dx,i)=>{ctx.fillStyle='#f8fafc';ctx.fillRect(dx-16,244,28,20);ctx.fillStyle='#94a3b8';ctx.fillRect(dx-12,249,18,2);ctx.fillRect(dx-12,254,14,2);ctx.fillStyle='#1f2937';ctx.fillRect(dx+16,252,4,8);ctx.fillRect(dx+12,260,12,3);if(i%2===0){ctx.fillStyle='rgba(186,230,253,.85)';ctx.fillRect(dx-26,252,6,9);}});
+    [310,385,450].forEach(dy=>{ctx.fillStyle='#f8fafc';ctx.fillRect(216,dy,26,20);ctx.fillStyle='#1f2937';ctx.fillRect(262,dy+8,8,3);ctx.fillStyle='#f8fafc';ctx.fillRect(718,dy,26,20);ctx.fillStyle='#1f2937';ctx.fillRect(690,dy+8,8,3);});
+
+    ctx.restore();
 }
-
 function drawWhisperLinks(W, H) {
     for (let i = state.whisperLinks.length - 1; i >= 0; i--) {
         const l = state.whisperLinks[i];
