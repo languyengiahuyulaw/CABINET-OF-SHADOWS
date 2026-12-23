@@ -915,7 +915,7 @@ function startRound(proposalTitle, topic, sponsorId, isNoConfidence = false) {
         m.demandTag = isNoConfidence ? "Tín nhiệm" : picked.tag;
         m.dealt = false; m.voteResult = null; m.sweating = false;
         m.costType = Math.random() > 0.42 ? 'money' : 'power';
-        m.cost = Math.round((m.costType === 'money' ? (22 + Math.floor(Math.random() * 16)) : (10 + Math.floor(Math.random() * 10))) * diff.costMult);
+        m.cost = Math.round((m.costType === 'money' ? (22 + Math.floor(Math.random() * 16)) * (1 + (Number(state.inflation) || 2) / 100) : (10 + Math.floor(Math.random() * 10))) * diff.costMult);
 
         if (isNoConfidence) {
             m.support = Math.max(10, Math.min(70, 38 + Math.floor(Math.random() * 22) + diff.supportBonus));
@@ -1213,7 +1213,7 @@ function renderMinisterPanel(m) {
     document.getElementById('actThreat').disabled = !isLobby;
     const actProxy = document.getElementById('actProxy');
     if (actProxy) actProxy.disabled = !isLobby || m.support < 65 || state.power < 10;
-    document.getElementById('actInvestigate').disabled = !isLobby || m.scandal || state.budget < 20;
+    document.getElementById('actInvestigate').disabled = !isLobby || m.scandal || state.budget < Math.ceil(20 * (1 + (Number(state.inflation) || 2) / 100));
     if (m.scandalType !== 'legal') document.getElementById('actWarn').disabled = !isLobby;
 
     const fireCost = m.scandal ? 5 : 15;
@@ -1304,8 +1304,8 @@ function performAction(type) {
         addLog(`🕊️ Bộ trưởng ${m.role} thôi thúc thành công Bộ trưởng ${target.role} (+26%)!`, "text-purple-300 font-semibold");
         consumeTurn();
     } else if (type === 'investigate') {
-        if (m.scandal || state.budget < 20) return;
-        state.budget -= 20;
+        if (m.scandal || state.budget < Math.ceil(20 * (1 + (Number(state.inflation) || 2) / 100))) return;
+        state.budget -= Math.ceil(20 * (1 + (Number(state.inflation) || 2) / 100));
         if (Math.random() * 100 <= diff.scanChance) {
             // Bỏ mức ngưỡng, random trực tiếp giữa vi phạm pháp luật và scandal đạo đức
             let isLegal = Math.random() < Math.random();
@@ -2133,8 +2133,8 @@ document.getElementById('coolOptCancel').addEventListener('click', () => {
     document.getElementById('coolDownModal').classList.add('hidden');
 });
 document.getElementById('coolOptBudget').addEventListener('click', () => {
-    if (state.budget < 30) return showToast("Không đủ 30💰 Ngân sách!");
-    state.budget -= 30;
+    if (state.budget < Math.ceil(30 * (1 + (Number(state.inflation) || 2) / 100))) return showToast("Không đủ ngân sách đã điều chỉnh theo lạm phát!");
+    state.budget -= Math.ceil(30 * (1 + (Number(state.inflation) || 2) / 100));
     state.tension = Math.max(0, state.tension - 24);
     document.getElementById('coolDownModal').classList.add('hidden');
     sfx.playCool();
@@ -2197,10 +2197,10 @@ document.getElementById('btnAudio').addEventListener('click', () => {
 
 document.getElementById('btnAntiCorruption')?.addEventListener('click', () => {
     if (state.phase !== 'lobby') return showToast('Chỉ có thể mở chiến dịch trong giai đoạn vận động.');
-    if (state.budget < 45) return showToast('Cần ít nhất 45💰 ngân sách để mở chiến dịch.');
+    if (state.budget < Math.ceil(45 * (1 + (Number(state.inflation) || 2) / 100))) return showToast('Không đủ ngân sách đã điều chỉnh theo lạm phát để mở chiến dịch.');
     const candidates = state.ministers.filter(m => !m.vacant && !m.scandal);
     if (!candidates.length) return showToast('Không còn Bộ trưởng nào chưa bị scandal.');
-    state.budget -= 45;
+    state.budget -= Math.ceil(45 * (1 + (Number(state.inflation) || 2) / 100));
     const ethicalList = [
         'Vi phạm chuẩn mực đạo đức công vụ',
         'Thiếu gương mẫu trong thực hiện trách nhiệm nêu gương',
@@ -3029,5 +3029,127 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
+<script>
+(function(){
+'use strict';
+if(window.NCBV51)return;
+const $=id=>document.getElementById(id), clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,Number(v)||0));
+const S=window.state;if(!S||!Array.isArray(S.ministers))return;
+const factions={economy:'Kinh tế',conserv:'Bảo thủ',populist:'Dân túy',tech:'Kỹ trị'};
+const original={budget:Number(S.budget)||0,power:Number(S.power)||0};
+S.inflation=Number.isFinite(S.inflation)?S.inflation:2;
+S.governmentDebt=Number(S.governmentDebt)||0;
+S.ncbV51Cooldown=S.ncbV51Cooldown||{};
+S.ncbV51Events=Array.isArray(S.ncbV51Events)?S.ncbV51Events:[];
+S.ministers.forEach(m=>{if(m){m.absoluteLoyalty=!!m.absoluteLoyalty;m.scandalResolved=!!m.scandalResolved;}});
+const css=`
+#ncbV51Top{display:flex;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;margin:5px auto;padding:6px 8px;max-width:100%;font:18px 'VT323',monospace;color:#f7dfae;background:#160f0b;border:1px solid #8c6739}
+#ncbV51Top .v51stat{padding:3px 8px;background:#2a1d13;border:1px solid #795a36;white-space:nowrap}
+#ncbV51Tools{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:5px auto}
+#ncbV51Tools button,.v51btn{background:#392716;color:#ffe8b7;border:1px solid #bd914c;padding:7px 11px;font:18px 'VT323',monospace;cursor:pointer}
+#ncbV51Modal{position:fixed;inset:0;z-index:12000;background:#000d;display:flex;align-items:center;justify-content:center;padding:12px}
+#ncbV51Modal.hidden{display:none}
+#ncbV51Modal .v51box{width:min(720px,96vw);max-height:88dvh;overflow:auto;background:linear-gradient(#261a10,#100b08);border:3px solid #bd914c;box-shadow:0 0 0 3px #050302,0 12px 40px #000;color:#f8e6bd;padding:14px}
+#ncbV51Modal h3{font:26px 'VT323',monospace;color:#facc15;margin:0 0 9px}
+#ncbV51Modal h4{font:21px 'VT323',monospace;color:#f5cf82;margin:13px 0 5px}
+#ncbV51Modal .v51grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ncbV51Modal .v51card{border:1px solid #795a36;background:#1a120c;padding:9px;min-width:0}
+#ncbV51Modal .v51card p{font:15px Arial,sans-serif;color:#d9c4a2;margin:5px 0}
+#ncbV51Modal .v51actions{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}
+#ncbV51Modal button:disabled{opacity:.4;cursor:not-allowed}
+.v51loyal{display:inline-block;color:#facc15;border:1px solid #eab308;padding:2px 6px;font-size:11px;margin-left:5px}
+@media(max-width:640px){
+ html,body{max-width:100%;overflow-x:hidden}
+ #ncbV51Top{font-size:16px;gap:4px;padding:4px;margin:3px auto}
+ #ncbV51Top .v51stat{padding:3px 5px}
+ #ncbV51Tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0 4px}
+ #ncbV51Tools button{font-size:16px;padding:8px 3px;min-height:38px}
+ #ncbV51Modal{padding:5px;align-items:stretch}
+ #ncbV51Modal .v51box{width:100%;max-height:calc(100dvh - 10px);padding:10px;border-width:2px}
+ #ncbV51Modal .v51grid{grid-template-columns:1fr}
+ #canvasWrapper{max-width:100%;overflow:hidden}
+ #gameCanvas{max-width:100%;height:auto;touch-action:manipulation}
+ #ncbNoticeDock{max-width:calc(100vw - 16px)}
+}
+`;
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:css}));
+function log(t){if(typeof window.addLog==='function')window.addLog(t,'text-amber-200');}
+function toast(t){if(typeof window.pushToast==='function')window.pushToast(t);else if(typeof window.showToast==='function')window.showToast(t);}
+function note(title,body){S.ncbV51Events.unshift({round:S.round,title,body});S.ncbV51Events=S.ncbV51Events.slice(0,50);log(`<strong>${title}:</strong> ${body}`);}
+function cost(base){return Math.ceil(Number(base)*(1+Math.max(0,S.inflation)/100));}
+function payBudget(base){const n=cost(base);if(S.budget<n){toast(`Không đủ ngân sách: cần ${n}.`);return false;}S.budget-=n;return true;}
+function payPower(n){if(S.power<n){toast(`Không đủ quyền lực: cần ${n}.`);return false;}S.power-=n;return true;}
+function update(){if(typeof window.updateUI==='function')window.updateUI();renderTop();}
+function active(){return S.ministers.filter(m=>m&&!m.vacant&&!m.dismissed&&!m.arrested&&!m.sealed);}
+function renderTop(){let top=$('ncbV51Top');if(!top)return;top.innerHTML=`<span class="v51stat">💰 ${Math.round(S.budget)}</span><span class="v51stat">⚡ ${Math.round(S.power)}</span><span class="v51stat">📈 Lạm phát ${Number(S.inflation).toFixed(1)}%</span><span class="v51stat">🏦 Nợ ${Math.round(S.governmentDebt)}</span>`;}
+function modal(title,html){let m=$('ncbV51Modal');if(!m){m=document.createElement('div');m.id='ncbV51Modal';m.className='hidden';m.innerHTML='<div class="v51box" role="dialog" aria-modal="true"><h3 id="v51title"></h3><div id="v51body"></div><div class="v51actions"><button class="v51btn" id="v51close">ĐÓNG</button></div></div>';document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m)m.classList.add('hidden')});$('v51close').onclick=()=>m.classList.add('hidden');}
+$('v51title').textContent=title;$('v51body').innerHTML=html;m.classList.remove('hidden');}
+function cooldown(key,n){return (Number(S.ncbV51Cooldown[key])||0)>=(Number(S.round)||1);}
+function setCD(key,sessions){S.ncbV51Cooldown[key]=(Number(S.round)||1)+sessions;}
+function resources(){const html=`<div class="v51card"><b>NGUỒN LỰC HIỆN TẠI</b><p>Ngân sách: ${Math.round(S.budget)} · Quyền lực: ${Math.round(S.power)} · Lạm phát: ${S.inflation.toFixed(1)}% · Nợ công: ${Math.round(S.governmentDebt)}</p><p>Mọi khoản chi ngân sách được điều chỉnh theo lạm phát: chi phí = chi phí gốc × (1 + lạm phát/100), làm tròn lên.</p></div><h4>TĂNG NGÂN SÁCH</h4><div class="v51grid">
+<div class="v51card"><b>Phát hành trái phiếu</b><p>+50 ngân sách; +1 điểm lạm phát; uy tín -2. Sau 3 phiên trả 10 ngân sách lãi. Hạn chế 3 phiên.</p><button class="v51btn" data-v51="bond">THỰC HIỆN</button></div>
+<div class="v51card"><b>Tăng thu ngân sách</b><p>+20 ngân sách; dư luận -3. Hạn chế 2 phiên.</p><button class="v51btn" data-v51="tax">THỰC HIỆN</button></div>
+<div class="v51card"><b>Thu hút đầu tư</b><p>+30 ngân sách; dư luận +2 nếu thành công. Có rủi ro thất bại khi bất ổn.</p><button class="v51btn" data-v51="invest">THỰC HIỆN</button></div>
+<div class="v51card"><b>Cắt giảm chi tiêu</b><p>+15 ngân sách; dư luận -2; căng thẳng +2. Hạn chế 2 phiên.</p><button class="v51btn" data-v51="cut">THỰC HIỆN</button></div>
+<div class="v51card"><b>Viện trợ quốc tế</b><p>+40 ngân sách; xác suất thành công phụ thuộc mức ổn định Chính phủ. Hạn chế 4 phiên.</p><button class="v51btn" data-v51="aid">THỰC HIỆN</button></div></div>
+<h4>CỦNG CỐ QUYỀN LỰC</h4><div class="v51grid">
+<div class="v51card"><b>Củng cố nội các</b><p>+10 quyền lực; -20 ngân sách (đã tính lạm phát); căng thẳng -3.</p><button class="v51btn" data-v51="consolidate">THỰC HIỆN</button></div>
+<div class="v51card"><b>Thỏa thuận liên minh</b><p>+15 quyền lực; -25 ngân sách (đã tính lạm phát). Cần có ít nhất 2 phe đồng thuận.</p><button class="v51btn" data-v51="coalition">THỰC HIỆN</button></div>
+<div class="v51card"><b>Vận động ủng hộ chính trị</b><p>+8 quyền lực; dư luận +3. Hạn chế 3 phiên.</p><button class="v51btn" data-v51="support">THỰC HIỆN</button></div>
+<div class="v51card"><b>Thành công biểu quyết</b><p>+5 quyền lực khi đề án được thông qua (cộng thêm vào phần thưởng V5.0).</p><p>Đây là cơ chế tự động.</p></div></div>
+<h4>ỔN ĐỊNH KINH TẾ</h4><div class="v51card"><b>Chương trình ổn định kinh tế</b><p>Chỉ mở khi lạm phát trên 6%. Chi phí gốc 35 ngân sách và 10 quyền lực; lạm phát giảm 2 điểm, dư luận +3; giảm nguy cơ sự kiện tăng giá sinh hoạt ở phiên kế tiếp. Không dùng hai phiên liên tiếp.</p><button class="v51btn" data-v51="stabilize" ${S.inflation<=6||cooldown('stabilize',1)?'disabled':''}>ỔN ĐỊNH KINH TẾ</button></div>`;
+modal('QUẢN LÝ NGUỒN LỰC',html);
+$('v51body').querySelectorAll('[data-v51]').forEach(b=>b.addEventListener('click',()=>resourceAction(b.dataset.v51)));
+}
+function resourceAction(k){let ok=false;switch(k){
+case'bond':if(cooldown(k,3)){toast('Trái phiếu đang trong thời gian hạn chế.');return;}S.budget+=50;S.inflation=clamp(S.inflation+1,0,100);S.governmentDebt+=50;S.ncbV51BondDue=(S.ncbV51BondDue||[]).concat([{due:(S.round||1)+3,amount:60}]);S.ncbV51Reputation=clamp((S.ncbV51Reputation??100)-2);setCD(k,3);ok=true;note('Phát hành trái phiếu','Ngân sách +50; nợ công +50; lạm phát +1; uy tín Chính phủ -2.');break;
+case'tax':if(cooldown(k,2)){toast('Tăng thu ngân sách đang trong thời gian hạn chế.');return;}S.budget+=20;S.publicSupport=clamp(S.publicSupport-3);setCD(k,2);ok=true;note('Tăng thu ngân sách','Ngân sách +20; dư luận -3.');break;
+case'invest':if(!payPower(0))return;if(Math.random()<(S.tension>65?.45:.78)){S.budget+=30;S.publicSupport=clamp(S.publicSupport+2);note('Thu hút đầu tư thành công','Ngân sách +30; dư luận +2.');}else{S.publicSupport=clamp(S.publicSupport-2);note('Thu hút đầu tư thất bại','Bất ổn khiến nhà đầu tư trì hoãn cam kết.');}ok=true;break;
+case'cut':if(cooldown(k,2)){toast('Cắt giảm chi tiêu đang trong thời gian hạn chế.');return;}S.budget+=15;S.publicSupport=clamp(S.publicSupport-2);S.tension=clamp(S.tension+2);setCD(k,2);ok=true;note('Cắt giảm chi tiêu','Ngân sách +15; dư luận -2; căng thẳng +2.');break;
+case'aid':if(cooldown(k,4)){toast('Viện trợ quốc tế đang trong thời gian hạn chế.');return;}if(Math.random()<(S.tension>70?.35:.72)){S.budget+=40;note('Viện trợ quốc tế','Tiếp nhận viện trợ +40 ngân sách.');}else note('Viện trợ bị trì hoãn','Đối tác quốc tế chưa chấp thuận gói hỗ trợ.');setCD(k,4);ok=true;break;
+case'consolidate':if(!payBudget(20))return;S.power=clamp(S.power+10);S.tension=clamp(S.tension-3);ok=true;note('Củng cố nội các','Quyền lực +10; căng thẳng -3.');break;
+case'coalition':if(active().map(m=>m.faction).filter((v,i,a)=>a.indexOf(v)===i).length<2){toast('Cần ít nhất hai phe đang có Bộ trưởng để lập thỏa thuận.');return;}if(!payBudget(25))return;S.power=clamp(S.power+15);ok=true;note('Thỏa thuận liên minh','Quyền lực +15; ngân sách giảm theo chi phí đã điều chỉnh.');break;
+case'support':if(cooldown(k,3)){toast('Vận động chính trị đang trong thời gian hạn chế.');return;}S.power=clamp(S.power+8);S.publicSupport=clamp(S.publicSupport+3);setCD(k,3);ok=true;note('Vận động ủng hộ chính trị','Quyền lực +8; dư luận +3.');break;
+case'stabilize':if(S.inflation<=6||cooldown(k,1)){toast('Chưa đủ điều kiện ổn định kinh tế.');return;}if(S.budget<cost(35)||S.power<10){toast('Không đủ ngân sách hoặc quyền lực để ổn định kinh tế.');return;}payBudget(35);payPower(10);S.inflation=clamp(S.inflation-2,0,100);S.publicSupport=clamp(S.publicSupport+3);S.ncbV51StabilizeNext=true;setCD(k,1);ok=true;note('Ổn định kinh tế','Lạm phát -2 điểm; dư luận +3; giảm nguy cơ sự kiện tăng giá ở phiên sau.');break;
+}if(ok){update();resources();}}
+function economyBand(){const x=S.inflation;return x<=3?0:x<=6?1:x<=10?2:x<=15?3:x<=25?4:5;}
+function endEconomyRound(){if(S.ncbV51LastEconomyRound===S.round)return;S.ncbV51LastEconomyRound=S.round;
+let delta=0;if(S.governmentShutdown)delta+=2;if(S.tension>=75)delta+=1;if(S.isNoConfidence)delta+=2;if(S.ncbV51FiscalImbalance)delta+=2;if(S.ncbV51SupplyShock)delta+=3;
+if(!S.governmentShutdown)delta-=.5;if(S.ncbV51PassedStreak>=3&&!S.ncbV51FiscalImbalance)delta-=1;
+const band=economyBand();S.inflation=clamp(S.inflation+delta,0,100);
+const penalty=[0,1,2,3,5,8][economyBand()];if(penalty)S.publicSupport=clamp(S.publicSupport-penalty);
+if(S.ncbV51BondDue){const due=S.ncbV51BondDue.filter(x=>x.due<=S.round);S.ncbV51BondDue=S.ncbV51BondDue.filter(x=>x.due>S.round);due.forEach(x=>{if(S.budget>=x.amount)S.budget-=x.amount;else{S.ncbV51Reputation=clamp((S.ncbV51Reputation??100)-5);S.inflation=clamp(S.inflation+1);note('Không trả được lãi trái phiếu','Uy tín Chính phủ -5; lạm phát +1.');}});}
+if(Math.random()<.22){const events=[['Giá nhiên liệu tăng',2,-5,-2],['Đứt gãy chuỗi cung ứng',3,-8,-3],['Giá lương thực tăng',2,-4,-4],['Doanh nghiệp thu hẹp hoạt động',1,-6,-3],['Thị trường phục hồi',-1,5,2],['Nguồn cung được khôi phục',-2,0,2]];let e=events[Math.floor(Math.random()*events.length)];if(S.ncbV51StabilizeNext&&e[1]>0)e=events[4];S.inflation=clamp(S.inflation+e[1]);S.budget=Math.max(0,S.budget+e[2]);S.publicSupport=clamp(S.publicSupport+e[3]);note('Sự kiện kinh tế: '+e[0],`Lạm phát ${e[1]>0?'+':''}${e[1]} điểm; ngân sách ${e[2]>0?'+':''}${e[2]}; dư luận ${e[3]>0?'+':''}${e[3]}.`);}
+S.ncbV51StabilizeNext=false;S.ncbV51PassedStreak=0;S.ncbV51FiscalImbalance=false;S.ncbV51SupplyShock=false;
+}
+function scandalButtons(m){if(!m||!m.scandal||m.arrested||m.vacant)return;const banner=$('mScandalBanner');if(!banner||$('ncbV51ScandalActions'))return;const box=document.createElement('div');box.id='ncbV51ScandalActions';box.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0';box.innerHTML=`<button class="v51btn" id="v51ignore">BỎ QUA LỖI LẦM<br><small>20💰 · 10⚡</small></button><button class="v51btn" id="v51run">CHẠY ÁN<br><small>50💰 · 25⚡</small></button>`;banner.insertAdjacentElement('afterend',box);$('v51ignore').disabled=m.scandalType!=='ethical'&&m.scandalType!=='ethics';$('v51run').disabled=m.scandalType!=='legal';$('v51ignore').onclick=()=>resolveScandal(m,'ignore');$('v51run').onclick=()=>resolveScandal(m,'run');}
+function resolveScandal(m,kind){if(!m||!m.scandal||m.vacant||m.arrested){toast('Không thể thực hiện với Bộ trưởng này.');return;}if(kind==='ignore'&&m.scandalType!=='ethical'&&m.scandalType!=='ethics'){toast('Bỏ qua lỗi lầm chỉ áp dụng cho scandal đạo đức.');return;}if(kind==='run'&&m.scandalType!=='legal'){toast('Chạy án chỉ áp dụng cho scandal vi phạm pháp luật.');return;}
+const b=kind==='ignore'?20:50,p=kind==='ignore'?10:25;if(!payBudget(b)||!payPower(p))return;
+const r=Math.random();if(kind==='ignore'){
+ if(r<.60){m.scandal=false;m.scandalResolved=true;m.sweating=false;m.support=clamp(m.support+10);note('Bỏ qua lỗi lầm thành công',`${m.name} – Bộ trưởng ${m.role} được giữ chức; scandal đạo đức được khép lại.`);}
+ else if(r<.90){S.publicSupport=clamp(S.publicSupport-10);S.ncbV51Reputation=clamp((S.ncbV51Reputation??100)-5);note('Báo chí phát hiện',`${m.name} – Bộ trưởng ${m.role}: dư luận -10; uy tín Chính phủ -5.`);}
+ else{S.publicSupport=clamp(S.publicSupport-15);S.ncbV51Reputation=clamp((S.ncbV51Reputation??100)-10);S.tension=clamp(S.tension+10);note('Bê bối nghiêm trọng bị phanh phui',`${m.name} – Bộ trưởng ${m.role}: dư luận -15; uy tín -10; căng thẳng +10.`);}
+}else{
+ if(r<.50){m.arrestAvoided=true;m.absoluteLoyalty=true;m.loyaltyLabel='TRUNG THÀNH TUYỆT ĐỐI';note('Chạy án thành công',`${m.name} – Bộ trưởng ${m.role} tránh bị bắt trong vụ việc này và trở thành TRUNG THÀNH TUYỆT ĐỐI.`);}
+ else if(r<.80){S.publicSupport=clamp(S.publicSupport-15);S.ncbV51Reputation=clamp((S.ncbV51Reputation??100)-10);S.power=clamp(S.power-10);note('Chạy án bị phát hiện',`${m.name} – Bộ trưởng ${m.role}: dư luận -15; uy tín -10; quyền lực -10.`);}
+ else{S.publicSupport=clamp(S.publicSupport-25);S.ncbV51Reputation=clamp((S.ncbV51Reputation??100)-20);S.power=clamp(S.power-20);S.tension=clamp(S.tension+20);S.ncbV51NoConfidenceRisk=true;note('Chạy án bị phanh phui nghiêm trọng',`${m.name} – Bộ trưởng ${m.role}: dư luận -25; uy tín -20; quyền lực -20; căng thẳng +20; nguy cơ bất tín nhiệm.`);}
+}
+update();if(typeof window.selectMinister==='function')window.selectMinister(m.id);}
+// Loyalty overrides the political/behavioral vote decision while preserving the normal vote engine.
+const oldCast=window.castPlayerVote;if(typeof oldCast==='function'&&!oldCast.__v51){const w=function(yes){const r=oldCast.apply(this,arguments);if(yes&&S.phase==='ended')S.ncbV51PassedStreak=(S.ncbV51PassedStreak||0)+1;else if(S.phase==='ended')S.ncbV51PassedStreak=0;return r};w.__v51=true;window.castPlayerVote=w;}
+// Apply guaranteed loyalty to support before each round is prepared.
+const oldStart=window.startRound;if(typeof oldStart==='function'&&!oldStart.__v51){const w=function(){const r=oldStart.apply(this,arguments);S.ministers.forEach(m=>{if(m&&m.absoluteLoyalty&&!m.vacant){m.support=100;m.voteResult='yes';m.loyaltyLabel='TRUNG THÀNH TUYỆT ĐỐI';}});update();return r};w.__v51=true;window.startRound=w;}
+// Add a concise permanent resource strip and three grouped controls; all other V5.0 UI remains intact.
+function mount(){const anchor=$('ncbFactionSummary')||$('ncbNoticeDock')||$('proposalTitle')||$('canvasWrapper');if(!$('ncbV51Top')){const t=document.createElement('div');t.id='ncbV51Top';anchor.insertAdjacentElement('afterend',t);}if(!$('ncbV51Tools')){const t=document.createElement('div');t.id='ncbV51Tools';t.innerHTML='<button id="v51gov">CHÍNH PHỦ</button><button id="v51resources">NGUỒN LỰC</button><button id="v51journal">NHẬT KÝ</button>'; $('ncbV51Top').insertAdjacentElement('afterend',t);$('v51gov').onclick=()=>{const btn=$('ncbFactionDetailsBtn');if(btn)btn.click();else modal('CHÍNH PHỦ',`<div class="v51card"><p>Đang theo dõi ${active().length}/14 ghế Bộ trưởng.</p><p>Liên minh và cơ cấu phe phái được xem trong bảng tình hình phe phái V5.0.</p></div>`);};$('v51resources').onclick=resources;$('v51journal').onclick=()=>modal('NHẬT KÝ SỰ KIỆN',S.ncbV51Events.slice(0,30).map(e=>`<div class="v51card"><b>Phiên ${e.round}: ${e.title}</b><p>${e.body}</p></div>`).join('')||'<p>Chưa có sự kiện.</p>');}renderTop();}
+const oldUpdate=window.updateUI;if(typeof oldUpdate==='function'&&!oldUpdate.__v51){const w=function(){const r=oldUpdate.apply(this,arguments);renderTop();const m=S.selectedId!==null?S.ministers[S.selectedId]:null;const box=$('ncbV51ScandalActions');if(box)box.remove();if(m&&m.scandal)scandalButtons(m);if(m&&m.absoluteLoyalty){const name=$('mName');if(name&&!name.querySelector('.v51loyal'))name.insertAdjacentHTML('beforeend','<span class="v51loyal">TRUNG THÀNH TUYỆT ĐỐI</span>');}return r};w.__v51=true;window.updateUI=w;}
+const oldVoteForEconomy=window.castPlayerVote;if(typeof oldVoteForEconomy==='function'&&!oldVoteForEconomy.__v51Eco){const w=function(){const r=oldVoteForEconomy.apply(this,arguments);setTimeout(()=>{if(S.phase==='ended'){endEconomyRound();update();}},1250);return r};w.__v51Eco=true;window.castPlayerVote=w;}
+// Compact and deduplicate all short notifications while retaining full event detail in the log.
+if(typeof window.pushToast==='function'&&!window.pushToast.__v51){const prior=window.pushToast;const seen=new Set();const w=function(msg,urgent){let text=String(msg).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();if(text.length>100)text=text.slice(0,97)+'…';const key=`${S.round}-${S.day}-${text}`;if(seen.has(key))return;seen.add(key);return prior.call(this,text,urgent)};w.__v51=true;window.pushToast=w;}
+const oldFire=window.executeFireMinister;if(typeof oldFire==='function'&&!oldFire.__v51){const wf=function(m){const legal=!!(m&&m.scandal&&m.scandalType==='legal');const r=oldFire.apply(this,arguments);if(legal)toast(`${m.name} – Bộ trưởng ${m.role}: đang thi hành lệnh bắt và áp giải.`);return r};wf.__v51=true;window.executeFireMinister=wf;}
+mount();
+window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
+})();
+
+</script>
 </body>
 </html>
