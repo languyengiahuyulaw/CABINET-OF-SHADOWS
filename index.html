@@ -1610,6 +1610,8 @@ function openAppointModal(vacantId, role, oldFaction) {
             </div>
             <div class="text-xs font-bold text-amber-300">${c.label}</div>
             <p class="text-[11px] text-amber-100/80 leading-snug">${c.desc}</p>
+            <div class="text-[10px] text-emerald-300">Lợi ích: Ngân sách ${c.budgetDelta >= 0 ? '+' : ''}${c.budgetDelta} · Căng thẳng ${c.tensionDelta >= 0 ? '+' : ''}${c.tensionDelta}</div>
+            <div class="text-[10px] text-rose-200">Đánh đổi: mức ủng hộ khởi điểm ${c.support}%; lập trường và phản ứng theo phe ${f.name}.</div>
         `;
         card.addEventListener('click', () => {
             const m = state.ministers[vacantId];
@@ -2300,4 +2302,50 @@ if ('serviceWorker' in navigator) {
 
 <!-- Continuous-play guard removed: the core round flow owns the next-round button. -->
 </body>
-</html>
+</html>\n<!-- V4.16 feature patch: multi-seat appointments, PM faction, arrest audio, police lighting and press alerts -->
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  // Persistent state fields for this save/session.
+  state.pmFaction = state.pmFaction || null;
+  state.appointmentQueueActive = false;
+  state.pressAlerts = state.pressAlerts || [];
+
+  // Compact press ticker at the top of the game. Existing log calls feed it automatically.
+  const css=document.createElement('style');
+  css.textContent=`#ncbPressTicker{position:absolute;z-index:80;top:8px;left:50%;transform:translateX(-50%);width:min(92%,780px);pointer-events:none;display:flex;flex-direction:column;gap:5px} .ncb-press-item{background:rgba(18,12,10,.94);border:1px solid #d6a84b;color:#ffe7ae;padding:7px 12px;border-radius:4px;box-shadow:0 4px 16px #0009;font:16px 'VT323',monospace;animation:ncbPressIn .25s ease-out} .ncb-press-item.urgent{border-color:#ef4444;color:#fecaca} @keyframes ncbPressIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}} #ncbArrestOverlay{position:absolute;inset:0;z-index:65;pointer-events:none;display:none;background:radial-gradient(ellipse 26% 42% at var(--spot-x,50%) var(--spot-y,54%),rgba(0,0,0,0) 0%,rgba(0,0,0,.1) 45%,rgba(0,0,0,.82) 100%)} #ncbArrestOverlay.active{display:block} #ncbArrestOverlay:before,#ncbArrestOverlay:after{content:'';position:absolute;top:12%;bottom:12%;width:12px;opacity:.0;filter:blur(9px);animation:ncbPoliceFlash .55s steps(2,end) infinite} #ncbArrestOverlay:before{left:2%;background:#ef233c;box-shadow:0 0 30px 18px #ef233c} #ncbArrestOverlay:after{right:2%;background:#2563eb;box-shadow:0 0 30px 18px #2563eb;animation-delay:.27s} @keyframes ncbPoliceFlash{0%,49%{opacity:.05}50%,100%{opacity:.85}}`;
+  document.head.appendChild(css);
+  const canvasWrap=$('canvasWrapper')||$('gameCanvas')?.parentElement||document.body;
+  if(getComputedStyle(canvasWrap).position==='static') canvasWrap.style.position='relative';
+  if(!$('ncbPressTicker')){const t=document.createElement('div');t.id='ncbPressTicker';canvasWrap.appendChild(t)}
+  if(!$('ncbArrestOverlay')){const o=document.createElement('div');o.id='ncbArrestOverlay';canvasWrap.appendChild(o)}
+  function press(text,urgent=false){const t=$('ncbPressTicker');if(!t)return;const el=document.createElement('div');el.className='ncb-press-item'+(urgent?' urgent':'');el.textContent=text;t.prepend(el);while(t.children.length>3)t.lastElementChild.remove();setTimeout(()=>el.remove(),6500)}
+  const oldLog=window.addLog;
+  if(typeof oldLog==='function') window.addLog=function(message,...args){const result=oldLog.call(this,message,...args);const plain=String(message).replace(/<[^>]*>/g,' ').replace(/&[^;]+;/g,' ').replace(/\s+/g,' ').trim();if(/BỔ NHIỆM|THI HÀNH LỆNH BẮT|áp giải|HÒA PHIẾU|tạm đóng cửa|mở cửa trở lại|ĐỀ ÁN THÔNG QUA|ĐỀ ÁN BỊ BÁC BỎ/i.test(plain))press(plain,/BẮT|áp giải|tạm đóng cửa/i.test(plain));return result};
+
+  // Arrest sound: begin from the explicit Sa thải click gesture and play the whole asset once.
+  let arrestAudio=null;
+  const arrestUrl='https://raw.githubusercontent.com/languyengiahuyulaw/CABINET-OF-SHADOWS/main/arrest-10s.mp3';
+  function playArrestAudio(){try{if(arrestAudio){arrestAudio.pause();arrestAudio.currentTime=0}else{arrestAudio=new Audio(arrestUrl);arrestAudio.preload='auto'}arrestAudio.volume=1;const p=arrestAudio.play();if(p&&p.catch)p.catch(()=>press('Không phát được arrest-10s.mp3: kiểm tra kết nối hoặc quyền phát âm thanh.',true));}catch(e){press('Không thể tải âm thanh áp giải.',true)}}
+  const oldExecute=window.executeFireMinister;
+  if(typeof oldExecute==='function')window.executeFireMinister=function(m){const legal=!!m&&m.scandal&&m.scandalType==='legal';const r=oldExecute.apply(this,arguments);if(legal){playArrestAudio();press(`CƠ QUAN CSĐT BỘ CÔNG AN: Thi hành lệnh bắt Bộ trưởng ${m.name||m.role} về ${m.crimeName||m.scandalDescription||'hành vi vi phạm pháp luật'}.`,true);const ov=$('ncbArrestOverlay');if(ov){ov.classList.add('active');ov.style.setProperty('--spot-x',`${Math.round((m.nx||.5)*100)}%`);ov.style.setProperty('--spot-y',`${Math.round((m.ny||.55)*100)}%`);}}return r};
+  const oldFinish=window.finishDismissal;
+  if(typeof oldFinish==='function')window.finishDismissal=function(m){const r=oldFinish.apply(this,arguments);if(m&&m.scandalType==='legal'){$('ncbArrestOverlay')?.classList.remove('active');if(arrestAudio&&!arrestAudio.paused){arrestAudio.pause();arrestAudio.currentTime=0}}return r};
+
+  // PM faction: more than three appointed ministers from one faction establishes it.
+  function recalcPMFaction(){const counts={economy:0,conserv:0,populist:0,tech:0};(state.ministers||[]).forEach(m=>{if(!m.vacant&&!m.sealed&&counts[m.faction]!==undefined)counts[m.faction]++});const winner=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];state.pmFaction=counts[winner]>3?winner:null;return counts}
+  const oldStartRound=window.startRound;
+  if(typeof oldStartRound==='function')window.startRound=function(){const out=oldStartRound.apply(this,arguments);recalcPMFaction();(state.ministers||[]).forEach(m=>{if(m.vacant)return;if(state.pmFaction&&m.faction===state.pmFaction){const dissent=Math.random()<.22;const bump=dissent?0:Math.round(5+Math.random()*12);m.support=Math.max(0,Math.min(100,(Number(m.support)||0)+bump));m.pmFactionDissent=dissent}else{m.pmFactionDissent=false}});return out};
+  const oldOpen=window.openAppointModal;
+  if(typeof oldOpen==='function')window.openAppointModal=function(vacantId,role,oldFaction){const out=oldOpen.apply(this,arguments);const list=$('candidateList');if(list&&!list.dataset.v416Benefits){list.dataset.v416Benefits='1';list.querySelectorAll('button').forEach(btn=>{const faction=btn.querySelector('span.text-\\[10px\\]')?.textContent||'';const desc=btn.querySelector('p');if(desc){const benefit=document.createElement('p');benefit.className='text-[10px] text-emerald-300 leading-snug';benefit.textContent='Lợi ích/chi phí: xem mức thay đổi Ngân sách và Căng thẳng khi bổ nhiệm; phe ứng viên ảnh hưởng mức ủng hộ trong Nội các.';desc.insertAdjacentElement('afterend',benefit)}})}return out};
+
+  // Process every vacancy from the previous session, one modal at a time.
+  const modal=$('appointModal');
+  if(modal&&window.MutationObserver){let opening=false;const mo=new MutationObserver(()=>{if(modal.classList.contains('hidden')&&state.phase==='lobby'&&!opening&&(state.pendingAppointments||[]).length){const id=state.pendingAppointments.shift();const m=state.ministers[id];if(m&&m.vacant){opening=true;setTimeout(()=>{openAppointModal(id,m.role,m.faction);opening=false},80)}}});mo.observe(modal,{attributes:true,attributeFilter:['class']});}
+  const next=$('btnNextRound');if(next)next.addEventListener('click',()=>{setTimeout(()=>{if(state.tieCount===0&&(state.pendingAppointments||[]).length&&!modal?.classList.contains('hidden'))press(`Còn ${state.pendingAppointments.length+1} ghế trống cần Thủ tướng quyết định bổ nhiệm.`)},120)});
+
+  // Recalculate after an appointment and provide explicit benefit/cost details in the card.
+  const list=$('candidateList');if(list){list.addEventListener('click',()=>setTimeout(()=>{const counts=recalcPMFaction();if(state.pmFaction)press(`PHE THỦ TƯỚNG: ${FACTIONS[state.pmFaction].name}. Phe này có ${counts[state.pmFaction]} thành viên.`)},100))}
+  press('Hệ thống Nội các đã sẵn sàng.',false);
+})();
+</script>
