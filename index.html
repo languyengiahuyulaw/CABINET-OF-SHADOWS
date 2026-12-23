@@ -3170,71 +3170,61 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
 </script>
 
 <script>
-/* V5.1.1 — Restore an explicit, always-accessible appointment entry point.
-   Candidate generation and appointment mechanics intentionally reuse V5.0's
-   openAppointModal implementation without replacing its original logic. */
+/* V5.1.2 performance fix: restore appointment entry without DOM observers. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const state = window.state;
-  if (!state || !Array.isArray(state.ministers)) return;
+  const game = window.state;
+  if (!game || !Array.isArray(game.ministers)) return;
 
-  function availableVacancies() {
-    return state.ministers.filter(m => m && m.vacant && !m.sealed);
-  }
   function refreshAppointmentEntry() {
+    const vacancies = game.ministers.filter(m => m && m.vacant);
+    const anchor = $('ncbFactionDetailsBtn');
+    if (!anchor) return;
     let btn = $('ncbRestoreAppointmentBtn');
-    const summary = $('ncbFactionSummary');
-    const resources = $('v51resources');
-    const vacancies = availableVacancies();
-
-    if (!btn && summary) {
+    if (!btn) {
       btn = document.createElement('button');
       btn.id = 'ncbRestoreAppointmentBtn';
       btn.type = 'button';
-      btn.className = 'rpg-btn';
-      btn.style.cssText = 'margin:6px 0 0 6px;padding:6px 10px;border:1px solid #c69b52;background:#302014;color:#ffe7ae;font:inherit;cursor:pointer';
-      if (resources && resources.parentElement === summary) resources.insertAdjacentElement('afterend', btn);
-      else summary.appendChild(btn);
-      btn.addEventListener('click', () => {
-        const current = availableVacancies();
-        if (!current.length) {
-          if (typeof window.showToast === 'function') window.showToast('Hiện không có ghế Bộ trưởng trống cần bổ nhiệm.');
-          return;
+      btn.style.cssText = 'margin:6px 0 0 8px;padding:6px 10px;border:1px solid #b99558;background:#302014;color:#ffe7ae;font:inherit;cursor:pointer';
+      anchor.insertAdjacentElement('afterend', btn);
+      btn.addEventListener('click', function () {
+        const current = game.ministers.filter(m => m && m.vacant);
+        if (!current.length) return;
+        const pending = Array.isArray(game.pendingAppointments) ? game.pendingAppointments : [];
+        const seat = pending.map(id => game.ministers[id]).find(m => m && m.vacant) || current[0];
+        if (typeof window.openAppointModal === 'function') {
+          window.openAppointModal(seat.id, seat.role, seat.faction);
+        } else if (typeof openAppointModal === 'function') {
+          openAppointModal(seat.id, seat.role, seat.faction);
         }
-        const pending = Array.isArray(state.pendingAppointments) ? state.pendingAppointments : [];
-        const seat = pending.map(id => state.ministers[id]).find(m => m && m.vacant) || current[0];
-        if (typeof window.openAppointModal !== 'function') {
-          if (typeof window.showToast === 'function') window.showToast('Không tìm thấy chức năng bổ nhiệm từ V5.0.');
-          return;
-        }
-        window.openAppointModal(seat.id, seat.role, seat.faction);
       });
     }
-    if (!btn) return;
+    const label = vacancies.length
+      ? `🪑 BỔ NHIỆM TÂN BỘ TRƯỞNG (${vacancies.length})`
+      : '🪑 BỔ NHIỆM TÂN BỘ TRƯỞNG';
+    if (btn.textContent !== label) btn.textContent = label;
     btn.hidden = vacancies.length === 0;
     btn.disabled = vacancies.length === 0;
-    btn.textContent = vacancies.length
-      ? `🪑 BỔ NHIỆM TÂN BỘ TRƯỞNG (${vacancies.length} GHẾ TRỐNG)`
-      : '🪑 BỔ NHIỆM TÂN BỘ TRƯỞNG';
   }
 
-  const oldUpdate = window.updateUI;
-  if (typeof oldUpdate === 'function' && !oldUpdate.__ncbAppointmentEntry) {
+  const original = window.updateUI;
+  if (typeof original === 'function' && !original.__ncbAppointmentEntry) {
     const wrapped = function () {
-      const result = oldUpdate.apply(this, arguments);
+      const result = original.apply(this, arguments);
       refreshAppointmentEntry();
       return result;
     };
     wrapped.__ncbAppointmentEntry = true;
     window.updateUI = wrapped;
   }
-  refreshAppointmentEntry();
-
-  // Re-evaluate after the existing dismissal/arrest flow changes seat status.
-  const observer = new MutationObserver(refreshAppointmentEntry);
-  observer.observe(document.body, { childList: true, subtree: true });
-  window.NCBAppointmentEntryV511 = { refresh: refreshAppointmentEntry };
+  // One initial render only. No MutationObserver or background polling.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', refreshAppointmentEntry, { once: true });
+  } else {
+    refreshAppointmentEntry();
+  }
+  window.NCBAppointmentEntryV512 = { refresh: refreshAppointmentEntry };
 })();
 </script>
 
