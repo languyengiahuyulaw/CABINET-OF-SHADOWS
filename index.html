@@ -3092,9 +3092,9 @@ function cooldown(key,n){return (Number(S.ncbV51Cooldown[key])||0)>(Number(S.rou
 function setCD(key,sessions){S.ncbV51Cooldown[key]=(Number(S.round)||1)+sessions;}
 function resources(){const html=`<div class="v51card"><b>NGUỒN LỰC HIỆN TẠI</b><p>Ngân sách: ${Math.round(S.budget)} · Quyền lực: ${Math.round(S.power)} · Lạm phát: ${S.inflation.toFixed(1)}% · Nợ công: ${Math.round(S.governmentDebt)}</p><p>Mọi khoản chi ngân sách được điều chỉnh theo lạm phát: chi phí = chi phí gốc × (1 + lạm phát/100), làm tròn lên.</p></div><h4>TĂNG NGÂN SÁCH</h4><div class="v51grid">
 <div class="v51card"><b>Phát hành trái phiếu</b><p>+50 ngân sách; +1 điểm lạm phát; uy tín -2. Sau 3 tuần trả 10 ngân sách lãi. Hồi chiêu 3 tuần.</p><button class="v51btn" data-v51="bond">THỰC HIỆN</button></div>
-<div class="v51card"><b>Tăng thu ngân sách</b><p>+20 ngân sách; dư luận -3. Hồi chiêu 2 tuần.</p><button class="v51btn" data-v51="tax">THỰC HIỆN</button></div>
+<div class="v51card"><b>Tăng thu ngân sách</b><p>Thu +20 ngân sách. Đổi lại: dư luận -3. Hồi chiêu 2 tuần.</p><button class="v51btn" data-v51="tax">THỰC HIỆN</button></div>
 <div class="v51card"><b>Thu hút đầu tư</b><p>+30 ngân sách; dư luận +2 nếu thành công. Có rủi ro thất bại khi bất ổn.</p><button class="v51btn" data-v51="invest">THỰC HIỆN</button></div>
-<div class="v51card"><b>Cắt giảm chi tiêu</b><p>+15 ngân sách; dư luận -2; căng thẳng +2. Hồi chiêu 2 tuần.</p><button class="v51btn" data-v51="cut">THỰC HIỆN</button></div>
+<div class="v51card"><b>Cắt giảm chi tiêu</b><p>Thu +15 ngân sách. Đổi lại: dư luận -2, căng thẳng +2. Hồi chiêu 2 tuần.</p><button class="v51btn" data-v51="cut">THỰC HIỆN</button></div>
 <div class="v51card"><b>Viện trợ quốc tế</b><p>+40 ngân sách; xác suất thành công phụ thuộc mức ổn định Chính phủ. Hồi chiêu 4 tuần.</p><button class="v51btn" data-v51="aid">THỰC HIỆN</button></div></div>
 <h4>CỦNG CỐ QUYỀN LỰC</h4><div class="v51grid">
 <div class="v51card"><b>Củng cố nội các</b><p>+10 quyền lực; -20 ngân sách (đã tính lạm phát); căng thẳng -3.</p><button class="v51btn" data-v51="consolidate">THỰC HIỆN</button></div>
@@ -3537,14 +3537,15 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     const min=Math.min(0,...vals), max=Math.max(5,...vals), span=Math.max(1,max-min);
     const coords=vals.map((v,i)=>({x:30+(pts.length<=1?0:i*(540/(pts.length-1))),y:185-((v-min)/span)*155,v}));
     const poly=coords.map(p=>`${p.x},${p.y}`).join(' ');
+    const weekTicks=coords.map((p,i)=>`<line x1="${p.x}" y1="185" x2="${p.x}" y2="191" stroke="#b99a64"/><text x="${p.x}" y="207" fill="#e8d3a8" font-size="10" text-anchor="middle">T${pts[i]?.week||i+1}</text>`).join('');
     const circles=coords.map((p,i)=>`<circle cx="${p.x}" cy="${p.y}" r="5" fill="#facc15" stroke="#3f2b16" stroke-width="2" data-inflation-point="${i}" style="cursor:pointer"/>`).join('');
     const due=(S.ncbV51BondDue||[]).map(x=>`<li>Tuần ${x.due}: ${moneyCost(x.amount||10)} đơn vị lãi</li>`).join('')||'<li>Không có khoản lãi đến hạn.</li>';
     const policies=(S.ncbV6Policies||[]).map(p=>`<div class="v6card"><b>${esc(p.name)}</b><p>Quy mô ${esc(p.scale)} · Còn ${p.remainingWeeks} tuần · Trạng thái ${p.status||'Đang thực hiện'}</p></div>`).join('')||'<div class="v6card"><p>Chưa có chính sách đang triển khai.</p></div>';
-    modal('TÌNH HÌNH KINH TẾ',`<div class="v6grid"><div class="v6card"><b>Ngân sách</b><p>${Math.round(S.budget)} đơn vị</p></div><div class="v6card"><b>Quyền lực</b><p>${Math.round(S.power)} đơn vị</p></div><div class="v6card"><b>Lạm phát</b><p>${Number(S.inflation).toFixed(1)}% · ${inflationLabel(S.inflation)}</p></div><div class="v6card"><b>Nợ công</b><p>${Math.round(S.governmentDebt)} đơn vị</p></div></div><h3>LỊCH SỬ LẠM PHÁT</h3><div class="v6card"><svg viewBox="0 0 600 220" width="100%" role="img" aria-label="Biểu đồ lạm phát theo tuần"><line x1="25" y1="185" x2="575" y2="185" stroke="#8c6d46"/><line x1="25" y1="25" x2="25" y2="185" stroke="#8c6d46"/><polyline points="${poly}" fill="none" stroke="#eab308" stroke-width="3"/>${circles}</svg><p id="ncbV6InflationDetail">Chọn một điểm trên biểu đồ để xem diễn biến tuần đó.</p></div><h3>NỢ CÔNG VÀ LÃI ĐẾN HẠN</h3><div class="v6card"><p>Tổng nợ công: ${Math.round(S.governmentDebt)} đơn vị</p><ul>${due}</ul></div><h3>CHÍNH SÁCH ĐANG THỰC HIỆN</h3>${policies}<h3>THU CHI ĐỊNH KỲ</h3><div class="v6card"><p>Thu ngân sách thường xuyên: 30 đơn vị/tuần. Chi phí vận hành cơ sở: 5 đơn vị/tuần, điều chỉnh theo lạm phát. Các khoản chi không đủ ngân sách sẽ phát sinh cảnh báo khủng hoảng.</p></div>`,body=>{
+    modal('TÌNH HÌNH KINH TẾ',`<div class="v6grid"><div class="v6card"><b>Ngân sách</b><p>${Math.round(S.budget)} đơn vị</p></div><div class="v6card"><b>Quyền lực</b><p>${Math.round(S.power)} đơn vị</p></div><div class="v6card"><b>Lạm phát</b><p>${Number(S.inflation).toFixed(1)}% · ${inflationLabel(S.inflation)}</p></div><div class="v6card"><b>Nợ công</b><p>${Math.round(S.governmentDebt)} đơn vị</p></div></div><h3>LỊCH SỬ LẠM PHÁT</h3><div class="v6card"><svg viewBox="0 0 600 225" width="100%" role="img" aria-label="Biểu đồ lạm phát theo tuần"><line x1="25" y1="185" x2="575" y2="185" stroke="#8c6d46"/><line x1="25" y1="25" x2="25" y2="185" stroke="#8c6d46"/><polyline points="${poly}" fill="none" stroke="#eab308" stroke-width="3"/>${circles}${weekTicks}</svg><p id="ncbV6InflationDetail">Chọn một điểm trên biểu đồ để xem diễn biến tuần đó.</p></div><h3>NỢ CÔNG VÀ LÃI ĐẾN HẠN</h3><div class="v6card"><p>Tổng nợ công: ${Math.round(S.governmentDebt)} đơn vị</p><ul>${due}</ul></div><h3>CHÍNH SÁCH ĐANG THỰC HIỆN</h3>${policies}<h3>THU CHI ĐỊNH KỲ</h3><div class="v6card"><p>Thu ngân sách thường xuyên: 30 đơn vị/tuần. Chi phí vận hành cơ sở: 5 đơn vị/tuần, điều chỉnh theo lạm phát. Các khoản chi không đủ ngân sách sẽ phát sinh cảnh báo khủng hoảng.</p></div>`,body=>{
       body.querySelectorAll('[data-inflation-point]').forEach(c=>c.addEventListener('click',()=>{
         const i=Number(c.dataset.inflationPoint), p=pts[i], detail=$('ncbV6InflationDetail');
         if(!detail||!p)return;
-        detail.textContent=`Tuần họp thứ ${p.week}: đầu tuần ${Number(p.start).toFixed(1)}%, cuối tuần ${Number(p.end).toFixed(1)}%, biến động ${p.delta>=0?'+':''}${Number(p.delta).toFixed(1)} điểm. Nguyên nhân: ${(p.events||[]).join('; ')||'Không ghi nhận sự kiện riêng.'}`;
+        detail.textContent=`Tuần họp thứ ${p.week}: đầu tuần ${Number(p.start).toFixed(1)}%, cuối tuần ${Number(p.end).toFixed(1)}%, biến động ${p.delta>=0?'+':''}${Number(p.delta).toFixed(1)} điểm. Nguyên nhân: ${(p.events||[]).slice(0,2).join(' · ')||'Không ghi nhận biến động đáng kể.'}`;
       }));
     });
   }
@@ -3601,19 +3602,21 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     const oldResource=$('v51resources'); if(oldResource) oldResource.onclick=resources;
   }
   function resources() {
+    const usedThisWeek=Number(S.ncbV601ResourceActionWeek)===Number(S.round||1);
+    const lockNote=usedThisWeek?'<div class="v6card"><b>ĐÃ SỬ DỤNG BIỆN PHÁP TRONG TUẦN NÀY</b><p>Các lựa chọn huy động ngân sách và củng cố quyền lực sẽ mở lại ở tuần họp tiếp theo.</p></div>':'';
     const due=(S.ncbV51BondDue||[]).reduce((n,x)=>n+moneyCost(x.amount||10),0);
     const activeCount=S.ministers.filter(m=>!m.vacant&&!m.dismissed&&!m.arrested&&!m.sealed).length;
-    const html=`<div class="v6grid"><div class="v6card"><b>Ngân sách</b><p>${Math.round(S.budget)}</p></div><div class="v6card"><b>Quyền lực</b><p>${Math.round(S.power)}</p></div><div class="v6card"><b>Nợ công</b><p>${Math.round(S.governmentDebt)}</p></div><div class="v6card"><b>Lãi đang đến hạn</b><p>${due}</p></div></div><p>Chi phí ngân sách được điều chỉnh theo lạm phát hiện tại ${Number(S.inflation).toFixed(1)}% và tính trên chi phí gốc.</p><h3>HUY ĐỘNG NGÂN SÁCH</h3><div class="v6grid">
-      <div class="v6card"><b>Phát hành trái phiếu</b><p>+50 ngân sách; +1 điểm lạm phát; uy tín -2; nợ công +50; trả lãi 10 sau 3 tuần. Hồi chiêu 3 tuần.</p><button class="v6btn" data-v6-resource="bond">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Tăng thu ngân sách</b><p>+20 ngân sách; dư luận -3. Hồi chiêu 2 tuần.</p><button class="v6btn" data-v6-resource="tax">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Thu hút đầu tư</b><p>+30 ngân sách; dư luận +2 nếu thành công. Cơ hội phụ thuộc ổn định.</p><button class="v6btn" data-v6-resource="invest">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Cắt giảm chi tiêu</b><p>+15 ngân sách; dư luận -2; căng thẳng +2.</p><button class="v6btn" data-v6-resource="cut">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Viện trợ quốc tế</b><p>+40 ngân sách nếu thành công; hồi chiêu 4 tuần.</p><button class="v6btn" data-v6-resource="aid">THỰC HIỆN</button></div></div>
+    const html=`${lockNote}<div class="v6grid"><div class="v6card"><b>Ngân sách</b><p>${Math.round(S.budget)}</p></div><div class="v6card"><b>Quyền lực</b><p>${Math.round(S.power)}</p></div><div class="v6card"><b>Nợ công</b><p>${Math.round(S.governmentDebt)}</p></div><div class="v6card"><b>Lãi đang đến hạn</b><p>${due}</p></div></div><p>Chi phí ngân sách được điều chỉnh theo lạm phát hiện tại ${Number(S.inflation).toFixed(1)}% và tính trên chi phí gốc.</p><h3>HUY ĐỘNG NGÂN SÁCH</h3><div class="v6grid">
+      <div class="v6card"><b>Phát hành trái phiếu</b><p>Thu +50 ngân sách. Đổi lại: lạm phát +1 điểm, uy tín -2, nợ công +50; lãi 10 sau 3 tuần. Hồi chiêu 3 tuần.</p><button class="v6btn" data-v6-resource="bond" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Tăng thu ngân sách</b><p>Thu +20 ngân sách. Đổi lại: dư luận -3. Hồi chiêu 2 tuần.</p><button class="v6btn" data-v6-resource="tax" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Thu hút đầu tư</b><p>Thu +30 ngân sách nếu thành công; dư luận +2. Rủi ro thất bại phụ thuộc ổn định.</p><button class="v6btn" data-v6-resource="invest" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Cắt giảm chi tiêu</b><p>Thu +15 ngân sách. Đổi lại: dư luận -2, căng thẳng +2.</p><button class="v6btn" data-v6-resource="cut" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Viện trợ quốc tế</b><p>Thu +40 ngân sách nếu thành công; phụ thuộc quan hệ đối ngoại. Hồi chiêu 4 tuần.</p><button class="v6btn" data-v6-resource="aid" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div></div>
       <h3>CỦNG CỐ QUYỀN LỰC</h3><div class="v6grid">
-      <div class="v6card"><b>Củng cố nội các</b><p>+10 quyền lực; -20 ngân sách trước điều chỉnh; căng thẳng -3.</p><button class="v6btn" data-v6-resource="consolidate">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Thỏa thuận liên minh</b><p>+15 quyền lực; -25 ngân sách trước điều chỉnh; cần ít nhất hai phe đang tại vị.</p><button class="v6btn" data-v6-resource="coalition">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Kêu gọi ủng hộ chính trị</b><p>+8 quyền lực; dư luận +3; hồi chiêu 3 tuần.</p><button class="v6btn" data-v6-resource="support">THỰC HIỆN</button></div>
-      <div class="v6card"><b>Ổn định kinh tế</b><p>Chỉ khi lạm phát trên 6%; -35 ngân sách trước điều chỉnh; -10 quyền lực; lạm phát -2; dư luận +3; không dùng hai tuần liên tiếp.</p><button class="v6btn" data-v6-resource="stabilize" ${S.inflation<=6?'disabled':''}>ỔN ĐỊNH KINH TẾ</button></div></div>
+      <div class="v6card"><b>Củng cố nội các</b><p>Thu +10 quyền lực. Chi phí: 20 ngân sách gốc (thực trả theo lạm phát); căng thẳng -3.</p><button class="v6btn" data-v6-resource="consolidate" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Thỏa thuận liên minh</b><p>Thu +15 quyền lực. Chi phí: 25 ngân sách gốc (thực trả theo lạm phát); cần ít nhất hai phe đang tại vị.</p><button class="v6btn" data-v6-resource="coalition" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Kêu gọi ủng hộ chính trị</b><p>Thu +8 quyền lực; dư luận +3. Hồi chiêu 3 tuần.</p><button class="v6btn" data-v6-resource="support" ${usedThisWeek?'disabled':''}>THỰC HIỆN</button></div>
+      <div class="v6card"><b>Ổn định kinh tế</b><p>Điều kiện: lạm phát trên 6%. Chi phí: 35 ngân sách gốc (thực trả theo lạm phát) và 10 quyền lực; lạm phát -2 điểm, dư luận +3.</p><button class="v6btn" data-v6-resource="stabilize" ${usedThisWeek||S.inflation<=6?'disabled':''}>ỔN ĐỊNH KINH TẾ</button></div></div>
       <h3>CHÍNH SÁCH CHỐNG LẠM PHÁT</h3><div class="v6card"><p>Đề xuất chính sách sẽ được đưa ra biểu quyết ở tuần họp tiếp theo. Chỉ trừ ngân sách và phát huy tác dụng sau khi được thông qua.</p><button class="v6btn" id="ncbV6CreatePolicy">LẬP ĐỀ ÁN KINH TẾ</button></div>`;
     modal('QUẢN LÝ NGUỒN LỰC',html,body=>{
       body.querySelectorAll('[data-v6-resource]').forEach(b=>b.addEventListener('click',()=>resourceAction(b.dataset.v6Resource)));
@@ -3680,34 +3683,45 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
 
   function updateNameVersionUI() {
     const round=$('uiRound');if(round)round.textContent=`TUẦN HỌP ${S.round||1}`;
-    const badge=$('uiSponsorBadge');if(badge && !String(badge.textContent).includes('V6.0')) badge.dataset.v6=true;
+    const badge=$('uiSponsorBadge');if(badge && !String(badge.textContent).includes('V6.0.1')) badge.dataset.v6=true;
     const mainTitle=document.querySelector('#startModal h1');if(mainTitle)mainTitle.textContent='NỘI CÁC BÓNG ĐÊM';
-    const startSub=document.querySelector('#startModal p.font-pixel');if(startSub)startSub.textContent='V6.0 • VÁN CỜ QUYỀN LỰC';
+    const startSub=document.querySelector('#startModal p.font-pixel');if(startSub)startSub.textContent='V6.0.1 • VÁN CỜ QUYỀN LỰC';
     const next=$('btnNextRound');if(next && !next.dataset.v6){next.dataset.v6='1';}
   }
   function applyNightLighting(W,H) {
     const c=$('gameCanvas')?.getContext('2d'); if(!c)return;
+    const sx=W/960, sy=H/540, t=Number(S.time)||0;
     c.save();
-    c.fillStyle='rgba(5,9,26,0.64)';c.fillRect(0,0,W,H);
-    // Keep the original windows and room architecture; only darken the view outside.
-    c.fillStyle='rgba(8,14,35,0.88)';
-    c.fillRect(W*112/960,H*48/540,W*88/960,H*102/540);
-    c.fillRect(W*760/960,H*48/540,W*88/960,H*102/540);
-    c.fillStyle='rgba(147,173,220,0.10)';
-    c.fillRect(W*112/960,H*48/540,W*88/960,H*102/540);
-    c.fillRect(W*760/960,H*48/540,W*88/960,H*102/540);
-    S.ministers.forEach((m,i)=>{
-      if(!m||m.vacant)return;
-      const x=m.nx*W,y=m.ny*H;
-      const afraid=!!(m.fearReaction||m.fearSessionActive||m.toughness==='soft'&&m.support<40);
-      const phase=Number(m.ncbV6LightPhase ?? ((i*1.73)%6.28));m.ncbV6LightPhase=phase;
-      const wave=.5+.5*Math.sin((Number(S.time)||0)*1.3+phase);
-      const flicker=afraid && (Math.sin((Number(S.time)||0)*4.1+phase)>0.88) ? .45 : 1;
-      const alpha=(.10+.06*wave)*flicker;
-      c.save();c.globalAlpha=alpha;
-      const grad=c.createRadialGradient(x,y-12,2,x,y+5,82*Math.max(W/960,H/540));
-      grad.addColorStop(0,'rgba(255,232,156,0.9)');grad.addColorStop(.45,'rgba(255,204,96,0.34)');grad.addColorStop(1,'rgba(255,190,75,0)');
-      c.fillStyle=grad;c.beginPath();c.moveTo(x-9,y-112*H/540);c.lineTo(x+9,y-112*H/540);c.lineTo(x+48*W/960,y+20*H/540);c.lineTo(x-48*W/960,y+20*H/540);c.closePath();c.fill();c.restore();
+    // Night ambient: make unlit parts of the room visibly dark.
+    c.fillStyle='rgba(3,5,13,0.76)'; c.fillRect(0,0,W,H);
+    // Preserve windows and architecture; night sky remains visible through existing windows.
+    c.fillStyle='rgba(4,8,24,0.94)';
+    c.fillRect(112*sx,48*sy,88*sx,102*sy); c.fillRect(760*sx,48*sy,88*sx,102*sy);
+    c.fillStyle='rgba(65,83,124,0.16)';
+    c.fillRect(112*sx,48*sy,88*sx,102*sy); c.fillRect(760*sx,48*sy,88*sx,102*sy);
+    // Pixel-art ceiling fixtures: a compact dark housing and a bright warm aperture.
+    const fixtures=S.ministers.map((m,i)=>({m,i})).filter(x=>x.m&&!x.m.vacant);
+    fixtures.forEach(({m,i})=>{
+      const x=Number(m.nx)*W, y=Number(m.ny)*H;
+      const afraid=!!(m.fearReaction||m.fearSessionActive||(m.toughness==='soft'&&m.support<40));
+      const phase=Number(m.ncbV6LightPhase??((i*1.73)%6.28));m.ncbV6LightPhase=phase;
+      const flicker=afraid&&Math.sin(t*4.1+phase)>.82?(Math.sin(t*19+phase)>.1?.28:.72):1;
+      const topY=Math.max(5*sy,y-128*sy), fixtureW=18*sx;
+      c.save();
+      c.globalAlpha=.98;
+      c.fillStyle='#17120d';c.fillRect(x-fixtureW/2,topY,fixtureW,7*sy);
+      c.fillStyle='#6b5735';c.fillRect(x-fixtureW/2+2*sx,topY+2*sy,fixtureW-4*sx,2*sy);
+      c.fillStyle='#ffe7a0';c.globalAlpha=flicker;c.fillRect(x-5*sx,topY+7*sy,10*sx,3*sy);
+      // Hard-edged beam gives a deliberate ceiling-down spotlight, with a softer halo underneath.
+      c.globalAlpha=.20*flicker;
+      const beam=c.createLinearGradient(0,topY+10*sy,0,y+18*sy);
+      beam.addColorStop(0,'rgba(255,224,142,.85)');beam.addColorStop(.68,'rgba(255,194,91,.38)');beam.addColorStop(1,'rgba(255,178,68,0)');
+      c.fillStyle=beam;c.beginPath();c.moveTo(x-5*sx,topY+10*sy);c.lineTo(x+5*sx,topY+10*sy);c.lineTo(x+55*sx,y+20*sy);c.lineTo(x-55*sx,y+20*sy);c.closePath();c.fill();
+      c.globalAlpha=.30*flicker;
+      const halo=c.createRadialGradient(x,y+2*sy,2,x,y+2*sy,65*Math.max(sx,sy));
+      halo.addColorStop(0,'rgba(255,224,145,.72)');halo.addColorStop(.55,'rgba(255,193,91,.22)');halo.addColorStop(1,'rgba(255,170,60,0)');
+      c.fillStyle=halo;c.beginPath();c.ellipse(x,y+2*sy,60*sx,26*sy,0,0,Math.PI*2);c.fill();
+      c.restore();
     });
     c.restore();
   }
@@ -3717,70 +3731,59 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     if (S.ncbV6AppointmentCompletedWeek === Number(S.round)) return;
     const vacancies=S.ministers.filter(m=>m&&m.vacant&&Number(m.ncbV6VacantAtWeek||m.vacantSinceRound||0)<Number(S.round));
     if(!vacancies.length)return;
-    S.phase='appoint';
-    S.pendingAppointments=[];S.deferredAppointments=[];
+    S.phase='appoint'; S.ncbV6AppointmentDraft=S.ncbV6AppointmentDraft||[];
     const activeNames=new Set(S.ministers.filter(m=>!m.vacant&&m.name).map(m=>m.name));
-    const usedNames=new Set([...(S.ncbV6UsedCandidateNames||[])]);
-    const generatedNames=CANDIDATE_NAMES.filter(n=>!activeNames.has(n)&&!usedNames.has(n));
+    const usedNames=new Set(S.ncbV6UsedCandidateNames||[]);
     const shuffle=a=>a.map(x=>({x,r:Math.random()})).sort((x,y)=>x.r-y.r).map(o=>o.x);
     const factionKeys=['economy','conserv','populist','tech'];
     S.factionCandidateLastSeen=S.factionCandidateLastSeen||{};
     factionKeys.forEach(f=>{if(!Number.isFinite(S.factionCandidateLastSeen[f]))S.factionCandidateLastSeen[f]=0;});
     const reservedReturning=new Set();
-    let namePool=shuffle(generatedNames);
+    const namePool=shuffle(CANDIDATE_NAMES.filter(n=>!activeNames.has(n)&&!usedNames.has(n)));
     const rows=vacancies.map((m,idx)=>{
       const round=Number(S.round)||1;
       const due=factionKeys.filter(f=>round-(Number(S.factionCandidateLastSeen[f])||0)>=3);
-      let count=Math.max(1+Math.floor(Math.random()*4),due.length);
-      count=Math.min(4,count);
-      const pool=shuffle(factionKeys.filter(f=>!due.includes(f)));
+      const count=Math.min(4,Math.max(1+Math.floor(Math.random()*4),due.length));
       const selected=due.slice();
-      for(const f of pool){if(selected.length>=count)break;selected.push(f);}
+      for(const f of shuffle(factionKeys.filter(f=>!due.includes(f)))){if(selected.length>=count)break;selected.push(f);}
       if(!selected.length)selected.push(shuffle(factionKeys)[0]);
       selected.forEach(f=>S.factionCandidateLastSeen[f]=round);
-      const candidates=shuffle(selected).map(f=>{
-        const name=namePool.shift()||`Nguyễn Minh ${String.fromCharCode(65+(idx%26))}${Math.floor(Math.random()*90+10)}`;
-        return {name,faction:f,...PROFILE[f],returning:false};
-      });
-      const returning=(S.dismissedCandidates||[])
-        .filter(c=>Number(c.eligibleRound)<=round&&!reservedReturning.has(c.sourceId)&&!activeNames.has(c.name))
-        .slice(0,Math.max(0,4-candidates.length))
-        .map(c=>{
-          reservedReturning.add(c.sourceId);
-          return {name:c.name,faction:c.faction,label:'Ứng viên từng là Bộ trưởng',
-            desc:`Đã bị cách chức tại tuần họp ${c.dismissedAtRound}. ${c.reason||'Có thể được xem xét trở lại nội các.'}`,
-            support:52,budgetDelta:0,tensionDelta:2,toughness:'hard',returning:true,
-            sourceId:c.sourceId,dismissedAtRound:c.dismissedAtRound};
-        });
-      candidates.push(...returning);
-      return {seatId:m.id,role:m.role,oldFaction:m.faction,candidates:candidates.slice(0,4)};
+      const candidates=shuffle(selected).map(f=>({name:namePool.shift()||`Nguyễn Minh ${['Khánh','An','Phúc','Linh'][idx%4]}`,faction:f,...PROFILE[f],returning:false}));
+      const returning=(S.dismissedCandidates||[]).filter(c=>Number(c.eligibleRound)<=round&&!reservedReturning.has(c.sourceId)&&!activeNames.has(c.name))
+        .slice(0,Math.max(0,4-candidates.length)).map(c=>{reservedReturning.add(c.sourceId);return {name:c.name,faction:c.faction,label:'Từng giữ chức vụ Bộ trưởng',desc:'Ứng viên đủ điều kiện được xem xét trở lại nội các.',support:52,budgetDelta:0,tensionDelta:2,toughness:'hard',returning:true,sourceId:c.sourceId,dismissedAtRound:c.dismissedAtRound};});
+      candidates.push(...returning);return {seatId:m.id,role:m.role,candidates:candidates.slice(0,4)};
     });
     S.ncbV6AppointmentDraft=rows;
-    const html=rows.map((r,i)=>`<div class="v6card"><b>Ghế trống: Bộ trưởng ${esc(r.role)}</b><div class="v6grid" style="margin-top:8px">${r.candidates.map((c,j)=>`<label class="v6card" style="display:block;cursor:pointer"><input type="radio" name="v6seat${i}" value="${j}" style="accent-color:#eab308;margin-right:6px"><b>${esc(c.name)}</b><p>${FACTION_NAMES[c.faction]} · ${esc(c.label||PROFILE[c.faction].label)}</p><p>${esc(c.desc||PROFILE[c.faction].desc)}</p><p>Ủng hộ ${c.support}% · Ngân sách ${c.budgetDelta>=0?'+':''}${c.budgetDelta} · Căng thẳng ${c.tensionDelta>=0?'+':''}${c.tensionDelta}${c.returning?` · Từng bị cách chức tuần ${c.dismissedAtRound}`:''}</p></label>`).join('')}</div><label style="display:block;margin-top:7px;color:#fbbf24"><input type="checkbox" data-v6-skip="${i}" checked style="accent-color:#eab308;margin-right:6px">Bỏ qua ghế này, tiếp tục để trống</label></div>`).join('');
-    modal('ĐỢT BỔ NHIỆM TUẦN HỌP '+S.round,`<p>Đây là đợt bổ nhiệm duy nhất của tuần. Danh sách phe được luân phiên theo thời gian; ứng viên từng bị cách chức chỉ xuất hiện khi đủ điều kiện. Bạn có thể chọn ứng viên hoặc bỏ qua từng ghế.</p>${html}<button class="v6btn" id="ncbV6ConfirmAppointments">XÁC NHẬN KẾT QUẢ BỔ NHIỆM</button>`,body=>{
-      body.querySelectorAll('input[type="radio"]').forEach(r=>r.addEventListener('change',()=>{const skip=body.querySelector(`[data-v6-skip="${r.name.replace('v6seat','')}"]`);if(skip)skip.checked=false;}));
-      $('ncbV6ConfirmAppointments').addEventListener('click',()=>{
-        rows.forEach((row,i)=>{
-          const selected=body.querySelector(`input[name="v6seat${i}"]:checked`);
-          const skipped=body.querySelector(`[data-v6-skip="${i}"]`)?.checked;
-          if(!selected||skipped)return;
-          const c=row.candidates[Number(selected.value)],m=S.ministers[row.seatId];
-          if(!m||!m.vacant)return;
+    let idx=0;
+    const renderStep=()=>{
+      if(idx>=rows.length){
+        S.ncbV6AppointmentCompletedWeek=Number(S.round);S.ncbV6AppointmentDraft=null;S.phase='lobby';
+        if(typeof window.updateUI==='function')window.updateUI();toast('✅ Đã hoàn tất đợt bổ nhiệm tuần này.');return;
+      }
+      const row=rows[idx], m=S.ministers.find(x=>x&&x.id===row.seatId);
+      if(!m||!m.vacant){idx++;renderStep();return;}
+      const cards=row.candidates.map((c,j)=>`<div class="v6card ncb-v601-candidate"><b>${esc(c.name)}</b><p>${esc(FACTION_NAMES[c.faction]||c.faction)} · ${esc(c.label||PROFILE[c.faction].label)}</p><p>Ủng hộ ${c.support}% · Ngân sách ${c.budgetDelta>=0?'+':''}${c.budgetDelta} · Căng thẳng ${c.tensionDelta>=0?'+':''}${c.tensionDelta}</p><button class="v6btn" data-v601-pick="${j}">BỔ NHIỆM</button></div>`).join('');
+      modal(`BỔ NHIỆM ${idx+1}/${rows.length}`,`<div class="v6card"><b>Vị trí đang khuyết: Bộ trưởng ${esc(row.role)}</b><p>Chọn một ứng viên hoặc để trống vị trí này.</p></div><div class="v6grid">${cards}</div><div class="v6actions"><button class="v6btn" id="ncbV601Skip">BỎ QUA VỊ TRÍ</button></div>`,body=>{
+        const appoint=(c)=>{
           m.name=c.name;m.faction=c.faction;m.support=c.support;m.toughness=c.toughness;
           m.fearTimer=0;m.fearReaction=false;m.fearSessionActive=false;m.scandal=false;m.scandalType=null;m.scandalDescription='';m.crimeName=null;m.crimeGroup=null;m.warningCount=0;m.legalViolation=false;m.sweating=false;m.vacant=false;m.vacancyReason=null;m.dealt=false;m.absoluteLoyalty=false;m.ncbV6LoyaltyUntilWeek=0;
           delete m.vacantSinceRound;delete m.vacancyPenaltyLastRound;delete m.ncbV6VacantAtWeek;
           if(c.returning)S.dismissedCandidates=(S.dismissedCandidates||[]).filter(x=>x.sourceId!==c.sourceId);
-          S.ncbV6UsedCandidateNames.push(c.name);activeNames.add(c.name);S.budget=Math.max(0,Number(S.budget||0)+c.budgetDelta);S.tension=clamp(S.tension+c.tensionDelta);
+          S.ncbV6UsedCandidateNames=S.ncbV6UsedCandidateNames||[];S.ncbV6UsedCandidateNames.push(c.name);activeNames.add(c.name);
+          S.budget=Math.max(0,Number(S.budget||0)+c.budgetDelta);S.tension=clamp(S.tension+c.tensionDelta);
           window.NCBFactionV50?.recordAppointment?.(m.id,c.faction,!!c.returning);
-          addEvent('Bổ nhiệm tân bộ trưởng',`${c.name} được bổ nhiệm làm Bộ trưởng ${m.role}, thuộc phe ${FACTION_NAMES[c.faction]}${c.returning?' (trở lại nội các)':''}.`,'appointment');
+          addEvent('Bổ nhiệm tân bộ trưởng',`${c.name} được bổ nhiệm làm Bộ trưởng ${m.role}, thuộc phe ${FACTION_NAMES[c.faction]}.`,'appointment');
           appendWeekLog(`Bổ nhiệm ${c.name} làm Bộ trưởng ${m.role}.`);
           if(window.spawnParticle)window.spawnParticle(m.nx,m.ny,'TÂN BỘ TRƯỞNG ✓','#38bdf8');
-        });
-        S.ncbV6AppointmentCompletedWeek=Number(S.round);S.ncbV6AppointmentDraft=null;S.phase='lobby';$('ncbV6Modal').classList.add('hidden');
-        if(typeof window.updateUI==='function')window.updateUI();toast('Đã chốt đợt bổ nhiệm của tuần họp.');
+          toast(`🏛️ Đã bổ nhiệm ${c.name} làm Bộ trưởng ${m.role}.`);idx++;renderStep();
+        };
+        body.querySelectorAll('[data-v601-pick]').forEach(b=>b.addEventListener('click',()=>appoint(row.candidates[Number(b.dataset.v601Pick)])));
+        $('ncbV601Skip').addEventListener('click',()=>{toast(`⏭️ Đã để trống vị trí Bộ trưởng ${row.role}.`);idx++;renderStep();});
       });
-    });
+    };
+    renderStep();
   }
+
   function registerVacancy(m) {
     if(!m)return;
     m.ncbV6VacantAtWeek=Number(S.round)||1;
@@ -3906,19 +3909,67 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     showWeekReport(report);
   }
   function showWeekReport(r) {
-    const vote=r.vote;
-    const persons=(list)=>list.length?list.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Không có.</li>';
-    const pressHtml=r.press.items.length?r.press.items.map(p=>`<p><b>${esc(p.title)}</b> — ${esc(p.body)}</p>`).join(''):'<p>Không có tin báo chí nổi bật trong tuần.</p>';
-    const html=`<div class="v6card"><b>${esc(vote.proposal)}</b><p><b>${vote.outcome}</b> · Thuận ${vote.yesCount} · Chống ${vote.noCount} · Ngưỡng ${vote.threshold}/${vote.eligible}</p><p>${vote.isNoConfidence?'Cuộc biểu quyết bất tín nhiệm.':'Biểu quyết đề án của Chính phủ.'}</p></div>
-      <div class="v6grid"><div class="v6card"><b>1. TÌNH HÌNH CHÍNH PHỦ</b><p>${esc(r.government.summary)}</p></div><div class="v6card"><b>2. LẠM PHÁT</b><p>${r.inflation.start.toFixed(1)}% → ${r.inflation.end.toFixed(1)}% (${r.inflation.delta>=0?'+':''}${r.inflation.delta.toFixed(1)} điểm). ${esc(r.inflation.events.join('; ')||'Không có nguyên nhân nổi bật.')}</p></div><div class="v6card"><b>3. BÁO CHÍ</b>${pressHtml}</div><div class="v6card"><b>4. DƯ LUẬN</b><p>${r.publicOpinion.start}% → ${r.publicOpinion.end}% (${r.publicOpinion.delta>=0?'+':''}${r.publicOpinion.delta} điểm).</p></div></div>
-      <h3>KẾT QUẢ BIỂU QUYẾT TỪNG NHÓM</h3><div class="v6grid"><div class="v6card"><b>Phiếu thuận</b><ul>${persons(vote.yes)}</ul></div><div class="v6card"><b>Phiếu chống</b><ul>${persons(vote.no)}</ul></div><div class="v6card"><b>Vắng mặt / không đủ điều kiện</b><ul>${persons(vote.absent)}</ul></div><div class="v6card"><b>TÀI CHÍNH TUẦN</b><p>Đầu tuần ${Math.round(r.financial.startingBudget)} · Thu ${r.financial.revenue} · Chi vận hành ${r.financial.operatingPaid}/${r.financial.operatingCost} · Cuối tuần ${Math.round(r.financial.endingBudget)}.${r.financial.crisis?' Có khủng hoảng ngân sách.':''}</p></div></div>
+    const v=r.vote;
+    const press=(r.press.items||[]).slice(0,2).map(x=>`<li>${esc(x.title)}</li>`).join('')||'<li>Không có tin nổi bật.</li>';
+    const people=a=>a.length?a.map(x=>`<li>${esc(x)}</li>`).join(''):'<li>Không có.</li>';
+    const html=`<div class="v6card"><b>${esc(v.proposal)}</b><p><b>${v.outcome}</b> · Thuận ${v.yesCount} · Chống ${v.noCount} · Ngưỡng ${v.threshold}/${v.eligible}</p></div>
+      <div class="v6grid ncb-v601-report-grid">
+      <div class="v6card"><b>1. CHÍNH PHỦ</b><p>${esc(r.government.summary)}</p></div>
+      <div class="v6card"><b>2. LẠM PHÁT</b><p>${r.inflation.start.toFixed(1)}% → ${r.inflation.end.toFixed(1)}% (${r.inflation.delta>=0?'+':''}${r.inflation.delta.toFixed(1)} điểm).</p><small>${esc((r.inflation.events||[]).slice(0,2).join(' · ')||'Không có biến động đáng kể.')}</small></div>
+      <div class="v6card"><b>3. BÁO CHÍ</b><ul>${press}</ul></div>
+      <div class="v6card"><b>4. DƯ LUẬN</b><p>${r.publicOpinion.start}% → ${r.publicOpinion.end}% (${r.publicOpinion.delta>=0?'+':''}${r.publicOpinion.delta} điểm).</p></div></div>
+      <details class="v6card ncb-v601-details"><summary>Kết quả biểu quyết và danh sách bộ trưởng</summary><div class="v6grid"><div class="v6card"><b>Phiếu thuận</b><ul>${people(v.yes)}</ul></div><div class="v6card"><b>Phiếu chống</b><ul>${people(v.no)}</ul></div><div class="v6card"><b>Vắng mặt</b><ul>${people(v.absent)}</ul></div><div class="v6card"><b>Tài chính tuần</b><p>Đầu tuần ${Math.round(r.financial.startingBudget)} · Thu ${r.financial.revenue} · Chi vận hành ${r.financial.operatingPaid}/${r.financial.operatingCost} · Cuối tuần ${Math.round(r.financial.endingBudget)}.</p></div></div></details>
       <div class="v6actions"><button class="v6btn" id="ncbV6ReportClose">ĐÓNG BÁO CÁO</button></div>`;
-    modal(`BÁO CÁO TỔNG KẾT TUẦN HỌP ${r.week}`,html,()=>{$('ncbV6ReportClose').addEventListener('click',()=> $('ncbV6Modal').classList.add('hidden'));});
+    modal(`TỔNG KẾT TUẦN HỌP ${r.week}`,html,()=>{$('ncbV6ReportClose').addEventListener('click',()=> $('ncbV6Modal').classList.add('hidden'));});
   }
+
+  // One resource/power measure per week across both groups.
+  const originalResourceAction=resourceAction;
+  resourceAction=function(key){
+    const week=Number(S.round)||1;
+    if(Number(S.ncbV601ResourceActionWeek)===week){toast('⛔ Tuần này đã sử dụng một biện pháp nguồn lực.');return;}
+    const before={budget:Number(S.budget),power:Number(S.power),inflation:Number(S.inflation),support:Number(S.publicSupport),tension:Number(S.tension),debt:Number(S.governmentDebt),events:(S.ncbV6Events||[]).length};
+    originalResourceAction(key);
+    const changed=before.budget!==Number(S.budget)||before.power!==Number(S.power)||before.inflation!==Number(S.inflation)||before.support!==Number(S.publicSupport)||before.tension!==Number(S.tension)||before.debt!==Number(S.governmentDebt)||(S.ncbV6Events||[]).length!==before.events;
+    if(changed){S.ncbV601ResourceActionWeek=week;toast('✅ Đã ghi nhận biện pháp. Các lựa chọn nguồn lực còn lại khóa đến tuần sau.');resources();}
+  };
+  // Pixel UI refinement: preserve VT323 headings, improve legibility and compact cards.
+  const v601Style=document.createElement('style');
+  v601Style.textContent=`
+    #ncbLiveToast{top:10px!important;left:50%!important;width:min(94vw,760px)!important;max-width:94vw!important;box-sizing:border-box!important;padding:10px 14px!important;text-align:left!important;line-height:1.25!important;font-size:clamp(16px,2.1vw,21px)!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;max-height:22vh!important;overflow:hidden!important;border-radius:4px!important}
+    #ncbV6Modal .v6box{font-family:Arial,sans-serif;line-height:1.45}
+    #ncbV6Modal h2,#ncbV6Modal h3,#ncbV6Modal .v6btn,#ncbV6Modal .v6click{font-family:'VT323',monospace;letter-spacing:.035em}
+    #ncbV6Modal .v6card{box-shadow:inset 0 0 0 1px rgba(255,220,150,.035)}
+    #ncbV6Modal .v6card b{font-size:15px;line-height:1.35}
+    #ncbV6Modal .v6card p,#ncbV6Modal .v6card li{font-size:14px;line-height:1.42}
+    #ncbV6Modal .ncb-v601-candidate{display:flex;flex-direction:column;gap:5px}
+    #ncbV6Modal .ncb-v601-candidate .v6btn{margin-top:auto;width:100%}
+    #ncbV6Modal .ncb-v601-report-grid .v6card{min-height:94px}
+    #ncbV6Modal details summary{cursor:pointer;color:#f6d58b;font-family:'VT323',monospace;font-size:21px;padding:5px}
+    @media(max-width:700px){#ncbLiveToast{top:5px!important;font-size:16px!important;max-height:18vh!important}#ncbV6Modal .v6card p,#ncbV6Modal .v6card li{font-size:13px}#ncbV6Modal h2{font-size:25px}}
+  `;
+  document.head.appendChild(v601Style);
+  // One concise notification per short event burst; icon prefix and safe wrapping.
+  let ncb601LastNotice=0,ncb601NoticeTimer=null;
+  const originalPushToast=window.pushToast;
+  window.pushToast=function(message,urgent=false){
+    let text=String(message).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+    const icon=/bắt giữ|bị bắt|áp giải|phanh phui/i.test(text)?'🚨':/bổ nhiệm|tân bộ trưởng/i.test(text)?'🏛️':/báo chí|báo đăng|truyền thông/i.test(text)?'📰':/đề án|biểu quyết|thông qua|bác bỏ/i.test(text)?'🗳️':/ngân sách|trái phiếu|nguồn lực/i.test(text)?'💰':/lạm phát|giá cả|kinh tế/i.test(text)?'📈':/liên minh|phe phái|quyền lực/i.test(text)?'⚖️':'📌';
+    text=text.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u,'');
+    text=`${icon} ${text}`;
+    if(text.length>112)text=text.slice(0,109).replace(/[\s,;:.!?-]+$/,'')+'…';
+    const now=Date.now();
+    // Suppress duplicate cascades from multiple log hooks fired for the same event.
+    if(now-ncb601LastNotice<650){if(ncb601NoticeTimer)clearTimeout(ncb601NoticeTimer);return;}
+    ncb601LastNotice=now;
+    if(typeof originalPushToast==='function')originalPushToast(text,urgent);else if(typeof window.showToast==='function')window.showToast(text);
+  };
+  // Rebind the public entry points to the compact implementations.
+  window.openAppointModal=()=>openAppointmentRound();
 
   // Hook lifecycle without polling or MutationObserver.
   const oldInit=window.initGame;
-  if(typeof oldInit==='function')window.initGame=function(){ensureState(true);const result=oldInit.apply(this,arguments);S.ministers.forEach((m,i)=>{if(m&&!m.name.includes(' '))m.name=FULL_NAMES[i]||m.name;});S.ncbV6WeekStart=snapshot();S.ncbV6WeekStartRound=Number(S.round)||1;mountNavigation();updateNameVersionUI();return result;};
+  if(typeof oldInit==='function')window.initGame=function(){ensureState(true);const result=oldInit.apply(this,arguments);S.ministers.forEach((m,i)=>{if(m&&(!String(m.name||'').trim()||/^(Ông|Bà)\s+/i.test(String(m.name))))m.name=FULL_NAMES[i]||m.name;});S.ncbV6WeekStart=snapshot();S.ncbV6WeekStartRound=Number(S.round)||1;mountNavigation();updateNameVersionUI();return result;};
   const oldStart=window.startRound;
   if(typeof oldStart==='function')window.startRound=function(proposal,topic,sponsorId,isNoConfidence){
     if(S.ncbV6PendingPolicy && !isNoConfidence){const p=S.ncbV6PendingPolicy;proposal=`${p.name} – ${p.scale}`;topic='economy';sponsorId=-1;S.ncbV6ActiveProposalPolicy=p;S.ncbV6PendingPolicy=null;}
@@ -3940,7 +3991,7 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
   const oldCast=window.castPlayerVote;
   if(typeof oldCast==='function')window.castPlayerVote=function(){const result=oldCast.apply(this,arguments);setTimeout(finishWeek,1900);return result;};
   const oldLoad=window.loadGameFromObject;
-  if(typeof oldLoad==='function')window.loadGameFromObject=function(data){const ok=oldLoad.apply(this,arguments);if(ok){ensureState(false);S.ncbV6WeekStart=snapshot();S.ncbV6WeekStartRound=Number(S.round)||1;S.ministers.forEach((m,i)=>{if(m&&!String(m.name||'').includes(' '))m.name=FULL_NAMES[i]||m.name;});setTimeout(()=>{mountNavigation();updateNameVersionUI();},50);}return ok;};
+  if(typeof oldLoad==='function')window.loadGameFromObject=function(data){const ok=oldLoad.apply(this,arguments);if(ok){ensureState(false);S.ncbV6WeekStart=snapshot();S.ncbV6WeekStartRound=Number(S.round)||1;S.ministers.forEach((m,i)=>{if(m&&(!String(m.name||'').trim()||/^(Ông|Bà)\s+/i.test(String(m.name))))m.name=FULL_NAMES[i]||m.name;});setTimeout(()=>{mountNavigation();updateNameVersionUI();},50);}return ok;};
   const oldAddLog=window.addLog;
   if(typeof oldAddLog==='function')window.addLog=function(message){appendWeekLog(message);return oldAddLog.apply(this,arguments);};
   const oldDrawRoom=window.drawRoom;
@@ -3991,7 +4042,7 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
   window.addEventListener('beforeunload',()=>{try{window.saveGameToStorage?.();}catch(_){}});
 
   window.NCBV6={
-    version:'6.0',openGovernment,openPolitics,openEconomy,openPress,openJournal,resources,resourceAction,
+    version:'6.0.1',openGovernment,openPolitics,openEconomy,openPress,openJournal,resources,resourceAction,
     finishWeek,resolveScandal:resolveScandalV6,openAppointmentRound,addPress,addEvent,
     moneyCost,snapshot,showWeekReport
   };
