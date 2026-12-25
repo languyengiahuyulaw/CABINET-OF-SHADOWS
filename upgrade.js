@@ -1,5 +1,5 @@
 /*
- * NỘI CÁC BÓNG ĐÊM — V6.2.4 PATCH
+ * NỘI CÁC BÓNG ĐÊM — V6.2.5 PATCH
  * Preserves the original NPC appearance and drawing functions from the base game.
  * Loaded by index.html after the core game's inline scripts.
  * Does not replace game state, voting, appointments, scandal, save, or week systems.
@@ -11,7 +11,7 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas && canvas.getContext('2d');
   if (!S || !canvas || !ctx) {
-    console.error('[NCB V6.2.4] Patch not loaded: core state or Canvas is missing.');
+    console.error('[NCB V6.2.5] Patch not loaded: core state or Canvas is missing.');
     return;
   }
 
@@ -49,7 +49,7 @@
 
 
 
-  // V6.2.4 — Draw exterior details only inside the two original V6.0 arched window openings.
+  // V6.2.5 — Draw exterior details only inside the two original V6.0 arched window openings.
   // Coordinates are taken directly from the original drawRoom(): (112,48,88,102) and (760,48,88,102).
   // No additional window frame or window-shaped panel is created.
   function drawExteriorWindowScene(W, H, time, protestOn, pressOn) {
@@ -193,22 +193,28 @@
   }
 
   const originalDrawRoom = window.drawRoom;
-  if (typeof originalDrawRoom === 'function' && !originalDrawRoom.__ncbV624Exterior) {
+  if (typeof originalDrawRoom === 'function' && !originalDrawRoom.__ncbV625Exterior) {
     const wrappedDrawRoom = function(W,H) {
+      const width = Number(W) || canvas.width;
+      const height = Number(H) || canvas.height;
       const result = originalDrawRoom.apply(this, arguments);
+
+      // index.html's applyNightLighting() paints rectangular blue overlays over both panes.
+      // Repaint the pane contents AFTER that lighting layer, clipped to the exact arched
+      // inner path used by index.html: (112,48,88,102) and (760,48,88,102).
       drawExteriorWindowScene(
-        Number(W)||canvas.width,
-        Number(H)||canvas.height,
+        width,
+        height,
         Number(S.time)||0,
         !!S.ncb2ProtestActive,
         !!S.ncb2PressActive
       );
       return result;
     };
-    wrappedDrawRoom.__ncbV624Exterior = true;
+    wrappedDrawRoom.__ncbV625Exterior = true;
     window.drawRoom = wrappedDrawRoom;
   } else if (typeof originalDrawRoom !== 'function') {
-    console.warn('[NCB V6.2.4] Original drawRoom not found; exterior window effects were not attached.');
+    console.error('[NCB V6.2.5] Cannot attach: original window.drawRoom is missing.');
   }
 
   // Weekly protest and press state. Money costs use the game's inflation helper.
@@ -333,7 +339,7 @@
 
   // Initial mount after the DOM has been parsed.
   mountProtestButton();
-  if(window.NCBV6) window.NCBV6.version='6.2.4';
-  window.NCBV62Patch={version:'6.2.4',status:'loaded',checkProtest,checkPressSiege,refreshUI};
-  console.info('[NCB V6.2.4] New room, original NPCs, lighting and protest/press fixes loaded.');
+  if(window.NCBV6) window.NCBV6.version='6.2.5';
+  window.NCBV62Patch={version:'6.2.5',status:'loaded',checkProtest,checkPressSiege,refreshUI};
+  console.info('[NCB V6.2.5] New room, original NPCs, lighting and protest/press fixes loaded.');
 })();
