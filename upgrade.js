@@ -1,5 +1,5 @@
 /*
- * NỘI CÁC BÓNG ĐÊM — V6.2.3 PATCH
+ * NỘI CÁC BÓNG ĐÊM — V6.2.4 PATCH
  * Preserves the original NPC appearance and drawing functions from the base game.
  * Loaded by index.html after the core game's inline scripts.
  * Does not replace game state, voting, appointments, scandal, save, or week systems.
@@ -11,7 +11,7 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas && canvas.getContext('2d');
   if (!S || !canvas || !ctx) {
-    console.error('[NCB V6.2.3] Patch not loaded: core state or Canvas is missing.');
+    console.error('[NCB V6.2.4] Patch not loaded: core state or Canvas is missing.');
     return;
   }
 
@@ -48,18 +48,20 @@
   // NPC renderer and all non-room patch systems remain unchanged.
 
 
-  // V6.2.3 — Night exterior and context-sensitive silhouettes inside the original arched windows.
-  // Wrap the original renderer rather than replacing it; ministers and room layout remain untouched.
+
+  // V6.2.4 — Draw exterior details only inside the two original V6.0 arched window openings.
+  // Coordinates are taken directly from the original drawRoom(): (112,48,88,102) and (760,48,88,102).
+  // No additional window frame or window-shaped panel is created.
   function drawExteriorWindowScene(W, H, time, protestOn, pressOn) {
     const sx = W / W0, sy = H / H0;
     ctx.save();
     ctx.setTransform(sx, 0, 0, sy, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    function drawWindow(x, y, w, h, index) {
+    function drawInsideOriginalOpening(x, y, w, h, index) {
       ctx.save();
 
-      // Match the exact arched inner opening used by the original V6.0 drawRoom().
+      // This is the same inner path as archedWindow() in the V6.0 source.
       ctx.beginPath();
       ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0);
       ctx.lineTo(x + w, y + h);
@@ -67,115 +69,111 @@
       ctx.closePath();
       ctx.clip();
 
-      // Night sky and distant city.
-      const sky = ctx.createLinearGradient(0, y, 0, y + h);
-      sky.addColorStop(0, '#07152d');
-      sky.addColorStop(0.58, '#142b48');
-      sky.addColorStop(1, '#263449');
+      const sky = ctx.createLinearGradient(x, y, x, y + h);
+      sky.addColorStop(0, '#08172d');
+      sky.addColorStop(.58, '#142b45');
+      sky.addColorStop(1, '#26364a');
       ctx.fillStyle = sky;
-      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.fillRect(x, y, w, h);
 
-      // Stars and crescent moon.
-      ctx.fillStyle = 'rgba(226,238,255,.9)';
-      [[.16,.20],[.35,.13],[.54,.25],[.77,.16],[.86,.34],[.28,.39]].forEach((p,i) => {
-        const twinkle = reducedMotion ? 1 : .55 + .45 * Math.abs(Math.sin(time * 1.7 + i + index));
-        ctx.globalAlpha = twinkle;
-        ctx.fillRect(Math.round(x + p[0]*w), Math.round(y + p[1]*h), 2, 2);
-      });
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#f6e7b0';
+      // Moon and sparse stars.
+      ctx.fillStyle = '#f8e8ac';
       ctx.beginPath();
-      ctx.arc(x + w*.77, y + h*.24, 8, 0, Math.PI*2);
+      ctx.arc(x + w*.76, y + h*.25, 7, 0, Math.PI*2);
       ctx.fill();
       ctx.fillStyle = '#10213a';
       ctx.beginPath();
-      ctx.arc(x + w*.81, y + h*.20, 7, 0, Math.PI*2);
+      ctx.arc(x + w*.81, y + h*.21, 6.5, 0, Math.PI*2);
       ctx.fill();
 
-      // Distant skyline.
+      const stars = [[.16,.20],[.35,.13],[.54,.25],[.86,.34],[.28,.39]];
+      stars.forEach((p,i) => {
+        const twinkle = reducedMotion ? .85 : .55 + .45*Math.abs(Math.sin(time*1.7+i+index));
+        ctx.globalAlpha = twinkle;
+        ctx.fillStyle = '#e7efff';
+        ctx.fillRect(Math.round(x+p[0]*w), Math.round(y+p[1]*h), 2, 2);
+      });
+      ctx.globalAlpha = 1;
+
+      // Distant skyline remains low in the window so it does not compete with the room.
       ctx.fillStyle = '#101c2b';
-      const buildings = [
+      [
         [.00,.72,.16,.28],[.13,.65,.15,.35],[.28,.75,.13,.25],
         [.43,.67,.17,.33],[.62,.73,.12,.27],[.75,.63,.15,.37],[.89,.71,.13,.29]
-      ];
-      buildings.forEach((b,i) => {
+      ].forEach((b,i) => {
         ctx.fillRect(x+b[0]*w, y+b[1]*h, b[2]*w, b[3]*h);
         if (i%2===0) {
-          ctx.fillStyle = 'rgba(242,190,95,.45)';
+          ctx.fillStyle = 'rgba(242,190,95,.42)';
           ctx.fillRect(x+(b[0]+.04)*w, y+(b[1]+.07)*h, 2, 3);
           ctx.fillStyle = '#101c2b';
         }
       });
 
-      // Moving human silhouettes. Their motion is deterministic and low-amplitude.
       function person(px, baseY, scale, phase, raisedArm, color) {
-        const bob = reducedMotion ? 0 : Math.sin(time*4.2 + phase + index*.8) * 2.1;
-        const headY = baseY - 12*scale + bob;
+        const bob = reducedMotion ? 0 : Math.sin(time*4.1+phase+index*.8)*1.7;
+        const hy = baseY-12*scale+bob;
         ctx.fillStyle = color;
-        ctx.fillRect(px-3*scale, headY, 6*scale, 6*scale);
-        ctx.fillRect(px-4*scale, headY+6*scale, 8*scale, 10*scale);
-        ctx.fillRect(px-4*scale, headY+15*scale, 3*scale, 7*scale);
-        ctx.fillRect(px+1*scale, headY+15*scale, 3*scale, 7*scale);
+        ctx.fillRect(px-3*scale,hy,6*scale,6*scale);
+        ctx.fillRect(px-4*scale,hy+6*scale,8*scale,10*scale);
+        ctx.fillRect(px-4*scale,hy+15*scale,3*scale,7*scale);
+        ctx.fillRect(px+1*scale,hy+15*scale,3*scale,7*scale);
         if (raisedArm) {
-          ctx.fillRect(px-7*scale, headY+5*scale, 3*scale, 8*scale);
-          ctx.fillRect(px-8*scale, headY-1*scale, 3*scale, 5*scale);
+          ctx.fillRect(px-7*scale,hy+5*scale,3*scale,8*scale);
+          ctx.fillRect(px-8*scale,hy-1*scale,3*scale,5*scale);
         } else {
-          ctx.fillRect(px+4*scale, headY+6*scale, 3*scale, 8*scale);
+          ctx.fillRect(px+4*scale,hy+6*scale,3*scale,8*scale);
         }
       }
 
       if (protestOn) {
-        const crowdColor = '#050b13';
-        const crowd = [.12,.27,.42,.57,.72,.87];
-        crowd.forEach((p,i) => person(x+p*w, y+h*.91, .78+(i%2)*.12, i*1.4, i%2===0, crowdColor));
-
-        // A few small placards, with no legible text to avoid visual clutter.
-        ctx.fillStyle = '#17202b';
+        [.12,.27,.42,.57,.72,.87].forEach((p,i) =>
+          person(x+p*w,y+h*.92,.68+(i%2)*.08,i*1.4,i%2===0,'#050b13')
+        );
+        // Placards stay small and unlettered.
         [.30,.64].forEach((p,i) => {
-          const lift = reducedMotion ? 0 : Math.sin(time*3.6+i+index)*2;
-          ctx.fillRect(x+p*w, y+h*.67+lift, 13, 8);
-          ctx.fillRect(x+(p+.035)*w, y+h*.75+lift, 2, 8);
+          const lift = reducedMotion ? 0 : Math.sin(time*3.4+i+index)*1.4;
+          ctx.fillStyle = '#17202b';
+          ctx.fillRect(x+p*w,y+h*.68+lift,11,7);
+          ctx.fillRect(x+(p+.03)*w,y+h*.75+lift,2,7);
         });
 
-        // Police beacon: alternating red/blue, reflected softly within the window only.
-        const pulse = reducedMotion ? .45 : (Math.sin(time*5.5+index*1.3)+1)/2;
-        ctx.globalAlpha = .12 + pulse*.20;
+        // Red/blue police beacon glow, constrained by the original arched opening.
+        const pulse = reducedMotion ? .4 : (Math.sin(time*5+index*1.2)+1)/2;
+        ctx.globalAlpha = .10 + pulse*.15;
         ctx.fillStyle = pulse>.5 ? '#ef3340' : '#2878ff';
-        ctx.fillRect(x+w*.02, y+h*.82, w*.96, h*.18);
+        ctx.fillRect(x,y+h*.82,w,h*.18);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = pulse>.5 ? '#ff334b' : '#3b82f6';
-        ctx.fillRect(x+w*(index===0?.12:.78), y+h*.84, 8, 3);
+        ctx.fillStyle = pulse>.5 ? '#ff4050' : '#438bff';
+        ctx.fillRect(x+w*(index===0?.10:.78),y+h*.84,7,3);
       }
 
       if (pressOn) {
-        const pressColor = '#080d16';
         [.20,.43,.67,.84].forEach((p,i) => {
-          person(x+p*w, y+h*.92, .82, i*1.8+2, false, pressColor);
-          // Camera silhouette held at face height.
-          const bob = reducedMotion ? 0 : Math.sin(time*3.8+i+index)*1.5;
+          person(x+p*w,y+h*.92,.72,i*1.8+2,false,'#080d16');
+          const bob = reducedMotion ? 0 : Math.sin(time*3.7+i+index)*1.1;
           ctx.fillStyle = '#0b111c';
-          ctx.fillRect(x+p*w+2, y+h*.77+bob, 8, 5);
-          ctx.fillRect(x+p*w+8, y+h*.78+bob, 3, 3);
+          ctx.fillRect(x+p*w+1,y+h*.77+bob,8,5);
+          ctx.fillRect(x+p*w+7,y+h*.78+bob,3,3);
         });
 
-        // Intermittent camera flashes; independent phases prevent synchronized flashing.
         [.20,.43,.67,.84].forEach((p,i) => {
-          const phase = (time*1.15 + i*.31 + index*.17) % 1;
-          const flash = reducedMotion ? 0 : (phase < .055 ? (1-phase/.055) : 0);
-          if (flash > 0) {
-            ctx.globalAlpha = flash*.9;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(x+p*w+8, y+h*.73, 5, 4);
-            ctx.fillRect(x+p*w+5, y+h*.70, 11, 2);
-            ctx.globalAlpha = flash*.16;
-            ctx.fillRect(x+p*w-8, y+h*.61, 28, 25);
+          const phase = (time*1.1+i*.31+index*.17)%1;
+          const flash = reducedMotion ? 0 : (phase<.05 ? 1-phase/.05 : 0);
+          if (flash>0) {
+            ctx.globalAlpha = flash*.82;
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x+p*w+7,y+h*.73,4,3);
+            ctx.globalAlpha = flash*.13;
+            ctx.fillRect(x+p*w-5,y+h*.62,20,20);
             ctx.globalAlpha = 1;
           }
         });
       }
 
-      // Keep the original window's wooden crossbars visible above the exterior scene.
       ctx.restore();
+
+      // Repaint only the two original wooden muntins, in their original positions.
+      // Do not draw another arch/frame; the original frame remains untouched.
       ctx.save();
       ctx.strokeStyle = '#a67444';
       ctx.lineWidth = 4;
@@ -189,13 +187,13 @@
       ctx.restore();
     }
 
-    drawWindow(112,48,88,102,0);
-    drawWindow(760,48,88,102,1);
+    drawInsideOriginalOpening(112,48,88,102,0);
+    drawInsideOriginalOpening(760,48,88,102,1);
     ctx.restore();
   }
 
   const originalDrawRoom = window.drawRoom;
-  if (typeof originalDrawRoom === 'function' && !originalDrawRoom.__ncbV623Exterior) {
+  if (typeof originalDrawRoom === 'function' && !originalDrawRoom.__ncbV624Exterior) {
     const wrappedDrawRoom = function(W,H) {
       const result = originalDrawRoom.apply(this, arguments);
       drawExteriorWindowScene(
@@ -207,10 +205,10 @@
       );
       return result;
     };
-    wrappedDrawRoom.__ncbV623Exterior = true;
+    wrappedDrawRoom.__ncbV624Exterior = true;
     window.drawRoom = wrappedDrawRoom;
   } else if (typeof originalDrawRoom !== 'function') {
-    console.warn('[NCB V6.2.3] Original drawRoom not found; exterior window effects were not attached.');
+    console.warn('[NCB V6.2.4] Original drawRoom not found; exterior window effects were not attached.');
   }
 
   // Weekly protest and press state. Money costs use the game's inflation helper.
@@ -335,7 +333,7 @@
 
   // Initial mount after the DOM has been parsed.
   mountProtestButton();
-  if(window.NCBV6) window.NCBV6.version='6.2.3';
-  window.NCBV62Patch={version:'6.2.3',status:'loaded',checkProtest,checkPressSiege,refreshUI};
-  console.info('[NCB V6.2.3] New room, original NPCs, lighting and protest/press fixes loaded.');
+  if(window.NCBV6) window.NCBV6.version='6.2.4';
+  window.NCBV62Patch={version:'6.2.4',status:'loaded',checkProtest,checkPressSiege,refreshUI};
+  console.info('[NCB V6.2.4] New room, original NPCs, lighting and protest/press fixes loaded.');
 })();
