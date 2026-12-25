@@ -1,5 +1,5 @@
 /*
- * NỘI CÁC BÓNG ĐÊM — V6.2.5 PATCH
+ * NỘI CÁC BÓNG ĐÊM — V6.2.6 PATCH
  * Preserves the original NPC appearance and drawing functions from the base game.
  * Loaded by index.html after the core game's inline scripts.
  * Does not replace game state, voting, appointments, scandal, save, or week systems.
@@ -11,7 +11,7 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas && canvas.getContext('2d');
   if (!S || !canvas || !ctx) {
-    console.error('[NCB V6.2.5] Patch not loaded: core state or Canvas is missing.');
+    console.error('[NCB V6.2.6] Patch not loaded: core state or Canvas is missing.');
     return;
   }
 
@@ -49,172 +49,192 @@
 
 
 
-  // V6.2.5 — Draw exterior details only inside the two original V6.0 arched window openings.
-  // Coordinates are taken directly from the original drawRoom(): (112,48,88,102) and (760,48,88,102).
-  // No additional window frame or window-shaped panel is created.
-  function drawExteriorWindowScene(W, H, time, protestOn, pressOn) {
-    const sx = W / W0, sy = H / H0;
+
+  // V6.2.6 — Rebuild BOTH windows from a clean wall surface.
+  // Coordinates are the exact 960x540 room coordinates from the uploaded index.html.
+  // We deliberately use the canvas backing dimensions and reset the transform to identity
+  // after the original drawRoom/applyNightLighting chain has completed.
+  function drawRebuiltWindows(protestOn, pressOn) {
+    const sx = canvas.width / W0;
+    const sy = canvas.height / H0;
+    const time = Number(S.time) || 0;
+
     ctx.save();
-    ctx.setTransform(sx, 0, 0, sy, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    function drawInsideOriginalOpening(x, y, w, h, index) {
-      ctx.save();
+    const specs = [
+      { x: 112, y: 48, w: 88, h: 102, side: 0 },
+      { x: 760, y: 48, w: 88, h: 102, side: 1 }
+    ];
 
-      // This is the same inner path as archedWindow() in the V6.0 source.
+    function pathForWindow(x, y, w, h, radiusOffset = 0) {
+      const r = w / 2 + radiusOffset;
       ctx.beginPath();
-      ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0);
-      ctx.lineTo(x + w, y + h);
-      ctx.lineTo(x, y + h);
+      ctx.arc((x + w / 2) * sx, (y + w / 2) * sy, r * sx, Math.PI, 0);
+      ctx.lineTo((x + w + radiusOffset) * sx, (y + h + radiusOffset) * sy);
+      ctx.lineTo((x - radiusOffset) * sx, (y + h + radiusOffset) * sy);
       ctx.closePath();
+    }
+
+    function drawOne(spec) {
+      const {x,y,w,h,side} = spec;
+      const X=x*sx, Y=y*sy, WW=w*sx, HH=h*sy;
+
+      // 1) Erase every old pane/frame/rectangular night overlay in this exact window zone.
+      // Restore the darkened wall tone and its subtle vertical wall seams.
+      const wall = ctx.createLinearGradient(0, Y-8*sy, 0, Y+(h+10)*sy);
+      wall.addColorStop(0, '#3b382f');
+      wall.addColorStop(1, '#353128');
+      ctx.fillStyle = wall;
+      ctx.fillRect((x-10)*sx, (y-10)*sy, (w+20)*sx, (h+20)*sy);
+      ctx.fillStyle = 'rgba(12,10,8,.10)';
+      for (let px = x-8; px < x+w+8; px += 24) {
+        ctx.fillRect(px*sx, (y-8)*sy, 1.5*sx, (h+16)*sy);
+      }
+
+      // 2) New wooden outer arch and inner opening. No rectangular pane is left behind.
+      ctx.save();
+      ctx.fillStyle = '#49301c';
+      pathForWindow(x,y,w,h,8);
+      ctx.fill();
+
+      ctx.fillStyle = '#a67444';
+      pathForWindow(x,y,w,h,4);
+      ctx.fill();
+
+      ctx.save();
+      pathForWindow(x,y,w,h,0);
       ctx.clip();
 
-      const sky = ctx.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, '#08172d');
-      sky.addColorStop(.58, '#142b45');
-      sky.addColorStop(1, '#26364a');
+      // 3) Night sky fills only the arched glass aperture.
+      const sky = ctx.createLinearGradient(0, Y, 0, Y+HH);
+      sky.addColorStop(0, '#07152b');
+      sky.addColorStop(.58, '#132943');
+      sky.addColorStop(1, '#25364a');
       ctx.fillStyle = sky;
-      ctx.fillRect(x, y, w, h);
+      ctx.fillRect(X,Y,WW,HH);
 
-      // Moon and sparse stars.
-      ctx.fillStyle = '#f8e8ac';
-      ctx.beginPath();
-      ctx.arc(x + w*.76, y + h*.25, 7, 0, Math.PI*2);
-      ctx.fill();
+      // Moon and stars.
+      const moonX = X + WW*.76;
+      const moonY = Y + HH*.25;
+      ctx.fillStyle = '#f7e7a5';
+      ctx.beginPath(); ctx.arc(moonX, moonY, 7*sx, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = '#10213a';
-      ctx.beginPath();
-      ctx.arc(x + w*.81, y + h*.21, 6.5, 0, Math.PI*2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(moonX+4*sx, moonY-3*sy, 6.5*sx, 0, Math.PI*2); ctx.fill();
 
-      const stars = [[.16,.20],[.35,.13],[.54,.25],[.86,.34],[.28,.39]];
+      const stars = [[.16,.20],[.35,.13],[.54,.25],[.86,.34],[.28,.39],[.62,.12]];
       stars.forEach((p,i) => {
-        const twinkle = reducedMotion ? .85 : .55 + .45*Math.abs(Math.sin(time*1.7+i+index));
-        ctx.globalAlpha = twinkle;
-        ctx.fillStyle = '#e7efff';
-        ctx.fillRect(Math.round(x+p[0]*w), Math.round(y+p[1]*h), 2, 2);
+        ctx.globalAlpha = reducedMotion ? .8 : .48 + .42*Math.abs(Math.sin(time*1.7+i+side));
+        ctx.fillStyle = '#e8f0ff';
+        ctx.fillRect(Math.round(X+p[0]*WW), Math.round(Y+p[1]*HH), Math.max(1,2*sx), Math.max(1,2*sy));
       });
       ctx.globalAlpha = 1;
 
-      // Distant skyline remains low in the window so it does not compete with the room.
-      ctx.fillStyle = '#101c2b';
-      [
-        [.00,.72,.16,.28],[.13,.65,.15,.35],[.28,.75,.13,.25],
-        [.43,.67,.17,.33],[.62,.73,.12,.27],[.75,.63,.15,.37],[.89,.71,.13,.29]
-      ].forEach((b,i) => {
-        ctx.fillRect(x+b[0]*w, y+b[1]*h, b[2]*w, b[3]*h);
+      // Distant skyline, kept in the lower third of the window.
+      const buildings = [
+        [.00,.73,.14,.27],[.13,.65,.14,.35],[.27,.75,.13,.25],
+        [.40,.68,.16,.32],[.57,.74,.12,.26],[.70,.64,.15,.36],[.86,.72,.14,.28]
+      ];
+      buildings.forEach((b,i) => {
+        ctx.fillStyle = '#0b1a2a';
+        ctx.fillRect(X+b[0]*WW,Y+b[1]*HH,b[2]*WW,b[3]*HH);
         if (i%2===0) {
-          ctx.fillStyle = 'rgba(242,190,95,.42)';
-          ctx.fillRect(x+(b[0]+.04)*w, y+(b[1]+.07)*h, 2, 3);
-          ctx.fillStyle = '#101c2b';
+          ctx.fillStyle = 'rgba(242,190,95,.38)';
+          ctx.fillRect(X+(b[0]+.04)*WW,Y+(b[1]+.07)*HH,Math.max(1,2*sx),Math.max(1,3*sy));
         }
       });
 
-      function person(px, baseY, scale, phase, raisedArm, color) {
-        const bob = reducedMotion ? 0 : Math.sin(time*4.1+phase+index*.8)*1.7;
-        const hy = baseY-12*scale+bob;
+      function person(px, baseY, scale, phase, raise, color) {
+        const bob = reducedMotion ? 0 : Math.sin(time*4.1+phase+side*.8)*1.5*sy;
+        const headY = baseY-12*scale*sy+bob;
         ctx.fillStyle = color;
-        ctx.fillRect(px-3*scale,hy,6*scale,6*scale);
-        ctx.fillRect(px-4*scale,hy+6*scale,8*scale,10*scale);
-        ctx.fillRect(px-4*scale,hy+15*scale,3*scale,7*scale);
-        ctx.fillRect(px+1*scale,hy+15*scale,3*scale,7*scale);
-        if (raisedArm) {
-          ctx.fillRect(px-7*scale,hy+5*scale,3*scale,8*scale);
-          ctx.fillRect(px-8*scale,hy-1*scale,3*scale,5*scale);
+        ctx.fillRect(px-3*scale*sx,headY,6*scale*sx,6*scale*sy);
+        ctx.fillRect(px-4*scale*sx,headY+6*scale*sy,8*scale*sx,10*scale*sy);
+        ctx.fillRect(px-4*scale*sx,headY+15*scale*sy,3*scale*sx,7*scale*sy);
+        ctx.fillRect(px+1*scale*sx,headY+15*scale*sy,3*scale*sx,7*scale*sy);
+        if (raise) {
+          ctx.fillRect(px-7*scale*sx,headY+5*scale*sy,3*scale*sx,8*scale*sy);
+          ctx.fillRect(px-8*scale*sx,headY-1*scale*sy,3*scale*sx,5*scale*sy);
         } else {
-          ctx.fillRect(px+4*scale,hy+6*scale,3*scale,8*scale);
+          ctx.fillRect(px+4*scale*sx,headY+6*scale*sy,3*scale*sx,8*scale*sy);
         }
       }
 
       if (protestOn) {
         [.12,.27,.42,.57,.72,.87].forEach((p,i) =>
-          person(x+p*w,y+h*.92,.68+(i%2)*.08,i*1.4,i%2===0,'#050b13')
+          person(X+p*WW,Y+HH*.94,.68+(i%2)*.08,i*1.4,i%2===0,'#050a12')
         );
-        // Placards stay small and unlettered.
         [.30,.64].forEach((p,i) => {
-          const lift = reducedMotion ? 0 : Math.sin(time*3.4+i+index)*1.4;
+          const lift = reducedMotion ? 0 : Math.sin(time*3.4+i+side)*1.4*sy;
           ctx.fillStyle = '#17202b';
-          ctx.fillRect(x+p*w,y+h*.68+lift,11,7);
-          ctx.fillRect(x+(p+.03)*w,y+h*.75+lift,2,7);
+          ctx.fillRect(X+p*WW,Y+HH*.68+lift,11*sx,7*sy);
+          ctx.fillRect(X+(p+.03)*WW,Y+HH*.75+lift,2*sx,7*sy);
         });
-
-        // Red/blue police beacon glow, constrained by the original arched opening.
-        const pulse = reducedMotion ? .4 : (Math.sin(time*5+index*1.2)+1)/2;
-        ctx.globalAlpha = .10 + pulse*.15;
+        const pulse = reducedMotion ? .45 : (Math.sin(time*5+side*1.2)+1)/2;
+        ctx.globalAlpha = .10 + pulse*.16;
         ctx.fillStyle = pulse>.5 ? '#ef3340' : '#2878ff';
-        ctx.fillRect(x,y+h*.82,w,h*.18);
+        ctx.fillRect(X,Y+HH*.82,WW,HH*.18);
         ctx.globalAlpha = 1;
         ctx.fillStyle = pulse>.5 ? '#ff4050' : '#438bff';
-        ctx.fillRect(x+w*(index===0?.10:.78),y+h*.84,7,3);
+        ctx.fillRect(X+WW*(side===0?.10:.78),Y+HH*.84,7*sx,3*sy);
       }
 
       if (pressOn) {
         [.20,.43,.67,.84].forEach((p,i) => {
-          person(x+p*w,y+h*.92,.72,i*1.8+2,false,'#080d16');
-          const bob = reducedMotion ? 0 : Math.sin(time*3.7+i+index)*1.1;
+          person(X+p*WW,Y+HH*.94,.72,i*1.8+2,false,'#080d16');
+          const bob = reducedMotion ? 0 : Math.sin(time*3.7+i+side)*1.1*sy;
           ctx.fillStyle = '#0b111c';
-          ctx.fillRect(x+p*w+1,y+h*.77+bob,8,5);
-          ctx.fillRect(x+p*w+7,y+h*.78+bob,3,3);
+          ctx.fillRect(X+p*WW+1*sx,Y+HH*.77+bob,8*sx,5*sy);
+          ctx.fillRect(X+p*WW+7*sx,Y+HH*.78+bob,3*sx,3*sy);
         });
-
         [.20,.43,.67,.84].forEach((p,i) => {
-          const phase = (time*1.1+i*.31+index*.17)%1;
+          const phase = (time*1.1+i*.31+side*.17)%1;
           const flash = reducedMotion ? 0 : (phase<.05 ? 1-phase/.05 : 0);
           if (flash>0) {
-            ctx.globalAlpha = flash*.82;
+            ctx.globalAlpha = flash*.9;
             ctx.fillStyle = '#fff';
-            ctx.fillRect(x+p*w+7,y+h*.73,4,3);
+            ctx.fillRect(X+p*WW+7*sx,Y+HH*.73,4*sx,3*sy);
             ctx.globalAlpha = flash*.13;
-            ctx.fillRect(x+p*w-5,y+h*.62,20,20);
+            ctx.fillRect(X+p*WW-5*sx,Y+HH*.62,20*sx,20*sy);
             ctx.globalAlpha = 1;
           }
         });
       }
 
-      ctx.restore();
+      ctx.restore(); // clip glass
 
-      // Repaint only the two original wooden muntins, in their original positions.
-      // Do not draw another arch/frame; the original frame remains untouched.
-      ctx.save();
+      // 4) Rebuild the wooden muntins and sill on top of the glass.
       ctx.strokeStyle = '#a67444';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = Math.max(2,4*sx);
       ctx.beginPath();
-      ctx.moveTo(x+w/2,y);
-      ctx.lineTo(x+w/2,y+h);
-      ctx.moveTo(x,y+h*.55);
-      ctx.lineTo(x+w,y+h*.55);
+      ctx.moveTo((x+w/2)*sx,Y);
+      ctx.lineTo((x+w/2)*sx,(y+h)*sy);
+      ctx.moveTo(X,(y+h*.55)*sy);
+      ctx.lineTo((x+w)*sx,(y+h*.55)*sy);
       ctx.stroke();
-      ctx.restore();
+
+      ctx.fillStyle = '#49301c';
+      ctx.fillRect((x-4)*sx,(y+h-2)*sy,(w+8)*sx,5*sy);
       ctx.restore();
     }
 
-    drawInsideOriginalOpening(112,48,88,102,0);
-    drawInsideOriginalOpening(760,48,88,102,1);
+    specs.forEach(drawOne);
     ctx.restore();
   }
 
-  const originalDrawRoom = window.drawRoom;
-  if (typeof originalDrawRoom === 'function' && !originalDrawRoom.__ncbV625Exterior) {
-    const wrappedDrawRoom = function(W,H) {
-      const width = Number(W) || canvas.width;
-      const height = Number(H) || canvas.height;
-      const result = originalDrawRoom.apply(this, arguments);
-
-      // index.html's applyNightLighting() paints rectangular blue overlays over both panes.
-      // Repaint the pane contents AFTER that lighting layer, clipped to the exact arched
-      // inner path used by index.html: (112,48,88,102) and (760,48,88,102).
-      drawExteriorWindowScene(
-        width,
-        height,
-        Number(S.time)||0,
-        !!S.ncb2ProtestActive,
-        !!S.ncb2PressActive
-      );
+  const priorDrawRoom = window.drawRoom;
+  if (typeof priorDrawRoom === 'function' && !priorDrawRoom.__ncbV626WindowRebuild) {
+    const rebuiltDrawRoom = function(W,H) {
+      const result = priorDrawRoom.apply(this, arguments);
+      // Use actual backing-store dimensions, not assumptions about CSS size or caller transforms.
+      drawRebuiltWindows(!!S.ncb2ProtestActive, !!S.ncb2PressActive);
       return result;
     };
-    wrappedDrawRoom.__ncbV625Exterior = true;
-    window.drawRoom = wrappedDrawRoom;
-  } else if (typeof originalDrawRoom !== 'function') {
-    console.error('[NCB V6.2.5] Cannot attach: original window.drawRoom is missing.');
+    rebuiltDrawRoom.__ncbV626WindowRebuild = true;
+    window.drawRoom = rebuiltDrawRoom;
+  } else if (typeof priorDrawRoom !== 'function') {
+    console.error('[NCB V6.2.6] Original drawRoom is missing; windows were not rebuilt.');
   }
 
   // Weekly protest and press state. Money costs use the game's inflation helper.
@@ -339,7 +359,7 @@
 
   // Initial mount after the DOM has been parsed.
   mountProtestButton();
-  if(window.NCBV6) window.NCBV6.version='6.2.5';
-  window.NCBV62Patch={version:'6.2.5',status:'loaded',checkProtest,checkPressSiege,refreshUI};
-  console.info('[NCB V6.2.5] New room, original NPCs, lighting and protest/press fixes loaded.');
+  if(window.NCBV6) window.NCBV6.version='6.2.6';
+  window.NCBV62Patch={version:'6.2.6',status:'loaded',checkProtest,checkPressSiege,refreshUI};
+  console.info('[NCB V6.2.6] New room, original NPCs, lighting and protest/press fixes loaded.');
 })();
