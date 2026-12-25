@@ -2366,7 +2366,7 @@ if ('serviceWorker' in navigator) {
 
   // Arrest sound: begin from the explicit Sa thải click gesture and play the whole asset once.
   let arrestAudio=null;
-  const arrestUrl='https://raw.githubusercontent.com/languyengiahuyulaw/CABINET-OF-SHADOWS/main/arrest-10s.mp3';
+  const arrestUrl='./arrest-10s.mp3';
   function playArrestAudio(){try{if(arrestAudio){arrestAudio.pause();arrestAudio.currentTime=0}else{arrestAudio=new Audio(arrestUrl);arrestAudio.preload='auto'}arrestAudio.volume=1;window.CabinetMusicManager?.beginArrest();const finish=()=>window.CabinetMusicManager?.endArrest();const p=arrestAudio.play();if(p&&p.catch)p.catch(()=>press('Không phát được arrest-10s.mp3: kiểm tra kết nối hoặc quyền phát âm thanh.',true));setTimeout(()=>{if(arrestAudio&&!arrestAudio.paused){arrestAudio.pause();try{arrestAudio.currentTime=0}catch(_){}}finish()},10000);}catch(e){window.CabinetMusicManager?.endArrest();press('Không thể tải âm thanh áp giải.',true)}}
   const oldExecute=window.executeFireMinister;
   if(typeof oldExecute==='function')window.executeFireMinister=function(m){const legal=!!m&&m.scandal&&m.scandalType==='legal';const r=oldExecute.apply(this,arguments);if(legal){playArrestAudio();press(`CƠ QUAN CSĐT BỘ CÔNG AN: Thi hành lệnh bắt Bộ trưởng ${m.name||m.role} về ${m.crimeName||m.scandalDescription||'hành vi vi phạm pháp luật'}.`,true);const ov=$('ncbArrestOverlay');if(ov){ov.classList.add('active');ov.style.setProperty('--spot-x',`${Math.round((m.nx||.5)*100)}%`);ov.style.setProperty('--spot-y',`${Math.round((m.ny||.55)*100)}%`);}}return r};
@@ -4049,5 +4049,8 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
 })();
 
 </script>
+<script src="./upgrade.js"></script>
+</body>
+</html>
 </body>
 </html>
