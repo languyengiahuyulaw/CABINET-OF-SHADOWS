@@ -1,6 +1,6 @@
 /*
  * NỘI CÁC BÓNG ĐÊM — V6.2 PATCH
- * Integrates the Chibi 16-bit presentation layer with the supplied V6.0.1 game.
+ * Preserves the original NPC appearance and drawing functions from the base game.
  * Loaded by index.html after the core game's inline scripts.
  * Does not replace game state, voting, appointments, scandal, save, or week systems.
  */
@@ -170,100 +170,6 @@
     ctx.restore();
   }
 
-  function isFemale(m) {
-    if (m && (m.gender === 'female' || m.gender === 'nữ')) return true;
-    if (m && (m.gender === 'male' || m.gender === 'nam')) return false;
-    const n = String(m && m.name || '').trim();
-    return /^(bà|cô|chị)\b/i.test(n) || /\b(Thảo|Hương|Mai|Lan|Linh|Yến|Trang|Uyên|Diệp|Hân|Trâm|Bích|Trúc|Ánh|Ngọc|Hà|Vy|My|Chi|Loan|Nhung|Phương|Thùy|Duyên|Quỳnh|Oanh|Nhi|An)\b/i.test(n);
-  }
-
-  function drawMinisterV62(m, W, H) {
-    if (!m) return;
-    W = Number(W) || canvas.width || W0;
-    H = Number(H) || canvas.height || H0;
-    const scale = clamp(Math.min(W/W0,H/H0),0.38,1.35);
-    let x=m.nx*W, y=m.ny*H;
-    const arrest=S.arrestSequence && S.arrestSequence.ministerId===m.id ? S.arrestSequence : null;
-    if (arrest && arrest.elapsed>=6.4) {
-      const t=clamp((arrest.elapsed-6.4)/Math.max(.01,arrest.duration-6.4),0,1), k=t*t*(3-2*t);
-      x+=(W*.5-x)*k; y+=(H*.12-y)*k;
-    }
-    if (m.shakeTimer>0) { x+=(Math.random()-.5)*5*scale; }
-    else if (m.fearReaction) { x+=Math.sin((S.time||0)*31+(m.id||0))*1.5*scale; y+=Math.sin((S.time||0)*25+(m.id||0))*0.5*scale; }
-
-    ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.scale(scale,scale);
-    const faction=FACTION[m.faction]||FACTION.economy;
-    const female=isFemale(m);
-    const dress=female && (m.faction==='populist' || m.outfitType==='dress');
-    const mood=(typeof getMood==='function') ? getMood(m.support) : (Number(m.support)>=65?'support':Number(m.support)<40?'oppose':'undecided');
-    const skin=m.skin||'#f1c29b';
-    const hair=m.hair||'#241811';
-    const suit=female?(dress?'#167e78':'#743a68'):(m.suit||'#263f70');
-
-    if (S.selectedId===m.id || S.hoveredId===m.id || S.sponsorId===m.id) {
-      ctx.strokeStyle=S.selectedId===m.id?'#ffe36b':(S.sponsorId===m.id?'#d5a8ff':'#f6d36e');
-      ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(0,-7,30,0,Math.PI*2); ctx.stroke();
-    }
-    const P=(a,b,c,d,col)=>pixel(a*3,b*3,c*3,d*3,col);
-    if (m.vacant) {
-      ctx.strokeStyle='rgba(255,240,215,.8)'; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.strokeRect(-25,-24,50,58); ctx.setLineDash([]);
-      ctx.fillStyle='#f7c1b8'; ctx.font='bold 18px VT323'; ctx.textAlign='center';
-      ctx.fillText(m.vacancyReason==='inventory'?'ĐÃ BỊ BẮT':'GHẾ TRỐNG',0,13); ctx.restore(); return;
-    }
-
-    // Body and clothes: male suit, female suit, or female dress.
-    P(-8,1,16,11,suit);
-    if (dress) {
-      P(-9,7,18,8,'#126d68'); P(-8,14,16,2,'#0b514f');
-      P(-2,1,4,4,'#f1d4b1');
-      P(-8,4,16,2,'#e8ca62');
-    } else if (female) {
-      P(-8,1,16,3,'#8b4b79'); P(-3,2,6,9,'#f5e9dc'); P(-2,5,4,2,'#d8b95e');
-      P(-8,10,16,2,'#512849');
-    } else {
-      P(-3,1,6,10,'#f5eee3'); P(-1,2,2,8,faction.tie); P(-8,2,3,5,'#20365f'); P(5,2,3,5,'#20365f');
-    }
-    P(-9,3,2,6,skin); P(7,3,2,6,skin);
-
-    // Head, hair, face.
-    P(-8,-17,16,15,skin); P(-7,-3,14,3,skin);
-    P(-9,-19,18,5,hair); P(-9,-16,3,12,hair); P(6,-16,3,12,hair);
-    if (female) { P(-10,-15,3,17,hair); P(7,-15,3,17,hair); P(-8,-21,16,3,hair); }
-    else { P(5,-18,4,5,hair); }
-    const blink=((Number(S.time)||0)+(Number(m.id)||0)*.61)%4 < .13;
-    P(-4,-11,3,blink?1:3,'#17131a'); P(2,-11,3,blink?1:3,'#17131a');
-    if (m.hasGlasses && !female) {
-      ctx.strokeStyle='#c7d1df'; ctx.lineWidth=1.8; ctx.strokeRect(-15,-37,12,10); ctx.strokeRect(3,-37,12,10); ctx.beginPath(); ctx.moveTo(-3,-32); ctx.lineTo(3,-32); ctx.stroke();
-    }
-    if (female) { P(-6,-6,2,1,'#df8586'); P(5,-6,2,1,'#df8586'); }
-    if (mood==='oppose') { P(-4,-7,3,1,'#8e3434'); P(2,-7,3,1,'#8e3434'); P(-3,-2,6,1,'#8e3434'); }
-    else if (mood==='support') { P(-3,-2,6,1,'#985b4a'); }
-    else { P(-2,-2,4,1,'#855b45'); }
-    if (m.sweating || m.fearReaction) P(8,-14+(((Number(S.time)||0)*8)%4|0),2,4,'#4fc5ee');
-
-    // Prison stripes remain visible during escort animation.
-    if (arrest && arrest.elapsed>=5.2) {
-      P(-8,2,16,10,'#f8f5ef');
-      for(let k=-7;k<=7;k+=5) P(k,2,2,10,'#202027');
-    }
-
-    // Mood, vote and scandal indicators.
-    if (m.voteResult===true || m.voteResult===false) {
-      P(7,-23,6,6,m.voteResult?'#20a65a':'#d83a47');
-      ctx.fillStyle='#fff'; ctx.font='bold 17px VT323'; ctx.textAlign='center'; ctx.fillText(m.voteResult?'✓':'✕',31,-17);
-    } else {
-      P(-3,-23,6,3,mood==='support'?'#28b866':mood==='oppose'?'#e44e50':'#e9bd46');
-    }
-    if (m.scandal) { P(-13,-22,5,7,'#c92f3d'); ctx.fillStyle='#fff'; ctx.font='bold 18px VT323'; ctx.textAlign='center'; ctx.fillText('!',-33,-17); }
-
-    // Name label and role. Full name is used in the accessible title, short role below sprite.
-    ctx.fillStyle='rgba(10,8,12,.94)'; ctx.fillRect(-42,34,84,17);
-    ctx.fillStyle=faction.color; ctx.fillRect(-42,50,84,2);
-    ctx.fillStyle='#f8e9c9'; ctx.font='22px VT323'; ctx.textAlign='center';
-    const role=String(m.role||'BỘ TRƯỞNG'); ctx.fillText(role.length>18?role.slice(0,17)+'…':role,0,47);
-    ctx.restore();
-  }
-
   // Protest/press visuals are clipped to the window glass and use the same 960x540 coordinates.
   function drawWindowCrowd(win, kind, t) {
     const {x,y,w,h}=win;
@@ -302,9 +208,8 @@
     if (typeof oldDrawParticles==='function') return oldDrawParticles.apply(this,arguments);
   };
 
-  // Replace only the drawing functions; core game state and actions remain intact.
+  // Replace only the room background. Keep the original drawMinister implementation untouched.
   window.drawRoom = drawRoomV62;
-  window.drawMinister = drawMinisterV62;
 
   // Weekly protest and press state. Money costs use the game's inflation helper.
   S.ncb2LowWeeks = Number(S.ncb2LowWeeks)||0;
@@ -352,7 +257,7 @@
   }
 
   const oldAddLog=window.addLog;
-  if(typeof oldAddLog==='function' && !oldAddLog.__ncbV62PressHook) {
+  if(typeof oldAddLog==='function' && !oldAddLog.__ncbV621PressHook) {
     const wrapped=function(message,...args) {
       const result=oldAddLog.apply(this,[message,...args]);
       const plain=String(message).replace(/<[^>]*>/g,' ');
@@ -362,19 +267,19 @@
       }
       return result;
     };
-    wrapped.__ncbV62PressHook=true;
+    wrapped.__ncbV621PressHook=true;
     window.addLog=wrapped;
   }
 
   const oldStartRound=window.startRound;
-  if(typeof oldStartRound==='function' && !oldStartRound.__ncbV62ProtestHook) {
+  if(typeof oldStartRound==='function' && !oldStartRound.__ncbV621ProtestHook) {
     const wrapped=function() {
       const result=oldStartRound.apply(this,arguments);
       checkProtest();
       refreshUI(); // refresh after protest flags/costs change, not before.
       return result;
     };
-    wrapped.__ncbV62ProtestHook=true;
+    wrapped.__ncbV621ProtestHook=true;
     window.startRound=wrapped;
   }
 
@@ -414,7 +319,7 @@
   }
 
   const oldUpdateUI=window.updateUI;
-  if(typeof oldUpdateUI==='function' && !oldUpdateUI.__ncbV62UIHook) {
+  if(typeof oldUpdateUI==='function' && !oldUpdateUI.__ncbV621UIHook) {
     const wrapped=function() {
       const result=oldUpdateUI.apply(this,arguments);
       mountProtestButton();
@@ -422,13 +327,13 @@
       if(b) b.hidden=!S.ncb2ProtestActive;
       return result;
     };
-    wrapped.__ncbV62UIHook=true;
+    wrapped.__ncbV621UIHook=true;
     window.updateUI=wrapped;
   }
 
   // Initial mount after the DOM has been parsed.
   mountProtestButton();
-  if(window.NCBV6) window.NCBV6.version='6.2';
-  window.NCBV62Patch={version:'6.2',status:'loaded',checkProtest,checkPressSiege,refreshUI};
-  console.info('[NCB V6.2] Chibi room, responsive sprites, lighting and protest/press fixes loaded.');
+  if(window.NCBV6) window.NCBV6.version='6.2.1';
+  window.NCBV62Patch={version:'6.2.1',status:'loaded',checkProtest,checkPressSiege,refreshUI};
+  console.info('[NCB V6.2.1] New room, original NPCs, lighting and protest/press fixes loaded.');
 })();
