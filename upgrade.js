@@ -1,117 +1,34 @@
-/* V6.1: vá lỗi + đồ họa pixel. Nạp CUỐI CÙNG, ngay trước </body>. */
+/* V6.2 — Phong cách Chibi 16-bit + bàn ghế + cảnh bắt giữ + biểu tình/vây báo chí.
+   Nạp SAU upgrade.js, ngay trước </body>. Phụ thuộc các hàm/biến gốc của game. */
 (function(){
 'use strict';
-const S=state, $=id=>document.getElementById(id), KEY='noi_cac_bong_dem_save_v1';
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-window.sfx=sfx; // bật lại âm thanh khi bắt đầu game
+const S=state, calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ===== 1. VÁ LỖI ===== */
-const rawSet=Storage.prototype.setItem;
-Storage.prototype.setItem=function(k,v){
-  if(k===KEY&&(S.phase!=='lobby'||S.ministers.length!==14))return;
-  return rawSet.call(this,k,v);
-};
-const load0=window.loadGameFromObject;
-window.loadGameFromObject=d=>(d&&d.phase==='lobby')?load0(d):false;
+/* Toạ độ 14 ghế, giống hệt trong createCabinet() của game gốc (để vẽ ghế đúng chỗ). */
+const SEATS=[
+ {nx:185/960,ny:205/540},{nx:300/960,ny:205/540},{nx:415/960,ny:205/540},
+ {nx:545/960,ny:205/540},{nx:660/960,ny:205/540},{nx:775/960,ny:205/540},
+ {nx:135/960,ny:270/540},{nx:135/960,ny:345/540},{nx:135/960,ny:420/540},{nx:135/960,ny:492/540},
+ {nx:825/960,ny:270/540},{nx:825/960,ny:345/540},{nx:825/960,ny:420/540},{nx:825/960,ny:492/540}
+];
+/* Hai khung cửa sổ trên nền phòng họp mà upgrade.js đã vẽ (240x135 phóng 4x). */
+const WINDOWS=[{x:104,y:32,w:96,h:120},{x:760,y:32,w:96,h:120}];
 
-S.ncbV51Reputation=S.ncbV51Reputation??100;
-Object.defineProperty(S,'ncbGovernmentReputation',{enumerable:true,configurable:true,
-  get:()=>S.ncbV51Reputation,set:v=>{S.ncbV51Reputation=v;}});
-
-const init0=window.initGame;
-window.initGame=function(){
-  Object.assign(S,{pendingAppointments:[],dismissedCandidates:[],deferredAppointments:[],
-    ncbV601ResourceActionWeek:0,ncbV6NoConfidenceRisk:false,ncbV51NoConfidenceRisk:false,
-    ncbV6WeekPolicyCost:0,arrestSequence:null});
-  return init0.apply(this,arguments);
-};
-const round0=window.startRound;
-window.startRound=function(t,topic,sp,noConf){
-  if(!noConf&&(S.ncbV6NoConfidenceRisk||S.ncbV51NoConfidenceRisk)&&S.noConfCooldown===0){
-    S.ncbV6NoConfidenceRisk=S.ncbV51NoConfidenceRisk=false;
-    return round0('BỎ PHIẾU TÍN NHIỆM CHỦ TỌA','law',-1,true);
-  }
-  return round0.apply(this,arguments);
-};
-['votingBannerTitle','uiSponsorBadge','proposalTitle'].forEach(id=>{
-  const el=$(id); if(!el)return;
-  new MutationObserver(()=>{if(/BẤT TÍN NHIỆM/.test(el.textContent))
-    el.textContent=el.textContent.replace(/BẤT TÍN NHIỆM/g,'TÍN NHIỆM');
-  }).observe(el,{childList:true});
-});
-document.addEventListener('click',e=>{
-  if(S.phase==='appoint'&&['ncbV6Close','ncbV6Modal'].includes(e.target.id))S.phase='lobby';
-},true);
-const appoint0=window.openAppointModal;
-window.openAppointModal=function(){
-  if(!S.ministers.some(m=>m.vacant&&(m.ncbV6VacantAtWeek||m.vacantSinceRound||0)<S.round))
-    return showToast('Ghế vừa trống, tuần sau mới bổ nhiệm được.');
-  return appoint0.apply(this,arguments);
-};
-
-/* ===== 2. MÁY TÍNH + ĐIỆN THOẠI ===== */
-document.head.insertAdjacentHTML('beforeend',`<style>
-html,body{height:auto!important;min-height:100dvh;overflow-y:auto!important}
-main{height:auto!important;overflow:visible!important}
-#canvasWrapper{aspect-ratio:16/9!important;height:auto!important;min-height:0!important;max-height:none!important;flex:none!important}
-canvas#gameCanvas{width:100%!important;height:100%!important;image-rendering:pixelated}
-.rpg-box{border-radius:0;box-shadow:0 0 0 3px #080503,inset 0 0 0 2px #4a3622}
-.rpg-btn{border-radius:0;position:relative;touch-action:manipulation}
-.rpg-btn:focus-visible{outline:3px solid #fde047;outline-offset:2px}
-.px-fx{position:fixed;width:6px;height:6px;pointer-events:none;z-index:20000}
-</style>`);
-const size=()=>{canvas.width=960;canvas.height=540;};
-window.resizeCanvas=size; addEventListener('resize',size); size();
-window.findMinisterAt=(cx,cy)=>{
-  const r=canvas.getBoundingClientRect(),x=(cx-r.left)*960/r.width,y=(cy-r.top)*540/r.height;
-  const i=S.ministers.findIndex(m=>!m.vacant&&((x-m.nx*960)/40)**2+((y-m.ny*540)/38)**2<=1);
-  return i<0?null:i;
-};
-
-/* ===== 3. PHÒNG HỌP PIXEL (vẽ 1 lần ở 240x135, phóng 4x) ===== */
-const room=document.createElement('canvas'); room.width=240; room.height=135;
-(function(){
-  const g=room.getContext('2d');
-  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
-  R(0,0,240,49,'#3b2a33'); for(let x=0;x<240;x+=8)R(x,0,1,44,'#49343d');
-  R(0,44,240,5,'#5a3b24'); R(0,44,240,1,'#a8763f');
-  for(let y=49;y<135;y+=6){R(0,y,240,6,(y/6|0)%2?'#6d482c':'#744e30');
-    for(let x=(y*7)%31;x<240;x+=31)R(x,y,1,6,'#4f321e');}
-  [26,190].forEach(x=>{ // cửa sổ đêm
-    R(x,8,24,30,'#a8763f');R(x+2,10,20,26,'#141c3a');
-    R(x+15,13,4,4,'#f5eec2');[[5,14],[9,22],[17,24]].forEach(p=>R(x+p[0],p[1],1,1,'#fff'));
-    for(let i=0;i<5;i++){const h=5+(i*7)%9;R(x+2+i*4,36-h,4,h,'#0b0f22');R(x+3+i*4,38-h,1,1,'#f7c948');}
-    R(x+11,10,2,26,'#a8763f');R(x-3,7,4,33,'#8f2d35');R(x+23,7,4,33,'#8f2d35');});
-  R(101,8,38,36,'#3a2314');R(103,10,16,34,'#7a4a26');R(121,10,16,34,'#7a4a26');
-  [106,124].forEach(x=>{R(x,14,10,10,'#62391c');R(x,28,10,12,'#62391c');});
-  R(116,28,2,4,'#f7c948');R(122,28,2,4,'#f7c948');
-  R(108,1,24,6,'#8f2d35');R(118,2,4,4,'#f7c948');
-  [66,160].forEach(x=>{R(x,14,14,18,'#c59a52');R(x+2,16,10,14,'#efe2bd');R(x+4,19,6,4,'#7c8a6a');});
-  [8,224].forEach(x=>{R(x+1,44,7,8,'#9a4f2b');R(x-1,34,11,9,'#2f6b3c');R(x+2,29,6,6,'#3f8a4b');});
-  R(41,66,158,66,'#7e2832');R(43,68,154,62,'#8f2d35');
-  for(let x=46;x<196;x+=6){R(x,70,2,2,'#c59a52');R(x,126,2,2,'#c59a52');}
-  const table=(x,y,w,h)=>{R(x+2,y+3,w,h,'#00000055');R(x,y,w,h,'#a0662f');R(x,y,w,2,'#c98a47');R(x,y+h-3,w,3,'#5e3a1b');};
-  table(48,56,144,16); table(48,72,22,50); table(170,72,22,50);
-  for(let x=60;x<185;x+=28){R(x,61,7,5,'#f4ecd8');R(x+9,60,1,5,'#222');R(x+8,59,3,2,'#555');}
-  for(let y=78;y<116;y+=18){R(61,y,6,5,'#f4ecd8');R(173,y,6,5,'#f4ecd8');}
-  R(114,61,12,6,'#c59a52');
-})();
+/* ===== BÀN GHẾ: vẽ 1 lần lên ảnh phòng họp đã có, ngay sau khi upgrade.js vẽ xong ===== */
+const drawRoomV61=window.drawRoom;
 window.drawRoom=function(){
-  ctx.imageSmoothingEnabled=false; ctx.drawImage(room,0,0,960,540);
-  const t=calm?0:S.time;
-  ctx.fillStyle='rgba(8,8,24,.22)';ctx.fillRect(0,0,960,540);
-  [240,480,720].forEach(x=>{ // đèn treo
-    ctx.fillStyle='rgba(255,214,130,.09)';
-    for(let i=0;i<5;i++)ctx.fillRect(x-30-i*18,20+i*36,60+i*36,36);
-    ctx.fillStyle='#17120d';ctx.fillRect(x-2,0,4,12);ctx.fillRect(x-20,12,40,8);
-    ctx.fillStyle='#ffe7a0';ctx.fillRect(x-12,20,24,4);
+  drawRoomV61.apply(this,arguments);
+  const g=ctx, P=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+  SEATS.forEach(s=>{
+    const x=s.nx*960, y=s.ny*540;
+    P(x-16,y+2,32,6,'#3a2414');           // lưng ghế
+    P(x-14,y+6,4,10,'#2a1a10'); P(x+10,y+6,4,10,'#2a1a10'); // chân ghế
+    P(x-16,y+1,32,2,'#55341d');
   });
-  ctx.fillStyle='rgba(255,235,180,.5)';
-  for(let i=0;i<22;i++)ctx.fillRect((i*137+t*(4+i%5))%960&~3,(i*89+t*6)%520&~3,4,4);
 };
 
-/* ===== 4. NHÂN VẬT PIXEL ===== */
-const female=/Thảo|Hương|Mai|Lan|Linh|Yến|Trang|Uyên|Diệp|Hân|Trâm|Bích|Trúc|Ánh|^Bà /;
+/* ===== CHIBI 16-BIT: đầu to, dễ đọc trên điện thoại ===== */
+const FEMALE=/Thảo|Hương|Mai|Lan|Linh|Yến|Trang|Uyên|Diệp|Hân|Trâm|Bích|Trúc|Ánh|^Bà /;
 window.drawMinister=function(m){
   let x=m.nx*960,y=m.ny*540;
   const a=S.arrestSequence&&S.arrestSequence.ministerId===m.id?S.arrestSequence:null;
@@ -121,61 +38,180 @@ window.drawMinister=function(m){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
   const P=(px,py,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(px*3,py*3,w*3,h*3);};
   const text=(s,px,py,c,sz)=>{ctx.font=`${sz}px VT323`;ctx.textAlign='center';ctx.fillStyle=c;ctx.fillText(s,px,py);};
-  P(-7,-5,14,14,'#4a2418');P(-6,-4,12,12,'#6e3526'); // ghế
-  if(m.vacant){P(-7,1,14,4,'#140d09');text(m.vacancyReason==='inventory'?'ĐÃ BỊ BẮT':'GHẾ TRỐNG',0,14,'#fca5a5',16);ctx.restore();return;}
-  const F=FACTIONS[m.faction],mood=getMood(m.support),fem=female.test(m.name);
-  const b=calm?0:(Math.sin(S.time*2+m.id)>.6?1:0);
-  if(S.selectedId===m.id||S.hoveredId===m.id){P(-9,9,18,2,'#fde047');P(-1,-15+(S.time*4&1),2,2,'#fde047');}
-  P(-7,2,14,8,'#17120d');
-  P(-6,3,12,7,a&&a.elapsed>=5.2?'#eee':m.suit);
-  if(a&&a.elapsed>=5.2)for(let i=-6;i<6;i+=3)P(i,3,1,7,'#111');
-  else{P(-2,3,4,4,'#f8fafc');P(-1,3,2,6,F.tie);P(3,4,2,2,F.color);
-    if(m.faction==='conserv'){P(-6,3,3,1,'#f7c948');P(3,3,3,1,'#f7c948');}
-    if(m.faction==='populist')P(-3,3,6,1,F.color);}
-  ctx.translate(0,b*3);
-  P(-6,-9,12,12,'#17120d');P(-5,-8,10,10,m.skin);
-  P(-5,-9,10,3,m.hair);P(-5,-7,1,3,m.hair);P(4,-7,1,3,m.hair);
-  if(fem){P(-6,-8,2,11,m.hair);P(4,-8,2,11,m.hair);}
-  else if(m.faction==='economy')P(-2,-10,7,2,m.hair);
-  const blink=(S.time+m.id*.7)%4<.12;
-  P(-3,-4,2,blink?1:2,'#111');P(1,-4,2,blink?1:2,'#111');
-  if(m.faction==='tech'||m.hasGlasses){ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.strokeRect(-11,-15,10,10);ctx.strokeRect(1,-15,10,10);}
-  if(mood==='oppose'){P(-3,-5,2,1,'#7f1d1d');P(1,-5,2,1,'#7f1d1d');P(-2,0,4,1,'#7f1d1d');}
-  else if(mood==='support'){P(-2,0,4,1,'#8a3b2a');P(-3,-1,1,1,'#8a3b2a');P(2,-1,1,1,'#8a3b2a');}
-  else P(-1,0,2,1,'#78350f');
-  if(m.sweating||m.fearReaction)P(5,-6+(S.time*6&3),1,2,'#38bdf8');
-  ctx.translate(0,-b*3);
-  if(m.voteResult!==null){P(5,-12,6,6,m.voteResult?'#16a34a':'#dc2626');text(m.voteResult?'✓':'✕',24,-20,'#fff',20);}
-  else{P(-3,-14,6,3,'#17120d');P(-2,-13,4,1,mood==='support'?'#22c55e':mood==='undecided'?'#facc15':'#ef4444');}
-  if(m.scandal){P(-9,-12,4,5,'#dc2626');text('!',-21,-22,'#fff',18);}
-  ctx.fillStyle='#0c0806';ctx.fillRect(-36,30,72,15);ctx.fillStyle=F.color;ctx.fillRect(-36,45,72,2);
-  text(m.role,0,42,'#fef3c7',15);ctx.restore();
+  if(m.vacant){
+    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.setLineDash([3,3]);ctx.strokeRect(-18,-12,36,30);ctx.setLineDash([]);
+    text(m.vacancyReason==='inventory'?'ĐÃ BỊ BẮT':'GHẾ TRỐNG',0,10,'#fca5a5',16);ctx.restore();return;
+  }
+  const F=FACTIONS[m.faction],mood=getMood(m.support),fem=FEMALE.test(m.name);
+  if(S.selectedId===m.id||S.hoveredId===m.id){ctx.strokeStyle='#fde047';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-6,26,0,7);ctx.stroke();}
+  /* THÂN — nhỏ, chỉ nhô lên khỏi bàn */
+  P(-7,2,14,9,fem?(m.faction==='populist'?'#8d4179':'#6b2d5c'):'#2b3a67');
+  P(-7,2,14,2,F.color);
+  if(!fem){P(-2,2,4,7,'#f8fafc');P(-1,3,2,6,F.tie);}
+  else if(m.faction==='populist'){P(-7,4,14,7,'#8d4179');} // kiểu đầm xoè nhẹ
+  P(6,3,2,2,F.color);
+  /* ĐẦU — to, kiểu chibi (16x14) */
+  const hx=-8,hy=-16,hw=16,hh=14;
+  P(hx+1,hy,hw-2,hh,'#f1c29b');
+  P(hx+1,hy+hh-2,hw-2,3,'#f1c29b');
+  P(hx+hw-3,hy+4,2,hh-5,'#cf9470'); // bóng má
+  const hair=fem?'#2a1810':'#1f1510';
+  P(hx,hy-2,hw,5,hair);
+  if(fem){P(hx-1,hy,3,hh+6,hair);P(hx+hw-2,hy,3,hh+6,hair);} // tóc dài
+  else {P(hx+hw-3,hy,3,4,hair);}
+  const blink=(S.time+m.id*.6)%4<.12;
+  P(-4,-11,3,blink?1:3,'#140d12');P(1,-11,3,blink?1:3,'#140d12');
+  if(m.faction==='tech'){ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.strokeRect(-15,-39,12,10);ctx.strokeRect(-1,-39,12,10);}
+  if(mood==='oppose'){P(-4,-8,3,1,'#9a3a34');P(1,-8,3,1,'#9a3a34');P(-3,-3,6,1,'#9a3a34');}
+  else if(mood==='support'){P(-3,-3,6,1,'#a8564a');}
+  else P(-2,-3,4,1,'#8a5a35');
+  if(fem){P(-6,-6,1,1,'#e8928a');P(5,-6,1,1,'#e8928a');}
+  if(m.sweating||m.fearReaction)P(7,-14+((S.time*8)%4|0),2,3,'#38bdf8');
+  /* phù hiệu trạng thái trên đầu */
+  if(m.voteResult!==null){P(7,-20,6,6,m.voteResult?'#16a34a':'#dc2626');text(m.voteResult?'✓':'✕',30,-18,'#fff',16);}
+  else P(-3,-22,6,3,mood==='support'?'#22c55e':mood==='undecided'?'#facc15':'#ef4444');
+  if(m.scandal){P(-13,-20,5,6,'#dc2626');text('!',-33,-18,'#fff',18);}
+  /* nhãn tên */
+  ctx.fillStyle='#0c0806';ctx.fillRect(-36,32,72,15);ctx.fillStyle=F.color;ctx.fillRect(-36,47,72,2);
+  text(m.role,0,43,'#fef3c7',15);
+  ctx.restore();
 };
 
-/* ===== 5. HIỆU ỨNG + ÂM THANH ===== */
-function burst(x,y,colors,n){
-  if(calm)return;
-  for(let i=0;i<n;i++){const d=document.createElement('i');d.className='px-fx';
-    d.style.cssText=`left:${x}px;top:${y}px;background:${colors[i%colors.length]}`;document.body.appendChild(d);
-    const dx=(Math.random()-.5)*(n>20?600:80),dy=(Math.random()-.7)*(n>20?400:70);
-    d.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px)`,opacity:0}],
-      {duration:n>20?1400:450,easing:'steps(9)'}).onfinish=()=>d.remove();}
+/* ===== CẢNH BẮT GIỮ — công an chibi áp giải ra khỏi phòng ===== */
+window.drawArrestSequence=function(){
+  const a=S.arrestSequence; if(!a)return;
+  const m=S.ministers[a.ministerId]; if(!m)return;
+  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+  const startX=480,startY=66,tx=m.nx*960,ty=m.ny*540;
+  const k1=ease(a.elapsed/3.8), k2=ease((a.elapsed-6.4)/(a.duration-6.4));
+  const mx=a.elapsed>=6.4?tx+(startX-tx)*k2:tx, my=a.elapsed>=6.4?ty+(startY-ty)*k2:ty;
+  const lx=a.elapsed<3.8?startX-20+((tx-30)-(startX-20))*k1:mx-30;
+  const ly=a.elapsed<3.8?startY+((ty+4)-startY)*k1:my+4;
+  const rx=a.elapsed<3.8?startX+20+((tx+30)-(startX+20))*k1:mx+30;
+  const ry=a.elapsed<3.8?startY+8+((ty+4)-(startY+8))*k1:my+4;
+  const walk=(a.stage==='approach'||a.stage==='escort')&&!calm?Math.sin(a.elapsed*9)*2:0;
+  const officer=(x,y,withPaper,bob)=>{
+    ctx.save();ctx.translate(Math.round(x),Math.round(y+bob));
+    const P=(px,py,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(px*3,py*3,w*3,h*3);};
+    P(-7,2,14,9,'#1d3d2e');P(-7,2,14,2,'#0f7a6c');
+    P(-8,-16,16,14,'#f1c29b');P(-8,-18,16,5,'#102118');
+    P(-8,-13,16,3,'#102118');P(-9,-13,2,2,'#0c1a13');
+    P(-4,-11,3,2,'#140d12');P(1,-11,3,2,'#140d12');
+    P(5,3,3,3,'#f4d35e');
+    if(withPaper){P(9,-8,9,11,'#fff7ed');ctx.strokeStyle='#d6b66a';ctx.lineWidth=1;ctx.strokeRect(27,-24,27,33);}
+    else{ctx.strokeStyle='#d1d5db';ctx.lineWidth=2;ctx.beginPath();ctx.arc(15,8,3,0,7);ctx.arc(22,8,3,0,7);ctx.stroke();}
+    ctx.restore();
+  };
+  officer(lx,ly,true,walk); officer(rx,ry,false,-walk);
+  if(a.stage==='read-order'){
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.92)';ctx.strokeStyle='#facc15';ctx.lineWidth=2;
+    const bx=Math.max(8,Math.min(816,lx-80)),by=Math.max(8,ly-78);
+    ctx.fillRect(bx,by,160,30);ctx.strokeRect(bx,by,160,30);
+    ctx.fillStyle='#fef3c7';ctx.font='bold 16px VT323';ctx.textAlign='center';
+    ctx.fillText('ĐỌC LỆNH BẮT',bx+80,by+20);ctx.restore();
+  }
+  if(a.stage==='cuff'){
+    ctx.save();ctx.strokeStyle='#e5e7eb';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(tx-7,ty+13,4,0,7);ctx.arc(tx+7,ty+13,4,0,7);ctx.stroke();ctx.restore();
+  }
+};
+
+/* ===== BÓNG NGOÀI CỬA SỔ: biểu tình & vây báo chí ===== */
+S.ncb2LowWeeks=S.ncb2LowWeeks||0;
+S.ncb2ProtestLevel=S.ncb2ProtestLevel||0;   // 0..1, tăng/giảm dần cho mượt
+S.ncb2PressUntil=S.ncb2PressUntil||0;       // số tuần còn "vây báo chí"
+const PROTEST_THRESHOLD=28, PROTEST_WEEKS=2;
+
+function checkProtest(){
+  const low=Number(S.publicSupport)<PROTEST_THRESHOLD;
+  S.ncb2LowWeeks=low?S.ncb2LowWeeks+1:0;
+  const shouldProtest=S.ncb2LowWeeks>=PROTEST_WEEKS;
+  if(shouldProtest&&!S.ncb2ProtestActive){
+    S.ncb2ProtestActive=true;
+    addLog(`📢 <strong>BIỂU TÌNH:</strong> Dư luận dưới ${PROTEST_THRESHOLD}% suốt ${PROTEST_WEEKS} tuần liền. Người dân tụ tập bên ngoài trụ sở, cảnh sát phải dàn hàng giữ trật tự.`,'text-rose-300 font-bold');
+    if(typeof pushToast==='function')pushToast('📢 Người dân biểu tình bên ngoài! Căng thẳng và chi phí an ninh tăng.',true);
+  } else if(!shouldProtest&&S.ncb2ProtestActive&&Number(S.publicSupport)>=PROTEST_THRESHOLD+12){
+    S.ncb2ProtestActive=false;
+    addLog('🕊️ Đám đông bên ngoài đã giải tán. Tình hình trật tự được vãn hồi.','text-emerald-300');
+  }
+  if(S.ncb2ProtestActive){
+    S.tension=Math.min(100,S.tension+3);
+    S.budget=Math.max(0,S.budget-8); // chi phí an ninh/dọn dẹp
+  }
 }
-document.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('button');
-  if(b&&!b.disabled){sfx.playTone('square',520,780,.06,.035);burst(e.clientX,e.clientY,['#fde047','#fef3c7'],8);}
-  else if(e.target===canvas&&findMinisterAt(e.clientX,e.clientY)!==null){sfx.playTone('square',330,660,.09,.04);burst(e.clientX,e.clientY,['#7dd3fc','#fff'],10);}
-},true);
-let last=null;
-document.addEventListener('pointerover',e=>{
-  const b=e.target.closest('button');
-  if(e.pointerType==='mouse'&&b&&b!==last&&!b.disabled)sfx.playTone('square',260,260,.03,.015);
-  last=b;
-});
-const end=$('endModal');
-new MutationObserver(()=>{
-  if(end.classList.contains('hidden'))return;
-  const ok=/THÔNG QUA|GIỮ VỮNG/.test($('endTitle').textContent);
-  burst(innerWidth/2,innerHeight/3,ok?['#fde047','#22c55e','#38bdf8']:['#ef4444','#7f1d1d'],60);
-}).observe(end,{attributes:true,attributeFilter:['class']});
+function checkPressSiege(){
+  if(S.ncb2PressUntil>Number(S.round)) S.ncb2PressActive=true;
+  else { if(S.ncb2PressActive) addLog('📷 Phóng viên đã rút khỏi cổng trụ sở.','text-sky-300'); S.ncb2PressActive=false; }
+}
+/* Mỗi khi có tin "phanh phui/bê bối/bắt giữ" nghiêm trọng -> vây báo chí 2 tuần */
+const hookLog=window.addLog;
+window.addLog=function(msg,...a){
+  const plain=String(msg).replace(/<[^>]*>/g,' ');
+  if(/phanh phui|bị bắt|áp giải|scandal bị phát hiện|THI HÀNH LỆNH BẮT/i.test(plain)){
+    S.ncb2PressUntil=Math.max(S.ncb2PressUntil,Number(S.round)+2);
+  }
+  return hookLog.apply(this,[msg,...a]);
+};
+const round0=window.startRound;
+window.startRound=function(){ const r=round0.apply(this,arguments); checkProtest(); checkPressSiege(); return r; };
+
+function drawWindowScene(x,y,w,h,kind){
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  const t=calm?0:S.time;
+  if(kind==='protest'){
+    const lvl=.55+Math.sin(t*1.3)*.1;
+    ctx.fillStyle=`rgba(10,10,18,${lvl})`;ctx.fillRect(x,y+h*.35,w,h*.65);
+    for(let i=0;i<6;i++){
+      const px=x+((i*17+t*6)%w|0), py=y+h-10-((i*13)%14);
+      ctx.fillStyle='#0b0b14';ctx.fillRect(px,py-12,5,12); // thân
+      ctx.fillRect(px+1,py-16,3,4); // đầu
+      if(i%2===0){ctx.fillRect(px-1,py-20,2,8);} // tay giơ cao (biểu ngữ)
+    }
+    const police=Math.sin(t*6)>0;
+    ctx.fillStyle=police?'rgba(239,68,68,.55)':'rgba(59,130,246,.55)';
+    ctx.fillRect(x,y+h-6,w,6);
+  } else if(kind==='press'){
+    ctx.fillStyle='rgba(6,6,10,.5)';ctx.fillRect(x,y+h*.4,w,h*.6);
+    for(let i=0;i<5;i++){
+      const px=x+((i*21+10)%w|0), py=y+h-10-((i*11)%10);
+      ctx.fillStyle='#0b0b14';ctx.fillRect(px,py-11,5,11);ctx.fillRect(px+1,py-14,3,3);
+      ctx.fillRect(px+4,py-13,3,2); // máy ảnh giơ lên
+    }
+    if(!calm&&Math.random()<.035){ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x,y,w,h);}
+  }
+  ctx.restore();
+}
+const drawParticles0=window.drawParticles;
+window.drawParticles=function(){
+  if(S.ncb2ProtestActive) WINDOWS.forEach(win=>drawWindowScene(win.x,win.y,win.w,win.h,'protest'));
+  if(S.ncb2PressActive) WINDOWS.forEach(win=>drawWindowScene(win.x,win.y,win.w,win.h,'press'));
+  return drawParticles0.apply(this,arguments);
+};
+
+/* ===== Nút "ĐỐI THOẠI VỚI NGƯỜI BIỂU TÌNH" — hạ nhiệt biểu tình bằng quyền lực ===== */
+function mountProtestButton(){
+  const bar=document.getElementById('actionBarMobile'); if(!bar||document.getElementById('btnCalmProtest'))return;
+  const b=document.createElement('button');
+  b.id='btnCalmProtest'; b.className='rpg-btn rpg-btn-cool px-3 py-2 rounded font-pixel text-lg sm:text-xl tracking-wide flex items-center justify-center gap-1.5';
+  b.innerHTML='<span>🕊️</span> ĐỐI THOẠI VỚI NGƯỜI BIỂU TÌNH';
+  b.addEventListener('click',()=>{
+    if(S.phase!=='lobby')return;
+    if(S.power<12)return showToast('Không đủ 12⚡ quyền lực!');
+    S.power-=12; S.ncb2LowWeeks=0;
+    if(Math.random()<.6){S.publicSupport=Math.min(100,S.publicSupport+10);S.tension=Math.max(0,S.tension-6);
+      addLog('🕊️ Đối thoại với đại diện người biểu tình thành công: dư luận +10%, căng thẳng -6%.','text-emerald-300 font-bold');}
+    else{S.tension=Math.min(100,S.tension+8);
+      addLog('🕊️ Đối thoại thất bại, người biểu tình không hài lòng với câu trả lời (+8%🔥).','text-rose-300 font-bold');}
+    updateUI();
+  });
+  bar.appendChild(b);
+}
+const update0=window.updateUI;
+window.updateUI=function(){
+  const r=update0.apply(this,arguments);
+  mountProtestButton();
+  const b=document.getElementById('btnCalmProtest');
+  if(b) b.style.display=S.ncb2ProtestActive?'':'none';
+  return r;
+};
 })();
