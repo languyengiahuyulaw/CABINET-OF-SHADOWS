@@ -1,6 +1,6 @@
-const CACHE_NAME = "noi-cac-bong-dem-v6-2-3";
+const CACHE_NAME = "noi-cac-bong-dem-v6-2-4";
 const APP_SHELL = [
-  "./", "./index.html", "./upgrade.js?v=6.2.3", "./manifest.json",
+  "./", "./index.html", "./upgrade.js?v=6.2.4", "./manifest.json",
   "./icon-192.png", "./icon-512.png",
   "./audio/calm.m4a", "./audio/tension.mp3", "./audio/no-confidence.mp3"
 ];
