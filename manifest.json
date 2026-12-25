@@ -1,21 +1,13 @@
 {
-  "name": "Nội Các Bóng Đêm v3.1",
-  "short_name": "Nội Các v3.1",
+  "name": "Nội Các Bóng Đêm V6.1",
+  "short_name": "Nội Các",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0c0806",
   "theme_color": "#2c1e16",
   "orientation": "any",
   "icons": [
-    {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
