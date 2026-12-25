@@ -1,6 +1,6 @@
-const CACHE_NAME = "noi-cac-bong-dem-v6-2-5";
+const CACHE_NAME = "noi-cac-bong-dem-v6-2-6";
 const APP_SHELL = [
-  "./", "./index.html", "./upgrade.js?v=6.2.5", "./manifest.json",
+  "./", "./index.html", "./upgrade.js?v=6.2.6", "./manifest.json",
   "./icon-192.png", "./icon-512.png",
   "./audio/calm.m4a", "./audio/tension.mp3", "./audio/no-confidence.mp3"
 ];
@@ -38,11 +38,11 @@ self.addEventListener("fetch", event => {
         const fresh = await fetch(new Request(request, { cache: "no-store" }));
         if (fresh && fresh.ok) {
           const cache = await caches.open(CACHE_NAME);
-          await cache.put("./upgrade.js?v=6.2.5", fresh.clone());
+          await cache.put("./upgrade.js?v=6.2.6", fresh.clone());
         }
         return fresh;
       } catch (_) {
-        return (await caches.match("./upgrade.js?v=6.2.5")) || Response.error();
+        return (await caches.match("./upgrade.js?v=6.2.6")) || Response.error();
       }
     })());
     return;
