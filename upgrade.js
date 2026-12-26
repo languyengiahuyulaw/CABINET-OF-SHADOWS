@@ -3162,3 +3162,1087 @@ function syncTopScore() {
   window.NCBV10Press = { version: '10.2', status: 'loaded', openPressRoom, closePressRoom };
   console.info('[NCB V10.2] Press Briefing Room (5 turns + Early Cut + Slip + Background Run) loaded.');
 })();
+/* NỘI CÁC BÓNG ĐÊM — V10.3 ANTI-EXPLOIT & STATUS BADGES
+ * 1. Trừ 4 Ủng hộ & Trung thành nếu Thủ tướng mở biểu quyết lúc Bộ trưởng đang đi họp báo.
+ * 2. Hiển thị nhãn trực quan [HỌP BÁO] (xanh) / [ĐIỀU TRẦN] (đỏ) ngay trong khung phòng họp Nội các.
+ */
+(function () {
+  'use strict';
+  const S = window.state;
+  const $ = id => document.getElementById(id);
+  if (!S || !Array.isArray(S.ministers)) return;
+
+  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
+  const log = (msg, col = 'text-amber-300') => window.addLog?.(msg, col);
+  const toast = (msg, urgent = false) => window.pushToast?.(msg, urgent);
+
+  // 1. CSS cho nhãn trạng thái trực quan góc trên phòng họp Nội các
+  document.getElementById('ncbV103CSS')?.remove();
+  const css = document.createElement('style');
+  css.id = 'ncbV103CSS';
+  css.textContent = `
+    #ncbV103AbsentBar {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-width: 240px;
+      pointer-events: none;
+    }
+    .ncb103-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px;
+      font: 12px/1.2 Arial, sans-serif;
+      border-radius: 3px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.5);
+      border: 1px solid rgba(255,255,255,.22);
+      white-space: nowrap;
+    }
+    .ncb103-press { background: rgba(29, 78, 216, 0.92); color: #eff6ff; border-color: #93c5fd; }
+    .ncb103-hearing { background: rgba(153, 27, 27, 0.92); color: #fef2f2; border-color: #fca5a5; }
+    .ncb103-tag {
+      font: bold 10px/1 monospace;
+      padding: 2px 4px;
+      background: rgba(0,0,0,.35);
+      border-radius: 2px;
+    }
+  `;
+  document.head.appendChild(css);
+
+  // 2. Xác định lý do vắng mặt của từng Bộ trưởng
+  function getAbsentReason(m) {
+    if (!m || m.vacant || m.dismissed || m.arrested) return null;
+    if (m.inPressBriefing) return 'press';
+    const act = S.ncbV9ActiveMinisterHearing;
+    if (act && (
+      String(act.ministerId) === String(m.id) ||
+      String(act.id) === String(m.id) ||
+      (act.name && act.name === m.name)
+    )) return 'hearing';
+    if (m.sealed && !m.inPressBriefing) return 'hearing';
+    return null;
+  }
+
+  // 3. Cập nhật nhãn trực quan trên khung #canvasWrapper
+  function renderAbsentBadges() {
+    const wrap = $('canvasWrapper');
+    if (!wrap) return;
+    if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+
+    let bar = $('ncbV103AbsentBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'ncbV103AbsentBar';
+      wrap.appendChild(bar);
+    }
+
+    const absents = (S.ministers || [])
+      .map(m => ({ m, reason: getAbsentReason(m) }))
+      .filter(x => x.reason);
+
+    if (!absents.length) {
+      bar.innerHTML = '';
+      return;
+    }
+
+    bar.innerHTML = absents.map(({ m, reason }) => {
+      const cls = reason === 'press' ? 'ncb103-press' : 'ncb103-hearing';
+      const label = reason === 'press' ? 'HỌP BÁO' : 'ĐIỀU TRẦN';
+      const name = String(m.role || m.name || 'Bộ trưởng');
+      return `<div class="ncb103-chip ${cls}"><span class="ncb103-tag">${label}</span><span>${name}</span></div>`;
+    }).join('');
+  }
+
+  // 4. Đánh dấu "bị qua mặt" nếu mở biểu quyết khi Bộ trưởng đang đi họp báo
+  function flagBypassedMinisters() {
+    (S.ministers || []).forEach(m => {
+      if (m && m.inPressBriefing && !m.bypassedDuringPress) {
+        m.bypassedDuringPress = true;
+      }
+    });
+  }
+
+  // 5. Khi Bộ trưởng kết thúc họp báo (inPressBriefing chuyển từ true -> false), áp phạt -4
+  function checkReturnedMinisters() {
+    (S.ministers || []).forEach(m => {
+      if (m && !m.inPressBriefing && m.bypassedDuringPress) {
+        m.bypassedDuringPress = false;
+        if (m.support !== undefined) m.support = clamp(Number(m.support) - 4);
+        if (m.loyalty !== undefined) m.loyalty = clamp(Number(m.loyalty) - 4);
+        log(`⚠️ <strong>${m.name} (${m.role})</strong> bất mãn vì bị gạt ra khỏi phiên biểu quyết trong lúc đi họp báo (Ủng hộ -4, Trung thành -4).`, 'text-amber-300');
+        toast(`${m.name} mất 4 điểm Ủng hộ/Trung thành vì bị qua mặt khi đi họp báo.`, true);
+        window.updateUI?.();
+      }
+    });
+  }
+
+  // Hook vào hàm bắt đầu biểu quyết Nội các nếu tồn tại
+  ['startVoting', 'openVoting'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__ncbV103) {
+      const wrapped = function () {
+        flagBypassedMinisters();
+        return orig.apply(this, arguments);
+      };
+      wrapped.__ncbV103 = true;
+      window[fnName] = wrapped;
+    }
+  });
+
+  // Dự phòng: bắt sự kiện click trực tiếp vào nút biểu quyết trên giao diện
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const txt = (btn.textContent || '').toLowerCase();
+    if (/biểu quyết|bỏ phiếu/.test(txt) && !btn.closest('#ncbV9ParliamentModal') && !btn.closest('#ncbV10PressModal')) {
+      flagBypassedMinisters();
+    }
+  }, true);
+
+  setInterval(() => {
+    renderAbsentBadges();
+    checkReturnedMinisters();
+  }, 450);
+
+  console.info('[NCB V10.3] Anti-exploit & Absent Status Badges loaded.');
+})();
+/* NỘI CÁC BÓNG ĐÊM — V11.0 COURTROOM, HOSPITAL, CRISIS & REALISTIC PRESS PACK
+ * Dán ở cuối cùng file upgrade.js (sau V10.3). Không cần sửa index.html.
+ */
+(function () {
+  'use strict';
+  const S = window.state;
+  const $ = id => document.getElementById(id);
+  if (!S || !Array.isArray(S.ministers)) return;
+
+  ['ncbV11CSS', 'ncbV11CourtModal', 'ncbV11HospitalModal'].forEach(id => $(id)?.remove());
+
+  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
+  const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  const pick = arr => arr[randInt(0, arr.length - 1)];
+  const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const week = () => Number(S.round) || 1;
+  const log = (msg, col = 'text-amber-300') => window.addLog?.(msg, col);
+  const toast = (msg, urgent = false) => window.pushToast?.(msg, urgent);
+  const persist = () => { try { window.saveGameToStorage?.(); } catch (_) {} };
+
+  function ensureV11State() {
+    if (!S.ncbV11PMHospitalUntil) S.ncbV11PMHospitalUntil = 0;
+    if (!S.ncbV11RoomClosedUntil) S.ncbV11RoomClosedUntil = 0;
+    if (!S.ncbV11RoomClosedReason) S.ncbV11RoomClosedReason = '';
+    if (!S.ncbV11LastCrisisWeek) S.ncbV11LastCrisisWeek = 0;
+    if (!S.ncbV11LastAttackWeek) S.ncbV11LastAttackWeek = 0;
+    if (!Array.isArray(S.ncbV11CourtQueue)) S.ncbV11CourtQueue = [];
+    if (!S.ncbV11ActiveCourt) S.ncbV11ActiveCourt = null;
+    if (!Array.isArray(S.ncbV11ReleasedPool)) S.ncbV11ReleasedPool = [];
+    if (!Array.isArray(S.ncbV11CourtHistory)) S.ncbV11CourtHistory = [];
+  }
+  ensureV11State();
+
+  // -----------------------------------------------------------------------
+  // 1. TÊN TỜ BÁO THỰC TẾ & LÝ DO ĐIỀU TRẦN BỘ TRƯỞNG CỤ THỂ
+  // -----------------------------------------------------------------------
+  const PRESS_OUTLETS = {
+    invest:  ['Nhật báo Sự Thật', 'Tạp chí Hồ Sơ Mở', 'Báo Phản Biện 24h'],
+    econ:    ['Thời báo Thị Trường', 'Diễn đàn Tài Chính', 'Nhật báo Kinh Doanh'],
+    civil:   ['Báo Đời Sống & Công Dân', 'Tiếng Nói Khu Phố', 'Tin Nhanh Xã Hội'],
+    neutral: ['Thông Tấn Trung Ương', 'Đài Thời Sự Quốc Gia', 'Nhật báo Thủ Đô']
+  };
+  const getOutlet = type => pick(PRESS_OUTLETS[type] || PRESS_OUTLETS.neutral);
+
+  function buildHearingReason(m) {
+    const reasons = [];
+    if (m?.scandal) reasons.push(`nghi vấn scandal cá nhân liên quan đến Bộ ${m.role}`);
+    if (Number(S.inflation) >= 12) reasons.push(`trách nhiệm để lạm phát leo thang lên ${Number(S.inflation).toFixed(1)}%`);
+    if (Number(S.budget) < 40) reasons.push(`tình trạng ngân sách suy kiệt (${Math.round(Number(S.budget) || 0)})`);
+    if (Number(S.ncbV8SituationStage) >= 3) reasons.push('làn sóng biểu tình và bức xúc xã hội gia tăng');
+    if (Number(S.publicSupport) < 35) reasons.push(`niềm tin dư luận xuống thấp (${Math.round(Number(S.publicSupport) || 0)}%)`);
+    return reasons.length ? reasons.slice(0, 2).join(' và ') : `trách nhiệm điều hành chuyên môn tại Bộ ${m?.role || 'chuyên trách'}`;
+  }
+
+  // Bổ sung lý do điều trần cụ thể cho các giấy triệu tập/xin phép đang chờ
+  function enrichPendingHearings() {
+    const pend = S.ncbV9PendingMinisterHearing;
+    if (pend && (!pend.detailReason || /trách nhiệm điều hành/i.test(pend.detailReason))) {
+      const m = (S.ministers || []).find(x => x && (String(x.id) === String(pend.ministerId) || x.name === pend.name));
+      pend.detailReason = buildHearingReason(m);
+      pend.reason = pend.detailReason;
+    }
+    const act = S.ncbV9ActiveMinisterHearing;
+    if (act && !act.detailReason) {
+      const m = (S.ministers || []).find(x => x && (String(x.id) === String(act.ministerId) || x.name === act.name));
+      act.detailReason = buildHearingReason(m);
+    }
+  }
+
+  // -----------------------------------------------------------------------
+  // 2. NPC PIXEL KIỂU BỘ TRƯỞNG DÙNG CHUNG CHO TÒA ÁN & BỆNH VIỆN
+  // -----------------------------------------------------------------------
+  function drawMinisterNPC(c, x, y, scale, opt = {}) {
+    c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(scale, scale);
+    const R = (rx, ry, rw, rh, col) => { c.fillStyle = col; c.fillRect(rx, ry, rw, rh); };
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(-13, 18, 26, 4);
+    // Thân áo / áo choàng thẩm phán
+    R(-12, 0, 24, 18, opt.coat || '#2b3544');
+    if (opt.robeAccent) {
+      R(-11, 0, 4, 18, opt.robeAccent);
+      R(7, 0, 4, 18, opt.robeAccent);
+    }
+    R(-4, 0, 8, 9, opt.shirt || '#f8fafc');
+    if (opt.tie) R(-1, 2, 2, 7, opt.tie);
+    // Đầu & tóc
+    R(-9, -18, 18, 18, opt.skin || '#ecc4a0');
+    R(-10, -21, 20, 7, opt.hair || '#261e19');
+    R(-10, -16, 3, 7, opt.hair || '#261e19');
+    R(7, -16, 3, 7, opt.hair || '#261e19');
+    if (opt.glasses) {
+      R(-7, -11, 5, 4, '#334155'); R(2, -11, 5, 4, '#334155'); R(-2, -10, 4, 1, '#334155');
+    }
+    if (opt.showFace) {
+      R(-5, -10, 2, 3, '#1e293b'); R(3, -10, 2, 3, '#1e293b');
+      R(-3, -4, 6, 2, opt.mouth || '#8c4c43');
+    }
+    c.restore();
+  }
+
+  // -----------------------------------------------------------------------
+  // 3. CSS CHO TÒA ÁN, BỆNH VIỆN & NHÃN TRẠNG THÁI MỞ RỘNG
+  // -----------------------------------------------------------------------
+  const css = document.createElement('style');
+  css.id = 'ncbV11CSS';
+  css.textContent = `
+    .ncb11-modal {
+      position: fixed; inset: 0; z-index: 16040; display: none;
+      background: #120d09; padding: 6px; box-sizing: border-box;
+      font-family: Arial, sans-serif; color: #f3e8d2;
+    }
+    .ncb11-modal.open { display: flex; }
+    .ncb11-shell {
+      width: 100%; height: 100%; max-height: calc(100dvh - 12px);
+      display: grid; grid-template-rows: 42px minmax(0, 1fr); gap: 6px;
+      background: #1b140e; border: 2px solid #967241; padding: 6px;
+      box-sizing: border-box; overflow: hidden;
+    }
+    .ncb11-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 0 8px; background: #140f0a; border: 1px solid #6b502c;
+    }
+    .ncb11-title { font: 24px/1 'VT323', monospace; color: #f5d07a; white-space: nowrap; }
+    .ncb11-sub { font: 12px/1 Arial, sans-serif; color: #cbb896; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ncb11-close {
+      background: #2b2117; border: 1px solid #8a6738; color: #f3e8d2;
+      padding: 4px 12px; font: 17px/1 'VT323', monospace; cursor: pointer;
+    }
+    .ncb11-close:hover { background: #3d2f20; }
+    .ncb11-main {
+      display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 6px;
+      min-height: 0; height: 100%; overflow: hidden;
+    }
+    .ncb11-scene {
+      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #0f0b08; border: 1px solid #6b502c; padding: 6px; min-width: 0; min-height: 0; overflow: hidden;
+    }
+    .ncb11-scene canvas {
+      width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+      object-fit: contain; image-rendering: pixelated; display: block;
+    }
+    .ncb11-side {
+      display: flex; flex-direction: column; gap: 6px; min-height: 0;
+      background: #140f0a; border: 1px solid #6b502c; padding: 8px; overflow-y: auto; box-sizing: border-box;
+    }
+    .ncb11-card {
+      padding: 10px; background: #1e1710; border: 1px solid #594326; color: #eadec7; margin-bottom: 6px;
+    }
+    .ncb11-card h3 {
+      font: 20px/1.1 'VT323', monospace; color: #f5d07a; margin: 0 0 8px;
+      border-bottom: 1px solid #594326; padding-bottom: 4px;
+    }
+    .ncb11-card p { font-size: 12.5px; line-height: 1.45; margin: 5px 0; color: #d6c6a8; }
+    .ncb11-btn {
+      display: block; width: 100%; text-align: left; padding: 8px 9px; margin: 5px 0;
+      background: #2b2117; border: 1px solid #785a32; color: #f5ead6;
+      font-size: 12px; line-height: 1.35; cursor: pointer;
+    }
+    .ncb11-btn:hover { background: #3b2d1f; border-color: #f5d07a; }
+    .ncb11-primary {
+      text-align: center; background: #7a2e26; border-color: #f5a39b; color: #fff;
+      font: 19px/1 'VT323', monospace; padding: 9px;
+    }
+    .ncb11-chip-hosp { background: rgba(194, 65, 12, 0.94) !important; color: #fff7ed !important; border-color: #fdba74 !important; }
+    .ncb11-chip-fire { background: rgba(127, 29, 29, 0.96) !important; color: #fee2e2 !important; border-color: #f87171 !important; }
+    #ncbV11CourtBtn.v11-alert, #ncbV11HospBtn.v11-alert {
+      background: linear-gradient(#991b1b, #7f1d1d) !important; color: #fef2f2 !important;
+      border-color: #fca5a5 !important; animation: v11Pulse 1.3s ease-in-out infinite;
+    }
+    @keyframes v11Pulse { 50% { filter: brightness(1.3); } }
+    @media (max-width: 820px) {
+      .ncb11-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 52%) minmax(0, 48%); }
+      .ncb11-sub { display: none; }
+    }
+  `;
+  document.head.appendChild(css);
+
+  // -----------------------------------------------------------------------
+  // 4. HỆ THỐNG KHỦNG HOẢNG: TẤN CÔNG HỌP BÁO, NHẬP VIỆN, CHÁY PHÒNG HỌP
+  // -----------------------------------------------------------------------
+  function triggerAttackInPress(targetMinister = null) {
+    ensureV11State();
+    if (Number(S.ncbV11LastAttackWeek) === week()) return false;
+    S.ncbV11LastAttackWeek = week();
+
+    const isKnife = Math.random() < 0.42;
+    const weeks = isKnife ? randInt(3, 4) : 2;
+    const atkName = isKnife ? 'bị kẻ quá khích lao lên đâm dao' : 'bị kẻ quá khích ném đá trúng người';
+    const dTen = isKnife ? 14 : 8;
+    const dPub = isKnife ? 5 : 2; // dư luận có phần đồng cảm nạn nhân
+    S.tension = clamp(S.tension + dTen);
+    S.publicSupport = clamp(S.publicSupport + dPub);
+
+    if (targetMinister) {
+      targetMinister.inHospitalUntil = week() + weeks;
+      targetMinister.inPressBriefing = false;
+      targetMinister.sealed = true;
+      log(`🚨 <strong>KHẨN CẤP TẠI HỌP BÁO:</strong> Bộ trưởng <strong>${targetMinister.name} (${targetMinister.role})</strong> ${atkName}! Nhập viện điều trị <strong>${weeks} tuần</strong> (tạm vắng mặt tại phòng họp Nội các).`, 'text-rose-400 font-bold');
+      toast(`Khẩn cấp: ${targetMinister.name} ${atkName}, nhập viện ${weeks} tuần!`, true);
+    } else {
+      S.ncbV11PMHospitalUntil = week() + weeks;
+      log(`🚨 <strong>THỦ TƯỚNG BỊ TẤN CÔNG:</strong> Ngay trong buổi họp báo, Thủ tướng ${atkName}! Phải nhập viện điều trị <strong>${weeks} tuần</strong> và điều hành từ giường bệnh.`, 'text-rose-400 font-bold');
+      toast(`Khẩn cấp: Thủ tướng ${atkName}, nhập viện ${weeks} tuần!`, true);
+      setTimeout(() => openHospitalRoom(), 700);
+    }
+    window.updateUI?.(); persist();
+    return true;
+  }
+
+  function maybeTriggerWeeklyCrisis() {
+    ensureV11State();
+    const curW = week();
+    // Mở lại các Bộ trưởng đã ra viện
+    (S.ministers || []).forEach(m => {
+      if (m && m.inHospitalUntil && curW >= m.inHospitalUntil) {
+        m.inHospitalUntil = 0;
+        const inHearing = S.ncbV9ActiveMinisterHearing && String(S.ncbV9ActiveMinisterHearing.ministerId) === String(m.id);
+        if (!inHearing && !m.inPressBriefing) m.sealed = false;
+        log(`🏥 <strong>${m.name} (${m.role})</strong> đã xuất viện và quay lại phòng họp Nội các.`, 'text-emerald-300');
+      }
+    });
+    if (S.ncbV11PMHospitalUntil && curW >= S.ncbV11PMHospitalUntil) {
+      S.ncbV11PMHospitalUntil = 0;
+      log('🏥 <strong>Thủ tướng</strong> đã xuất viện và trở lại điều hành trực tiếp tại trụ sở Chính phủ.', 'text-emerald-300');
+    }
+    if (S.ncbV11RoomClosedUntil && curW >= S.ncbV11RoomClosedUntil) {
+      S.ncbV11RoomClosedUntil = 0;
+      S.ncbV11RoomClosedReason = '';
+      log('🏛️ Phòng họp Nội các đã hoàn tất sửa chữa / bảo đảm an ninh và mở cửa trở lại.', 'text-emerald-300');
+    }
+
+    // Kiểm tra lịch triệu tập Tòa án đến hạn
+    if (!S.ncbV11ActiveCourt && S.ncbV11CourtQueue.length) {
+      const dueIdx = S.ncbV11CourtQueue.findIndex(item => Number(item.week) <= curW);
+      if (dueIdx >= 0) {
+        const due = S.ncbV11CourtQueue.splice(dueIdx, 1)[0];
+        startCourtCase(due);
+      }
+    }
+
+    // Sự kiện cháy / bị người biểu tình tấn công phòng họp (xác suất thấp, tối đa 1 lần / 4 tuần)
+    if (curW > 2 && curW - Number(S.ncbV11LastCrisisWeek || 0) >= 4 && !S.ncbV11RoomClosedUntil) {
+      const highRisk = Number(S.tension) >= 72 || Number(S.ncbV8SituationStage) >= 4;
+      const chance = highRisk ? 0.14 : 0.03;
+      if (Math.random() < chance) {
+        S.ncbV11LastCrisisWeek = curW;
+        const isFire = Math.random() < 0.45;
+        const dur = randInt(1, 2);
+        const repairCost = randInt(8, 16);
+        S.ncbV11RoomClosedUntil = curW + dur;
+        S.ncbV11RoomClosedReason = isFire ? 'cháy phòng họp Nội các' : 'bị người biểu tình tấn công trụ sở';
+        S.budget = Math.max(0, Math.round((Number(S.budget || 0) - repairCost) * 100) / 100);
+        S.tension = clamp(S.tension + 10);
+        log(`🔥 <strong>ĐÌNH CHỈ PHÒNG HỌP (${dur} TUẦN):</strong> Phòng họp Nội các bị ${S.ncbV11RoomClosedReason}! Hoạt động biểu quyết tạm hoãn đến tuần ${curW + dur}. Chi phí khắc phục: -${repairCost} ngân sách.`, 'text-rose-400 font-bold');
+        toast(`Phòng họp bị ${S.ncbV11RoomClosedReason}, đình chỉ bỏ phiếu ${dur} tuần!`, true);
+        persist();
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------------
+  // 5. GIAO DIỆN BỆNH VIỆN 2D PIXEL (THỦ TƯỚNG NẰM GIƯỜNG, BỘ TRƯỞNG QUÂY QUẦN)
+  // -----------------------------------------------------------------------
+  let hospOpen = false, hospRaf = 0;
+  function createHospitalDOM() {
+    if ($('ncbV11HospitalModal')) return;
+    const m = document.createElement('div');
+    m.id = 'ncbV11HospitalModal';
+    m.className = 'ncb11-modal';
+    m.innerHTML = `
+      <div class="ncb11-shell" role="dialog" aria-modal="true" aria-label="Bệnh viện Trung ương">
+        <div class="ncb11-head">
+          <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
+            <div class="ncb11-title">🏥 PHÒNG BỆNH ĐẶC BIỆT — ĐIỀU HÀNH TỪ GIƯỜNG BỆNH</div>
+            <div class="ncb11-sub" id="v11HospSub">THỦ TƯỚNG ĐANG ĐIỀU TRỊ</div>
+          </div>
+          <button type="button" class="ncb11-close" id="v11HospClose">ĐÓNG ✕</button>
+        </div>
+        <div class="ncb11-main">
+          <div class="ncb11-scene"><canvas id="ncbV11HospCanvas" width="960" height="580"></canvas></div>
+          <div class="ncb11-side" id="v11HospSide"></div>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+    $('v11HospClose').onclick = closeHospitalRoom;
+    m.addEventListener('click', e => { if (e.target === m) closeHospitalRoom(); });
+  }
+
+  function drawHospitalScene() {
+    const c = $('ncbV11HospCanvas')?.getContext('2d'); if (!c) return;
+    const W = 960, H = 580, t = Date.now() / 1000;
+    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const T = (txt, x, y, size = 10, col = '#1e293b', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
+
+    c.save(); c.imageSmoothingEnabled = false;
+    // Tường phòng bệnh sáng dịu
+    R(0, 0, W, 240, '#dbe7ea'); R(0, 0, W, 14, '#b8cdd2'); R(0, 226, W, 14, '#95b2ba');
+    // Cửa sổ lớn rèm xanh nhạt
+    R(110, 46, 220, 140, '#7c9aa6'); R(120, 56, 200, 120, '#9fc4d4');
+    R(218, 56, 4, 120, '#dbe7ea'); R(120, 114, 200, 4, '#dbe7ea');
+    R(98, 42, 22, 148, '#b5d4dc'); R(320, 42, 22, 148, '#b5d4dc');
+
+    // Màn hình theo dõi nhịp tim cạnh giường
+    R(650, 88, 120, 86, '#334155'); R(660, 98, 100, 58, '#0f172a');
+    c.strokeStyle = '#22c55e'; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i < 90; i++) {
+      const px = 665 + i, py = 128 + (i % 30 === 12 ? -14 : i % 30 === 15 ? 8 : Math.sin((i + t * 20) * 0.25) * 2);
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.stroke();
+    T('NHỊP TIM ỔN ĐỊNH', 710, 168, 7, '#86efac');
+
+    // Sàn gạch phòng bệnh
+    R(0, 240, W, 340, '#cbd5d8');
+    for (let y = 260; y < 580; y += 44) R(0, y, W, 1, 'rgba(71,85,105,.18)');
+    for (let x = 0; x < W; x += 64) R(x, 240, 1, 340, 'rgba(71,85,105,.15)');
+
+    // Cây truyền nước biển
+    R(352, 92, 4, 260, '#64748b'); R(338, 348, 32, 6, '#475569');
+    R(338, 108, 22, 34, '#e0f2fe'); R(341, 120, 16, 18, '#7dd3fc');
+    c.strokeStyle = '#bae6fd'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(349, 142); c.lineTo(410, 285); c.stroke();
+
+    // Giường bệnh trung tâm
+    R(348, 248, 264, 18, '#64748b'); // thành đầu giường
+    R(356, 264, 248, 152, '#f8fafc'); // nệm
+    R(366, 272, 228, 36, '#e2e8f0'); // gối
+    // Thủ tướng nằm trên giường
+    R(460, 270, 40, 34, '#ecc4a0'); // đầu
+    R(458, 264, 44, 14, '#1e1b18'); // tóc
+    R(470, 286, 6, 3, '#334155'); R(484, 286, 6, 3, '#334155');
+    R(474, 296, 12, 2, '#9f5249');
+    R(430, 304, 100, 96, '#93c5fd'); // chăn bệnh viện
+    R(430, 304, 100, 12, '#bfdbfe');
+    R(466, 250, 28, 14, '#ef4444'); R(477, 252, 6, 10, '#fff'); R(472, 255, 16, 4, '#fff');
+    T('GIƯỜNG BỆNH THỦ TƯỚNG', 480, 434, 10, '#334155');
+
+    // Các Bộ trưởng ngồi xung quanh giường bệnh họp giao ban khẩn
+    const seatPts = [
+      [255, 295], [235, 365], [265, 435],
+      [705, 295], [725, 365], [695, 435],
+      [405, 495], [555, 495]
+    ];
+    const activeMs = (S.ministers || []).filter(m => m && !m.vacant && !m.dismissed && !m.arrested && !m.inHospitalUntil).slice(0, seatPts.length);
+    activeMs.forEach((m, i) => {
+      const [sx, sy] = seatPts[i];
+      R(sx - 20, sy + 4, 40, 18, '#475569');
+      drawMinisterNPC(c, sx, sy, 1.05, {
+        coat: ['#1e3a5f', '#2f3e46', '#3b2f2f', '#2c3e3a'][i % 4],
+        tie: '#b91c1c', skin: m.skin || '#ecc4a0', hair: m.hair || '#261e19', showFace: true
+      });
+      T(String(m.role || '').slice(0, 10), sx, sy + 32, 8, '#1e293b');
+    });
+    c.restore();
+  }
+
+  function renderHospitalSide() {
+    const box = $('v11HospSide'); if (!box) return;
+    const rem = Math.max(0, Number(S.ncbV11PMHospitalUntil || 0) - week());
+    const hospMs = (S.ministers || []).filter(m => m && Number(m.inHospitalUntil || 0) > week());
+    box.innerHTML = `
+      <div class="ncb11-card">
+        <h3>TÌNH TRẠNG THỦ TƯỚNG</h3>
+        <p>${rem > 0 ? `Đang điều trị nội trú. Dự kiến xuất viện sau <b style="color:#fdba74">${rem} tuần</b> (tuần ${S.ncbV11PMHospitalUntil}).` : '<b style="color:#86efac">Thủ tướng đã bình phục hoàn toàn.</b>'}</p>
+        <p>Trong thời gian nằm viện, Thủ tướng vẫn chỉ đạo Nội các từ phòng bệnh nhưng tạm hạn chế xuất hiện trực tiếp trước báo chí.</p>
+      </div>
+      <div class="ncb11-card">
+        <h3>BỘ TRƯỞNG ĐANG NẰM VIỆN</h3>
+        ${hospMs.length ? hospMs.map(m => `<p>• <b>${esc(m.name)}</b> (${esc(m.role)}) — còn ${m.inHospitalUntil - week()} tuần</p>`).join('') : '<p>Không có Bộ trưởng nào đang nằm viện.</p>'}
+      </div>`;
+  }
+
+  function openHospitalRoom() {
+    createHospitalDOM();
+    $('ncbV11HospitalModal').classList.add('open');
+    hospOpen = true;
+    renderHospitalSide(); drawHospitalScene();
+    cancelAnimationFrame(hospRaf);
+    const loop = () => { if (!hospOpen) return; drawHospitalScene(); hospRaf = requestAnimationFrame(loop); };
+    hospRaf = requestAnimationFrame(loop);
+  }
+  function closeHospitalRoom() { hospOpen = false; cancelAnimationFrame(hospRaf); $('ncbV11HospitalModal')?.classList.remove('open'); }
+
+  // -----------------------------------------------------------------------
+  // 6. TÒA ÁN 2D PIXEL (THEO ẢNH MẪU: ỐP GỖ, 8 THẨM PHÁN ÁO ĐỎ ĐEN)
+  // -----------------------------------------------------------------------
+  const COURT_QUESTIONS = [
+    {
+      prompt: 'Viện kiểm sát hỏi: "Thủ tướng biết rõ việc tiếp cận trung gian để tác động đến hồ sơ vụ án của cựu Bộ trưởng là vi phạm nguyên tắc độc lập tư pháp. Ngài giải thích thế nào?"',
+      options: [
+        { label: 'Thừa nhận sai sót trong chỉ đạo hành chính, mong Hội đồng xét xử xem xét công lao của bị cáo để giảm nhẹ.', score: 2, pow: -3, pub: 4, ten: -2 },
+        { label: 'Khẳng định chỉ chuyển thông tin kiến nghị xem xét lại quy trình, không can thiệp phán quyết.', score: 1, pow: -1, pub: 1, ten: 0 },
+        { label: 'Phủ nhận toàn bộ sự liên hệ cá nhân, đẩy trách nhiệm sang cấp dưới.', score: -1, pow: 2, pub: -4, ten: 4 },
+        { label: 'Cho rằng Tòa án đang hình sự hóa một vấn đề thuần túy chính trị.', score: -2, pow: 1, pub: -6, ten: 7 }
+      ]
+    },
+    {
+      prompt: 'Thẩm phán chủ tọa hỏi: "Bị cáo từng giữ trọng trách quan trọng trong Nội các. Theo Thủ tướng, hành vi sai phạm có mang động cơ vụ lợi cá nhân hay áp lực công việc?"',
+      options: [
+        { label: 'Cung cấp bằng chứng bị cáo từng hoàn thành nhiều nhiệm vụ khó khăn và tự nguyện khắc phục hậu quả.', score: 2, pow: -2, pub: 3, ten: -1 },
+        { label: 'Đề nghị Tòa tách bạch rõ lỗi cá nhân và thành tích công vụ trước đó.', score: 1, pow: 0, pub: 1, ten: 0 },
+        { label: 'Nói rằng mình không nắm rõ công việc chi tiết của bị cáo lúc đó.', score: 0, pow: 0, pub: -2, ten: 1 },
+        { label: 'Bác bỏ toàn bộ cáo trạng và yêu cầu trả tự do vô điều kiện ngay lập tức.', score: -2, pow: 2, pub: -6, ten: 6 }
+      ]
+    },
+    {
+      prompt: 'Đại diện công tố đặt câu hỏi về nguồn tiền trong việc "chạy án" bất thành: "Chính phủ có sử dụng ngân sách hay quyền lực công để che chắn cho bị cáo không?"',
+      options: [
+        { label: 'Cam kết công khai sao kê liên quan, sẵn sàng chịu giám sát tài chính độc lập.', score: 2, pow: -2, pub: 5, ten: -3 },
+        { label: 'Khẳng định toàn bộ chi phí phát sinh đều mang tính cá nhân, không dùng ngân sách công.', score: 1, pow: 0, pub: 2, ten: -1 },
+        { label: 'Từ chối bình luận chi tiết vì lý do bảo mật thông tin điều hành.', score: -1, pow: 1, pub: -4, ten: 3 },
+        { label: 'Phản đối câu hỏi và cho rằng Viện kiểm sát đang cố tình công kích Chính phủ.', score: -2, pow: 1, pub: -7, ten: 7 }
+      ]
+    },
+    {
+      prompt: 'Lời sau cùng trước khi nghị án: "Nếu được giảm án và trở về đời sống dân sự, liệu Chính phủ có xem xét khôi phục cơ hội công tác cho bị cáo không?"',
+      options: [
+        { label: 'Tôn trọng tuyệt đối bản án; nếu bị cáo chấp hành tốt sẽ cân nhắc theo đúng quy định pháp luật.', score: 2, pow: -1, pub: 3, ten: -2 },
+        { label: 'Việc bổ nhiệm hay không còn tùy vào sự đồng thuận của Quốc hội và dư luận sau này.', score: 1, pow: 0, pub: 1, ten: 0 },
+        { label: 'Tránh trả lời trực tiếp để giảm áp lực chính trị hiện tại.', score: 0, pow: 0, pub: -1, ten: 1 },
+        { label: 'Tuyên bố sẽ tái bổ nhiệm ngay khi bị cáo bước ra khỏi cửa tòa.', score: -2, pow: 2, pub: -8, ten: 8 }
+      ]
+    }
+  ];
+
+  let courtOpen = false, courtRaf = 0;
+  function createCourtDOM() {
+    if ($('ncbV11CourtModal')) return;
+    const m = document.createElement('div');
+    m.id = 'ncbV11CourtModal';
+    m.className = 'ncb11-modal';
+    m.innerHTML = `
+      <div class="ncb11-shell" role="dialog" aria-modal="true" aria-label="Tòa án Tối cao">
+        <div class="ncb11-head">
+          <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
+            <div class="ncb11-title">⚖️ TÒA ÁN HIẾN PHÁP &amp; TƯ PHÁP</div>
+            <div class="ncb11-sub" id="v11CourtSub">XÉT XỬ VỤ VIỆC LIÊN QUAN ĐẾN CHẠY ÁN</div>
+          </div>
+          <button type="button" class="ncb11-close" id="v11CourtClose">ĐÓNG ✕</button>
+        </div>
+        <div class="ncb11-main">
+          <div class="ncb11-scene"><canvas id="ncbV11CourtCanvas" width="960" height="580"></canvas></div>
+          <div class="ncb11-side" id="v11CourtSide"></div>
+        </div>
+      </div>`;
+    document.body.appendChild(m);
+    $('v11CourtClose').onclick = closeCourtRoom;
+    m.addEventListener('click', e => { if (e.target === m) closeCourtRoom(); });
+  }
+
+  function drawCourtScene() {
+    const c = $('ncbV11CourtCanvas')?.getContext('2d'); if (!c) return;
+    const W = 960, H = 580;
+    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const T = (txt, x, y, size = 10, col = '#f5d07a', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
+
+    c.save(); c.imageSmoothingEnabled = false;
+
+    // 1. Trần & tường ốp gỗ nâu ấm (theo đúng ảnh mẫu)
+    R(0, 0, W, 62, '#693c1e');
+    for (let x = 32; x < W; x += 120) {
+      R(x, 12, 92, 34, '#87512b');
+      R(x + 28, 22, 36, 10, '#fff2c2'); // đèn trần âm
+    }
+    R(0, 62, W, 200, '#c99763'); // khung gỗ lớn
+    // Ba mảng tường kem be phía sau hội đồng thẩm phán
+    R(42, 74, 240, 178, '#dfd3be');
+    R(312, 74, 336, 178, '#e8dcc8');
+    R(678, 74, 240, 178, '#dfd3be');
+    // Cột gỗ chia ô tường
+    [0, 282, 648, 918].forEach(x => { R(x, 62, 42, 200, '#8f552d'); R(x + 8, 62, 26, 200, '#a66537'); });
+
+    // Huy hiệu hoa vàng trung lập ở chính giữa tường kem (không gắn cờ quốc gia thật)
+    c.fillStyle = '#c89b3c';
+    for (let a = 0; a < 5; a++) {
+      const ang = (a * 2 * Math.PI) / 5 - Math.PI / 2;
+      c.beginPath(); c.arc(480 + Math.cos(ang) * 18, 134 + Math.sin(ang) * 18, 16, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#f5dfa0'; c.beginPath(); c.arc(480, 134, 16, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#8a621c'; c.beginPath(); c.arc(480, 134, 10, 0, Math.PI * 2); c.fill();
+    T('CÔNG LÝ', 480, 180, 10, '#785024');
+
+    // 2. Hội đồng 8 Thẩm phán mặc áo choàng đỏ đen ngồi sau bục gỗ dài
+    const judgeXs = [92, 202, 312, 422, 538, 648, 758, 868];
+    judgeXs.forEach((jx, i) => {
+      // Ghế da nâu cao
+      R(jx - 22, 212, 44, 48, '#7a4b29'); R(jx - 18, 216, 36, 40, '#966139');
+      drawMinisterNPC(c, jx, 240, 1.05, {
+        coat: '#1e1b18', robeAccent: '#991b1b', shirt: '#f8fafc',
+        skin: ['#f0c8a4', '#e6b892', '#f2d0b2'][i % 3],
+        hair: i >= 5 ? '#94a3b8' : '#1e1a18',
+        glasses: i % 2 === 1, showFace: true
+      });
+    });
+
+    // Bục gỗ dài của Hội đồng Thẩm phán + màn hình máy tính trước mặt mỗi vị
+    R(0, 258, W, 62, '#8b4e24'); R(0, 254, W, 10, '#ad6834'); R(0, 314, W, 10, '#5e3316');
+    for (let x = 20; x < W; x += 120) R(x, 268, 96, 42, '#733e1b');
+    judgeXs.forEach(jx => { R(jx - 18, 248, 36, 14, '#1e293b'); R(jx - 14, 250, 28, 9, '#334155'); });
+
+    // 3. Khu vực trung tâm: Thư ký áo vest đen + bàn công tố/bào chữa + Thủ tướng & Bị cáo
+    R(0, 324, W, 256, '#b89468');
+    // Bàn thư ký ở giữa
+    R(355, 344, 250, 52, '#6b3b1a'); R(360, 340, 240, 8, '#96582c');
+    drawMinisterNPC(c, 420, 356, 0.92, { coat: '#18181b', shirt: '#f8fafc', showFace: true });
+    drawMinisterNPC(c, 540, 356, 0.92, { coat: '#18181b', shirt: '#f8fafc', showFace: true });
+    // Màn hình máy tính trên bàn thư ký
+    R(446, 352, 26, 20, '#1e293b'); R(448, 354, 22, 14, '#dbeafe');
+    R(488, 352, 26, 20, '#1e293b'); R(490, 354, 22, 14, '#dbeafe');
+
+    // Bên trái: Bục Thủ tướng / Bên bào chữa
+    R(80, 348, 175, 42, '#7d4620');
+    drawMinisterNPC(c, 165, 356, 0.98, { coat: '#1e293b', tie: '#b91c1c', showFace: true });
+    T('THỦ TƯỚNG', 165, 384, 8, '#fde68a');
+
+    // Bên phải: Bục Bị cáo (cựu Bộ trưởng bị bắt)
+    const courtCase = S.ncbV11ActiveCourt;
+    R(705, 348, 175, 42, '#7d4620');
+    drawMinisterNPC(c, 795, 356, 0.98, { coat: '#334155', shirt: '#e2e8f0', showFace: true });
+    T(courtCase ? String(courtCase.ministerName || 'BỊ CÁO').toUpperCase() : 'BỊ CÁO', 795, 384, 8, '#fca5a5');
+
+    // 4. Lan can gỗ & 2 hàng ghế dự thính quay lưng hướng lên bục (giống ảnh mẫu)
+    R(0, 412, W, 10, '#8c5328'); R(0, 422, W, 6, '#5c3416');
+    const rowYs = [455, 526];
+    rowYs.forEach((ry, ri) => {
+      R(0, ry - 16, W, 8, '#7d4721');
+      for (let gx = 68; gx < W - 40; gx += 78) {
+        drawMinisterNPC(c, gx, ry + 6, 0.96 + ri * 0.08, {
+          coat: ['#1e293b', '#27272a', '#2c3e3a', '#3f3026', '#1f2a38'][(gx + ri * 3) % 5],
+          hair: ['#1c1917', '#3b2618', '#475569'][gx % 3],
+          showFace: false
+        });
+      }
+    });
+
+    c.restore();
+  }
+
+  function startCourtCase(info) {
+    ensureV11State();
+    S.ncbV11ActiveCourt = {
+      ministerId: info.ministerId || null,
+      ministerName: info.ministerName || 'Cựu Bộ trưởng',
+      ministerRole: info.ministerRole || 'Bộ chuyên trách',
+      reason: info.reason || 'Liên quan đến việc chạy án bất thành',
+      questions: shuffle(COURT_QUESTIONS).map(q => ({ prompt: q.prompt, options: shuffle(q.options) })),
+      index: 0,
+      score: 0,
+      status: 'active',
+      resultText: ''
+    };
+    log(`⚖️ <strong>TÒA ÁN TRIỆU TẬP THỦ TƯỚNG:</strong> Phiên xét xử liên quan đến việc chạy án cho <strong>${S.ncbV11ActiveCourt.ministerName}</strong> đã mở!`, 'text-amber-300 font-bold');
+    toast('Tòa án đã triệu tập Thủ tướng tham dự phiên xét xử!', true);
+    refreshV11Nav();
+  }
+
+  function renderCourtSide() {
+    const box = $('v11CourtSide'); if (!box) return;
+    const c = S.ncbV11ActiveCourt;
+    if (!c) {
+      box.innerHTML = `
+        <div class="ncb11-card">
+          <h3>CHƯA CÓ PHIÊN XÉT XỬ</h3>
+          <p>Tòa án sẽ tự động triệu tập Thủ tướng sau <b>1–2 tuần</b> kể từ khi việc chạy án cho một Bộ trưởng bị bắt không thành công.</p>
+          <button type="button" class="ncb11-btn ncb11-primary" id="v11CourtDemoBtn">XEM THỬ PHIÊN XÉT XỬ</button>
+        </div>
+        <div class="ncb11-card">
+          <h3>ỨNG VIÊN ĐÃ ĐƯỢC GIẢM ÁN</h3>
+          ${S.ncbV11ReleasedPool.length ? S.ncbV11ReleasedPool.map(x => `<p>• <b>${esc(x.name)}</b> (cựu ${esc(x.role)})</p>`).join('') : '<p>Chưa có cựu Bộ trưởng nào được thả sớm.</p>'}
+        </div>`;
+      if ($('v11CourtDemoBtn')) {
+        $('v11CourtDemoBtn').onclick = () => {
+          const jailed = (S.ministers || []).find(m => m && m.arrested);
+          startCourtCase({
+            ministerId: jailed?.id || null,
+            ministerName: jailed?.name || 'Trần Minh Quân',
+            ministerRole: jailed?.role || 'Bộ Tài chính',
+            reason: 'Xét xử nghi vấn chạy án bất thành'
+          });
+          renderCourtSide(); drawCourtScene();
+        };
+      }
+      return;
+    }
+
+    if (c.status === 'active') {
+      const q = c.questions[c.index];
+      box.innerHTML = `
+        <div class="ncb11-card">
+          <h3>PHIÊN XÉT XỬ · CÂU ${c.index + 1}/${c.questions.length}</h3>
+          <p>Bị cáo: <b>${esc(c.ministerName)}</b> (${esc(c.ministerRole)})</p>
+          <p style="color:#fef3c7">${esc(q.prompt)}</p>
+          <div style="margin-top:8px">
+            ${q.options.map((o, i) => `<button type="button" class="ncb11-btn" data-court-opt="${i}">${esc(o.label)}</button>`).join('')}
+          </div>
+        </div>`;
+      box.querySelectorAll('[data-court-opt]').forEach(btn => {
+        btn.onclick = () => {
+          const opt = q.options[Number(btn.dataset.courtOpt)];
+          if (!opt) return;
+          c.score += opt.score;
+          S.power = Math.max(0, Number(S.power || 0) + opt.pow);
+          S.publicSupport = clamp(S.publicSupport + opt.pub);
+          S.tension = clamp(S.tension + opt.ten);
+          c.index++;
+          if (c.index >= c.questions.length) {
+            finishCourtCase(c);
+          }
+          renderCourtSide(); drawCourtScene(); window.updateUI?.(); persist();
+        };
+      });
+    } else {
+      box.innerHTML = `
+        <div class="ncb11-card">
+          <h3>TUYÊN ÁN</h3>
+          <p>${esc(c.resultText)}</p>
+          <button type="button" class="ncb11-btn ncb11-primary" id="v11CourtEndBtn">RỜI TÒA ÁN</button>
+        </div>`;
+      if ($('v11CourtEndBtn')) $('v11CourtEndBtn').onclick = () => { S.ncbV11ActiveCourt = null; closeCourtRoom(); };
+    }
+  }
+
+  function finishCourtCase(c) {
+    c.status = 'done';
+    const reduced = c.score >= 3;
+    if (reduced) {
+      c.resultText = `Hội đồng xét xử ghi nhận tình tiết giảm nhẹ. Cựu Bộ trưởng ${c.ministerName} được giảm án, cho phép về sớm và quay lại danh sách ứng viên bổ nhiệm tân Bộ trưởng!`;
+      if (c.ministerId !== null) {
+        const m = (S.ministers || []).find(x => x && String(x.id) === String(c.ministerId));
+        if (m) {
+          m.arrested = false; m.dismissed = false; m.vacant = true; m.sealed = false;
+        }
+      }
+      S.ncbV11ReleasedPool.push({ name: c.ministerName, role: c.ministerRole, week: week() });
+      log(`⚖️ <strong>PHÁN QUYẾT GIẢM ÁN:</strong> ${c.ministerName} được trả tự do sớm và có thể được bổ nhiệm lại.`, 'text-emerald-300 font-bold');
+      toast(`Tòa án tuyên giảm án cho ${c.ministerName}!`);
+    } else {
+      c.resultText = `Tòa án bác bỏ kiến nghị giảm nhẹ. Cựu Bộ trưởng ${c.ministerName} phải tiếp tục chấp hành án phạt đầy đủ.`;
+      log(`⚖️ <strong>PHÁN QUYẾT GIỮ NGUYÊN ÁN:</strong> ${c.ministerName} tiếp tục thi hành án.`, 'text-rose-300 font-bold');
+      toast(`Tòa án giữ nguyên án với ${c.ministerName}.`, true);
+    }
+    S.ncbV11CourtHistory.push({ name: c.ministerName, reduced, week: week() });
+    refreshV11Nav();
+  }
+
+  function openCourtRoom() {
+    createCourtDOM();
+    $('ncbV11CourtModal').classList.add('open');
+    courtOpen = true;
+    renderCourtSide(); drawCourtScene();
+    cancelAnimationFrame(courtRaf);
+    const loop = () => { if (!courtOpen) return; drawCourtScene(); courtRaf = requestAnimationFrame(loop); };
+    courtRaf = requestAnimationFrame(loop);
+  }
+  function closeCourtRoom() { courtOpen = false; cancelAnimationFrame(courtRaf); $('ncbV11CourtModal')?.classList.remove('open'); }
+
+  // -----------------------------------------------------------------------
+  // 7. GẮN NÚT TÒA ÁN & BỆNH VIỆN VÀO THANH MENU + MỞ RỘNG NHÃN PHÒNG HỌP
+  // -----------------------------------------------------------------------
+  function mountV11Nav() {
+    const nav = $('ncbV6Nav');
+    if (!nav) return;
+    if (!$('ncbV11CourtBtn')) {
+      const b = document.createElement('button');
+      b.id = 'ncbV11CourtBtn'; b.type = 'button'; b.textContent = '⚖️ TÒA ÁN';
+      b.addEventListener('click', openCourtRoom);
+      nav.appendChild(b);
+    }
+    if (!$('ncbV11HospBtn')) {
+      const b = document.createElement('button');
+      b.id = 'ncbV11HospBtn'; b.type = 'button'; b.textContent = '🏥 BỆNH VIỆN';
+      b.addEventListener('click', openHospitalRoom);
+      nav.appendChild(b);
+    }
+    const count = nav.querySelectorAll('button').length;
+    nav.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+    refreshV11Nav();
+  }
+
+  function refreshV11Nav() {
+    const cb = $('ncbV11CourtBtn');
+    if (cb) cb.classList.toggle('v11-alert', !!(S.ncbV11ActiveCourt?.status === 'active'));
+    const hb = $('ncbV11HospBtn');
+    if (hb) hb.classList.toggle('v11-alert', Number(S.ncbV11PMHospitalUntil || 0) > week());
+  }
+
+  // Mở rộng nhãn trạng thái góc phòng họp Nội các (NẰM VIỆN / ĐÌNH CHỈ)
+  function updateExtraBadges() {
+    const bar = $('ncbV103AbsentBar');
+    if (!bar) return;
+    const curW = week();
+    bar.querySelectorAll('.ncb11-extra').forEach(el => el.remove());
+
+    if (Number(S.ncbV11RoomClosedUntil || 0) > curW) {
+      const d = document.createElement('div');
+      d.className = 'ncb103-chip ncb11-chip-fire ncb11-extra';
+      d.innerHTML = `<span class="ncb103-tag">ĐÌNH CHỈ</span><span>Phòng họp đóng (${S.ncbV11RoomClosedUntil - curW} tuần)</span>`;
+      bar.appendChild(d);
+    }
+    (S.ministers || []).forEach(m => {
+      if (m && Number(m.inHospitalUntil || 0) > curW) {
+        const d = document.createElement('div');
+        d.className = 'ncb103-chip ncb11-chip-hosp ncb11-extra';
+        d.innerHTML = `<span class="ncb103-tag">NẰM VIỆN</span><span>${esc(m.role || m.name)} (${m.inHospitalUntil - curW}t)</span>`;
+        bar.appendChild(d);
+      }
+    });
+  }
+
+  // Chặn biểu quyết khi phòng họp bị cháy / đình chỉ
+  ['startVoting', 'openVoting'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__ncbV11) {
+      const wrap = function () {
+        if (Number(S.ncbV11RoomClosedUntil || 0) > week()) {
+          toast(`Phòng họp đang đóng do ${S.ncbV11RoomClosedReason}, chưa thể biểu quyết!`, true);
+          return;
+        }
+        return orig.apply(this, arguments);
+      };
+      wrap.__ncbV11 = true;
+      window[fnName] = wrap;
+    }
+  });
+
+  // Lắng nghe sự kiện tuần mới để kích hoạt khủng hoảng / ra viện / lịch Tòa án
+  let lastSeenWeek = week();
+  setInterval(() => {
+    enrichPendingHearings();
+    if (week() !== lastSeenWeek) {
+      lastSeenWeek = week();
+      maybeTriggerWeeklyCrisis();
+    }
+    updateExtraBadges();
+    refreshV11Nav();
+  }, 500);
+
+  // Xuất API tiện ích để các nút/hàm khác gọi lịch Tòa án hoặc sự kiện tấn công họp báo
+  window.NCBV11 = {
+    version: '11.0',
+    status: 'loaded',
+    getOutlet,
+    openCourtRoom,
+    openHospitalRoom,
+    triggerAttackInPress,
+    scheduleCourtForFailedBribe(minister) {
+      ensureV11State();
+      S.ncbV11CourtQueue.push({
+        week: week() + randInt(1, 2),
+        ministerId: minister?.id || null,
+        ministerName: minister?.name || 'Cựu Bộ trưởng',
+        ministerRole: minister?.role || 'Bộ chuyên trách',
+        reason: 'Nghi vấn chạy án bất thành'
+      });
+      log(`⚖️ Tòa án đã thụ lý hồ sơ liên quan đến việc chạy án cho <strong>${minister?.name || 'cựu Bộ trưởng'}</strong>. Dự kiến triệu tập Thủ tướng sau 1–2 tuần.`, 'text-amber-300');
+      persist();
+    }
+  };
+
+  mountV11Nav();
+  window.addEventListener('load', mountV11Nav, { once: true });
+  console.info('[NCB V11.0] Courtroom, Hospital, Crisis & Realistic Press Pack loaded.');
+})();
+/* NỘI CÁC BÓNG ĐÊM — V11.1 PRESS ATTACK ANIMATIONS (OVERLAY FX)
+ * Dán sau V11.0 ở cuối file upgrade.js. Không đụng vào V10.2.
+ */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  if (!window.NCBV11) return;
+
+  const REPORTER_ORIGINS = [
+    [150, 278], [290, 278], [670, 278], [810, 278],
+    [150, 344], [290, 344], [670, 344], [810, 344],
+    [150, 412], [290, 412], [670, 412], [810, 412],
+    [150, 478], [290, 478], [670, 478], [810, 478]
+  ];
+
+  function ensureOverlayCanvas() {
+    const base = $('ncbV10PressCanvas');
+    if (!base) return null;
+    const wrap = base.parentElement;
+    if (!wrap) return null;
+    if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+
+    let fx = $('ncbV11AttackFX');
+    if (!fx) {
+      fx = document.createElement('canvas');
+      fx.id = 'ncbV11AttackFX';
+      fx.width = 960;
+      fx.height = 580;
+      fx.style.cssText = 'position:absolute;inset:6px 6px 26px 6px;width:calc(100% - 12px);height:calc(100% - 32px);object-fit:contain;pointer-events:none;image-rendering:pixelated;z-index:20;';
+      wrap.appendChild(fx);
+    }
+    return fx;
+  }
+
+  function playAttackFX(kind, onDone) {
+    const modal = $('ncbV10PressModal');
+    if (!modal || !modal.classList.contains('open')) {
+      onDone?.();
+      return;
+    }
+    const fx = ensureOverlayCanvas();
+    if (!fx) { onDone?.(); return; }
+    const c = fx.getContext('2d');
+    const W = 960, H = 580;
+    const origin = REPORTER_ORIGINS[Math.floor(Math.random() * REPORTER_ORIGINS.length)];
+    const duration = kind === 'knife' ? 1900 : 1450;
+    const start = performance.now();
+    const sparks = Array.from({ length: 18 }, (_, i) => ({
+      ang: (i / 18) * Math.PI * 2 + Math.random() * 0.3,
+      spd: 2.2 + Math.random() * 4.5,
+      size: 3 + Math.random() * 4
+    }));
+
+    function drawAttacker(x, y, step) {
+      const bob = Math.sin(step * 22) * 3;
+      c.save(); c.translate(Math.round(x), Math.round(y + bob));
+      c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(-14, 18, 28, 6);
+      // Chân chạy
+      c.fillStyle = '#0f172a';
+      c.fillRect(-9, 12 + Math.sin(step * 22) * 4, 7, 10);
+      c.fillRect(2, 12 - Math.sin(step * 22) * 4, 7, 10);
+      // Thân áo đen & băng đỏ
+      c.fillStyle = '#18181b'; c.fillRect(-13, -4, 26, 18);
+      c.fillStyle = '#dc2626'; c.fillRect(-13, 0, 26, 4);
+      // Đầu & mặt
+      c.fillStyle = '#e5b892'; c.fillRect(-9, -22, 18, 18);
+      c.fillStyle = '#111827'; c.fillRect(-10, -25, 20, 8);
+      c.fillStyle = '#dc2626'; c.fillRect(-10, -18, 20, 3);
+      // Tay cầm dao giơ lên
+      c.fillStyle = '#18181b'; c.fillRect(10, -14, 7, 14);
+      c.fillStyle = '#e2e8f0'; c.fillRect(11, -30, 5, 16); // lưỡi dao
+      c.fillStyle = '#ffffff'; c.fillRect(12, -32, 3, 6);
+      c.restore();
+    }
+
+    function frame(now) {
+      const elapsed = now - start;
+      const p = Math.min(1, elapsed / duration);
+      c.clearRect(0, 0, W, H);
+
+      let shakeX = 0, shakeY = 0;
+
+      if (kind === 'stone') {
+        // 0..0.25: nháy đỏ ở ghế phóng viên; 0.25..0.68: đá bay; 0.68..1: va chạm
+        if (p < 0.25) {
+          const pulse = Math.abs(Math.sin(p * 30));
+          c.strokeStyle = `rgba(239,68,68,${0.5 + pulse * 0.5})`;
+          c.lineWidth = 4;
+          c.beginPath(); c.arc(origin[0], origin[1] - 12, 26 + pulse * 8, 0, Math.PI * 2); c.stroke();
+        } else if (p < 0.68) {
+          const fly = (p - 0.25) / 0.43;
+          const x = origin[0] + (480 - origin[0]) * fly;
+          const y = origin[1] + (152 - origin[1]) * fly - Math.sin(fly * Math.PI) * 150;
+          const sz = 10 + (1 - fly) * 6;
+          c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x - sz / 2, y + 18, sz, 4);
+          c.fillStyle = '#64748b'; c.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+          c.fillStyle = '#cbd5e1'; c.fillRect(x - sz / 3, y - sz / 3, sz / 2, sz / 3);
+        } else {
+          const hit = (p - 0.68) / 0.32;
+          shakeX = (Math.random() - 0.5) * 18 * (1 - hit);
+          shakeY = (Math.random() - 0.5) * 14 * (1 - hit);
+          c.fillStyle = `rgba(239,68,68,${0.42 * (1 - hit)})`;
+          c.fillRect(0, 0, W, H);
+          sparks.forEach(s => {
+            const d = hit * 90 * s.spd / 4;
+            c.fillStyle = hit < 0.4 ? '#fef08a' : '#f87171';
+            c.fillRect(480 + Math.cos(s.ang) * d, 152 + Math.sin(s.ang) * d, s.size, s.size);
+          });
+          c.fillStyle = 'rgba(15,23,42,0.88)'; c.fillRect(240, 260, 480, 48);
+          c.strokeStyle = '#ef4444'; c.lineWidth = 2; c.strokeRect(240, 260, 480, 48);
+          c.fillStyle = '#fecaca'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
+          c.fillText('⚠️ BỊ NÉM ĐÁ TRÊN BỤC PHÁT BIỂU!', 480, 291);
+        }
+      } else {
+        // 0..0.62: kẻ quá khích chạy dọc thảm đỏ lên bục; 0.62..1: chém & chớp đỏ
+        if (p < 0.62) {
+          const run = p / 0.62;
+          const y = 555 - run * 365;
+          const x = 480 + Math.sin(run * Math.PI * 3) * 12;
+          drawAttacker(x, y, elapsed / 1000);
+          c.fillStyle = `rgba(220,38,38,${0.12 + run * 0.14})`;
+          c.fillRect(435, 190, 90, 365);
+        } else {
+          const hit = (p - 0.62) / 0.38;
+          shakeX = (Math.random() - 0.5) * 24 * (1 - hit);
+          shakeY = (Math.random() - 0.5) * 18 * (1 - hit);
+          drawAttacker(480, 190, elapsed / 1000);
+          // Vệt dao lóe sáng
+          if (hit < 0.45) {
+            c.strokeStyle = '#ffffff'; c.lineWidth = 6;
+            c.beginPath(); c.moveTo(435, 140); c.lineTo(525, 190); c.stroke();
+          }
+          c.fillStyle = `rgba(185,28,28,${0.55 * (1 - hit)})`;
+          c.fillRect(0, 0, W, H);
+          c.fillStyle = 'rgba(15,23,42,0.92)'; c.fillRect(210, 260, 540, 50);
+          c.strokeStyle = '#ef4444'; c.lineWidth = 2; c.strokeRect(210, 260, 540, 50);
+          c.fillStyle = '#fecaca'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
+          c.fillText('🚨 KẺ QUÁ KHÍCH LAO LÊN TẤN CÔNG!', 480, 292);
+        }
+      }
+
+      const base = $('ncbV10PressCanvas');
+      if (base) base.style.transform = `translate(${shakeX}px, ${shakeY}px)`;
+
+      if (p < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        c.clearRect(0, 0, W, H);
+        if (base) base.style.transform = '';
+        onDone?.();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // Bọc lại hàm triggerAttackInPress của V11.0 để chạy animation trước khi mở phòng bệnh
+  const origTrigger = window.NCBV11.triggerAttackInPress;
+  window.NCBV11.triggerAttackInPress = function (targetMinister = null) {
+    const isKnife = Math.random() < 0.42;
+    playAttackFX(isKnife ? 'knife' : 'stone', () => {
+      if (typeof origTrigger === 'function') origTrigger(targetMinister);
+    });
+    return true;
+  };
+
+  // Hàm test nhanh hiệu ứng trong Console (không làm ảnh hưởng chỉ số game)
+  window.NCBV11.testAttackFX = function (kind = 'knife') {
+    playAttackFX(kind);
+  };
+
+  console.info('[NCB V11.1] Press Attack Overlay FX loaded.');
+})();
+
