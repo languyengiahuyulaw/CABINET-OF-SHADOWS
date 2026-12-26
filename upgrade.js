@@ -776,19 +776,26 @@
   const toast=(msg,urgent=false)=>window.pushToast?.(msg,urgent);
 
   // -----------------------------------------------------------------------
-  // A. Phòng Quốc hội 2D Pixel Art: phòng vàng sáng, khán phòng vòng cung,
-  //    30 NPC có huy hiệu phe, biểu cảm, tương tác hồ sơ và bảng điện tử.
+  // A. Phòng Quốc hội 2D Pixel Art dựng hoàn toàn bằng Canvas; không dùng ảnh nền raster.
+  //    Kiến trúc, bàn ghế, bảng điện tử và NPC đều là các lớp vẽ độc lập.
   // -----------------------------------------------------------------------
   const ROOM_W=960, ROOM_H=540;
   let roomRAF=0, roomOpen=false, selectedMP=null;
   let mpPositions=[];
   function getPositions(){
-    const rows=[{n:8,r:190,start:18,end:162},{n:10,r:285,start:12,end:168},{n:12,r:380,start:9,end:171}];
+    // Ba tầng bàn cong hình bán nguyệt; vị trí được dùng chung cho vẽ và bắt sự kiện chuột.
+    const rows=[
+      {n:8,left:274,right:686,baseY:282,curve:13},
+      {n:10,left:166,right:794,baseY:364,curve:17},
+      {n:12,left:64,right:896,baseY:446,curve:20}
+    ];
     const out=[];let id=0;
     rows.forEach((row,ri)=>{
       for(let i=0;i<row.n;i++){
-        const a=(row.start+(row.end-row.start)*(i/(row.n-1)))*Math.PI/180;
-        out.push({id:id++,x:480+Math.cos(a)*row.r,y:160+Math.sin(a)*row.r*.52+ri*6,row:ri});
+        const t=row.n===1?.5:i/(row.n-1),x=row.left+(row.right-row.left)*t;
+        const nx=(t-.5)*2;
+        const y=row.baseY+nx*nx*row.curve;
+        out.push({id:id++,x,y,row:ri,t});
       }
     });
     return out;
@@ -809,7 +816,7 @@
     #ncbV9ParliamentModal .ncb9-close,#ncbV9ParliamentModal .ncb9-btn{border:2px solid #8d6424;background:linear-gradient(#fff0bd,#e4c47f);color:#4d3513;padding:8px 11px;font:20px 'VT323',monospace;cursor:pointer;min-height:38px}
     #ncbV9ParliamentModal .ncb9-main{display:block;position:relative;flex:1;min-height:0;overflow:hidden}
     #ncbV9ParliamentModal .ncb9-scene-wrap{position:absolute;inset:0;background:#f9edca;border:0;padding:0;box-shadow:none}
-    #ncbV9ParliamentCanvas{display:block;width:100%;height:100%;image-rendering:pixelated;background:#f8e8bf;touch-action:manipulation}
+    #ncbV9ParliamentCanvas{display:block;width:100%;height:auto;aspect-ratio:960/580;image-rendering:pixelated;background:#ead8ae;touch-action:manipulation}
     #ncbV9ParliamentModal .ncb9-side{position:absolute;right:12px;top:12px;bottom:12px;width:min(330px,34vw);display:flex;flex-direction:column;gap:8px;min-width:0;overflow:auto;pointer-events:auto;background:#fff8e7dd;border:2px solid #c49b53;padding:8px;box-shadow:0 4px 18px #5438}
     #ncbV9ParliamentModal .ncb9-card{background:#fff8e7;border:2px solid #c49b53;box-shadow:inset 0 0 0 1px #fff;padding:9px;color:#4e391b}
     #ncbV9ParliamentModal .ncb9-card h3{font:23px 'VT323',monospace;color:#80571c;margin:0 0 5px}
@@ -860,37 +867,67 @@
   }
 
   function drawPixelPerson(c,x,y,mp,scale=1,seatIndex=0){
-    const f=FACTIONS[mp.faction]||FACTIONS.economy,mood=mp.mood||'neutral';
-    const px=Math.round(x),py=Math.round(y),s=scale;
-    // Ghế, bàn và chân ghế theo phong cách NPC Bộ trưởng.
-    c.fillStyle='#70451f';c.fillRect(px-16*s,py+14*s,32*s,7*s);
-    c.fillStyle='#c18a3c';c.fillRect(px-18*s,py+10*s,36*s,5*s);
-    c.fillStyle='#8a5b2b';c.fillRect(px-13*s,py+20*s,4*s,9*s);c.fillRect(px+9*s,py+20*s,4*s,9*s);
-    // Thân áo vest và ve áo.
-    c.fillStyle='#202d43';c.fillRect(px-10*s,py+1*s,20*s,18*s);
-    c.fillStyle=f.color;c.fillRect(px-9*s,py+2*s,18*s,13*s);
-    c.fillStyle='#f7f0dc';c.fillRect(px-3*s,py+2*s,6*s,11*s);
-    c.fillStyle=mp.gender==='female'?'#8b3c59':'#a52f32';c.fillRect(px-1*s,py+5*s,2*s,8*s);
-    c.fillStyle=f.dark;c.fillRect(px-10*s,py+2*s,3*s,10*s);c.fillRect(px+7*s,py+2*s,3*s,10*s);
-    // Đầu và tóc pixel.
-    c.fillStyle='#e7b995';c.fillRect(px-7*s,py-13*s,14*s,15*s);
-    c.fillStyle=mp.hairColor||'#382a24';c.fillRect(px-8*s,py-16*s,16*s,5*s);c.fillRect(px-8*s,py-12*s,2*s,6*s);
-    c.fillStyle='#2b211b';c.fillRect(px-4*s,py-7*s,2*s,2*s);c.fillRect(px+2*s,py-7*s,2*s,2*s);
+    const f=FACTIONS[mp.faction]||FACTIONS.economy;
+    const mood=mp.mood||'neutral',s=scale,px=Math.round(x),py=Math.round(y);
+    const suits=['#26364e','#374151','#334155','#4b3b59','#3d4c43','#533c35'];
+    const hairs=['#30251e','#4a3022','#5b4636','#202a35','#6b4b32'];
+    const skins=['#e7b995','#f0c8a4','#d9a47e','#f2d0b2','#c98e6b'];
+    const suit=suits[(mp.id*5+2)%suits.length],hair=hairs[(mp.id*3+1)%hairs.length],skin=skins[(mp.id*7+3)%skins.length];
+    const selected=mp.id===selectedMP;
+    c.save();c.translate(px,py);c.scale(s,s);
+
+    // Vòng sáng quanh NPC giống vòng nhận diện của Bộ trưởng.
+    c.globalAlpha=selected?1:.62;
+    c.strokeStyle=selected?'#facc15':f.color;c.lineWidth=selected?3:2;
+    c.beginPath();c.arc(0,-1,27,0,Math.PI*2);c.stroke();
+    c.globalAlpha=1;
+
+    // Thân người và vest – giữ kích thước, nét mặt, cà vạt dạng pixel như NPC Bộ trưởng.
+    c.fillStyle='#161f2d';c.fillRect(-15,6,30,19);
+    c.fillStyle=suit;c.fillRect(-13,7,26,16);
+    c.fillStyle='#f8fafc';c.fillRect(-5,7,10,15);
+    c.fillStyle=f.color;c.fillRect(-2,8,4,12);
+    c.fillStyle=f.dark;c.fillRect(-13,8,3,10);c.fillRect(10,8,3,10);
+    c.fillStyle='#e7c16d';c.fillRect(9,10,4,4);
+
+    // Khuôn mặt, tóc, mắt và phụ kiện.
+    c.fillStyle=skin;c.fillRect(-11,-16,22,22);
+    c.fillStyle=hair;c.fillRect(-12,-20,24,7);c.fillRect(-12,-16,3,8);c.fillRect(9,-16,3,8);
+    c.fillStyle='#0f172a';c.fillRect(-6,-8,3,3);c.fillRect(3,-8,3,3);
+    if(mp.id%7===2){c.strokeStyle='#d9e2ec';c.lineWidth=1;c.strokeRect(-8,-10,7,6);c.strokeRect(1,-10,7,6);c.fillRect(-1,-8,2,1);}
+
     if(mood==='happy'){
-      c.fillStyle='#2b211b';c.fillRect(px-3*s,py-2*s,6*s,2*s);
+      c.fillStyle='#166534';c.fillRect(-4,-1,8,2);
+      c.fillStyle='#fff1c7';c.fillRect(-3,1,6,1);
     }else if(mood==='angry'){
-      c.fillStyle='#2b211b';c.fillRect(px-5*s,py-9*s,5*s,2*s);c.fillRect(px+1*s,py-9*s,5*s,2*s);c.fillRect(px-3*s,py,6*s,2*s);
+      c.fillStyle='#7f1d1d';c.fillRect(-7,-12,6,2);c.fillRect(2,-12,6,2);c.fillRect(-4,1,8,2);
+      c.fillRect(-2,-1,4,1);
     }else if(mood==='fear'){
-      c.fillStyle='#2b211b';c.fillRect(px-4*s,py-8*s,2*s,3*s);c.fillRect(px+2*s,py-8*s,2*s,3*s);c.fillStyle='#60a5fa';c.fillRect(px+7*s,py-5*s,2*s,5*s);
+      c.fillStyle='#38bdf8';c.fillRect(-10,-9,3,5);c.fillRect(8,-9,3,5);
+      c.fillStyle='#7f1d1d';c.fillRect(-3,0,6,4);
     }else{
-      c.fillStyle='#2b211b';c.fillRect(px-3*s,py,6*s,1*s);
+      c.fillStyle='#78350f';c.fillRect(-4,0,8,2);
     }
-    // Huy hiệu phe ở cạnh vai, cùng ngôn ngữ thị giác với phù hiệu Bộ trưởng.
-    c.fillStyle=f.dark;c.fillRect(px-13*s,py+4*s,4*s,5*s);c.fillStyle=f.color;c.fillRect(px-12*s,py+5*s,2*s,3*s);
-    // Đèn phiếu riêng của nghị sĩ.
-    c.fillStyle=mp.vote==='yes'?'#dc4444':mp.vote==='no'?'#25a66b':'#c9b98f';c.fillRect(px+13*s,py-15*s,6*s,6*s);
-    c.fillStyle='#fff';c.fillRect(px+15*s,py-13*s,2*s,2*s);
-    if(mp.selected){c.strokeStyle='#ffe16b';c.lineWidth=2;c.strokeRect(px-21*s,py-19*s,42*s,49*s);}
+
+    // Huy hiệu phe ở vai và đèn trạng thái biểu quyết ở cạnh đầu.
+    c.fillStyle=f.dark;c.fillRect(-14,9,5,6);c.fillStyle=f.color;c.fillRect(-13,10,3,4);
+    const voteColor=mp.vote==='yes'?'#dc4444':mp.vote==='no'?'#25a66b':'#e8c66d';
+    c.fillStyle='#3c2c1a';c.fillRect(13,-23,11,12);c.fillStyle=voteColor;c.fillRect(15,-21,7,8);
+    if(mp.vote==='yes'||mp.vote==='no'){
+      c.fillStyle='#fff';c.font='bold 7px monospace';c.textAlign='center';c.fillText(mp.vote==='yes'?'T':'C',18.5,-15);
+    }else{c.fillStyle='#6c5322';c.fillRect(17,-18,3,2);}
+
+    // Biểu tượng cảm xúc nhỏ, tương tự hiệu ứng cảm xúc của NPC Bộ trưởng.
+    if(mood==='angry'){
+      c.fillStyle='#b91c1c';c.fillRect(-20,-27,9,11);c.fillStyle='#fff';c.font='bold 10px monospace';c.textAlign='center';c.fillText('!',-15.5,-18);
+    }else if(mood==='fear'){
+      c.fillStyle='#60a5fa';c.fillRect(12,-5,3,6);c.fillRect(16,-1,2,4);
+    }else if(mood==='happy'){
+      c.fillStyle='#facc15';c.fillRect(-19,-25,4,4);c.fillRect(-15,-29,4,4);
+    }
+
+    if(selected){c.strokeStyle='#fff0a6';c.lineWidth=1;c.strokeRect(-19,-25,38,54);}
+    c.restore();
   }
 
   function voteTotals(){
@@ -916,39 +953,169 @@
     box.innerHTML=`<h3>BẢNG ĐIỆN TỬ BIỂU QUYẾT</h3><p><b>${resultLabel}</b></p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center"><div style="background:#f5d5d1;padding:7px;border:1px solid #d16b65"><b style="font-size:20px;color:#a52828">${t.yes}</b><br><small>THUẬN ${percent(t.yes)}%</small></div><div style="background:#d7efdf;padding:7px;border:1px solid #4a9e6b"><b style="font-size:20px;color:#17633c">${t.no}</b><br><small>CHỐNG ${percent(t.no)}%</small></div><div style="background:#eee5cf;padding:7px;border:1px solid #bba67b"><b style="font-size:20px">${t.pending}</b><br><small>CHƯA BỎ</small></div></div><p>Toàn thể: <b>${t.all} nghị sĩ</b> · Đã bỏ ${cast}/${t.all}. Tỷ lệ Thuận/Chống tính trên số phiếu đã bỏ; thanh theo phe thể hiện tỷ lệ trên tổng số ghế của phe.</p><p>Thuận = đồng ý bất tín nhiệm; Chống = phản đối.</p><div style="height:12px;display:flex;border:1px solid #8f7141;background:#ded4bb;margin:7px 0"><span style="width:${percent(t.yes)}%;background:#d84a4a"></span><span style="width:${percent(t.no)}%;background:#259b68"></span></div><h3>TƯƠNG QUAN TỪNG PHE</h3>${factionRows}`;
   }
 
-  const parliamentBackground=new Image();
-  parliamentBackground.src='./parliament-room-v9.png';
-  let parliamentBackgroundReady=false;
-  parliamentBackground.onload=()=>{parliamentBackgroundReady=true;if(roomOpen)drawParliamentScene()};
   function drawParliamentScene(){
     const c=$('ncbV9ParliamentCanvas')?.getContext('2d');if(!c)return;
     const W=ROOM_W,H=ROOM_H,time=Date.now()/1000;
-    c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
-    if(parliamentBackgroundReady)c.drawImage(parliamentBackground,0,0,W,H);
-    else {c.fillStyle='#f7e9c8';c.fillRect(0,0,W,H);c.fillStyle='#bd9147';c.font='bold 24px monospace';c.textAlign='center';c.fillText('PHÒNG HỌP QUỐC HỘI',W/2,55);}
+    c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
+    const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
+    const L=(x1,y1,x2,y2,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
+    const T=(txt,x,y,size=10,col='#4c351c',align='center')=>{c.fillStyle=col;c.font=`bold ${size}px monospace`;c.textAlign=align;c.fillText(txt,x,y);};
+    const P=(pts,col,stroke=null)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}};
     const hearingActive=!!(S.ncbV9PMHearing&&S.ncbV9PMHearing.status==='active');
-    if(hearingActive){
-      const mps=S.ncbV9MPs||[];
-      mps.forEach((mp,i)=>{
-        const p=mpPositions[i];if(!p)return;
-        const scale=p.row===0?1.02:p.row===1?.94:.86;
-        const bob=mp.mood==='fear'?Math.sin(time*11+i)*1.4:mp.mood==='angry'?Math.sin(time*7+i)*.8:0;
-        drawPixelPerson(c,p.x,p.y+bob,Object.assign({},mp,{selected:mp.id===selectedMP}),scale,i);
-        if(mp.id===selectedMP){c.strokeStyle='#f8d44e';c.lineWidth=3;c.strokeRect(p.x-25,p.y-20,50,58);}
-      });
-      // Bảng điện tử sống: ô ghế và tỷ lệ thực tế theo phiếu đã ghi nhận.
-      const t=voteTotals(),cast=t.yes+t.no;
-      c.fillStyle='rgba(18,27,42,.90)';c.fillRect(390,48,180,74);
-      c.strokeStyle='#d7ad55';c.lineWidth=2;c.strokeRect(390,48,180,74);
-      c.fillStyle='#fff0c5';c.font='bold 10px monospace';c.textAlign='center';c.fillText('BẢNG BIỂU QUYẾT',480,62);
-      c.fillStyle='#df5555';c.fillRect(402,72,Math.max(0,156*(cast?t.yes/cast:0)),9);
-      c.fillStyle='#2eae72';c.fillRect(402+156*(cast?t.yes/cast:0),72,156*(cast?t.no/cast:0),9);
-      c.fillStyle='#fff';c.font='10px monospace';c.fillText(`THUẬN ${t.yes}  CHỐNG ${t.no}`,480,98);
-      c.fillText(`CHƯA BỎ ${t.pending}/30`,480,112);
-    }else{
-      c.fillStyle='rgba(37,28,16,.72)';c.fillRect(12,12,245,30);
-      c.fillStyle='#fff4d2';c.font='bold 13px monospace';c.textAlign='left';c.fillText('PHÒNG HỌP ĐANG CHỜ PHIÊN',23,32);
+    const votingActive=hearingActive&&S.ncbV9PMHearing.stage==='voting';
+
+    // 1. TƯỜNG ĐẠI SẢNH: kem sáng, đường phào vàng và các ô ốp đá dạng pixel.
+    R(0,0,W,H,'#ead8ae');R(0,0,W,225,'#f5e9cc');R(0,0,W,12,'#fff4d9');R(0,12,W,5,'#d8b56f');
+    for(let x=14;x<W;x+=48){R(x,18,3,205,'rgba(177,135,62,.12)');R(x+5,18,1,205,'rgba(255,255,255,.22)');}
+    R(0,213,W,12,'#b88a3e');R(0,225,W,5,'#f9edcf');R(0,230,W,8,'#a97834');
+    // Chân tường ốp gỗ và các tấm panel hình chữ nhật.
+    R(0,238,W,112,'#dfc99a');
+    for(let x=16;x<W;x+=96){R(x,248,72,82,'#ead9b4');R(x+5,253,62,72,'#d8c092');R(x+9,257,54,64,'#e8d7b1');}
+    R(0,344,W,7,'#b68a44');
+
+    // 2. CỬA SỔ VÒM BAN NGÀY – vòm, khung chia ô, mây và hàng cây bên ngoài.
+    function archedWindow(x,y,w,h){
+      c.save();
+      R(x-7,y+15,w+14,h-8,'#8b5b2a');
+      c.fillStyle='#8b5b2a';c.beginPath();c.arc(x+w/2,y+16,w/2+7,Math.PI,0);c.lineTo(x+w+7,y+h);c.lineTo(x-7,y+h);c.closePath();c.fill();
+      c.beginPath();c.arc(x+w/2,y+16,w/2,Math.PI,0);c.lineTo(x+w,y+h-2);c.lineTo(x,y+h-2);c.closePath();c.clip();
+      R(x,y,w,h,'#77c9e9');R(x,y+8,w,25,'#9eddf1');R(x+12,y+23,29,6,'#fff7da');R(x+19,y+18,18,5,'#fff7da');R(x+66,y+42,34,5,'#fff7da');R(x+72,y+37,19,5,'#fff7da');
+      R(x,y+h-38,w,38,'#a5d18d');
+      for(let tx=x-5;tx<x+w+5;tx+=18){R(tx,y+h-48,16,22,'#4b9862');R(tx+3,y+h-55,10,13,'#68b779');R(tx+5,y+h-59,6,6,'#83c786');}
+      R(x+16,y+h-69,20,30,'#aac5bd');R(x+44,y+h-82,23,43,'#9db9b0');R(x+76,y+h-62,17,23,'#b7cbc0');
+      c.restore();
+      R(x+w/2-3,y+3,6,h-3,'#a47737');R(x,y+63,w,5,'#a47737');
+      R(x-2,y+13,4,h-13,'#d6ad63');R(x+w-2,y+13,4,h-13,'#d6ad63');
+      c.strokeStyle='#d7ad61';c.lineWidth=4;c.beginPath();c.arc(x+w/2,y+16,w/2+2,Math.PI,0);c.stroke();
+      R(x-8,y+h,w+16,8,'#8a5a2c');R(x-4,y+h+8,w+8,4,'#c9994a');
     }
+    archedWindow(42,43,126,145);archedWindow(792,43,126,145);
+
+    // 3. CỘT ĐÁ, ĐẦU CỘT MẠ VÀNG, ĐÈN TƯỜNG.
+    function column(x){
+      R(x,18,28,218,'#ddc79c');R(x+5,24,18,205,'#f7e9c9');R(x+2,20,24,8,'#fff2d0');
+      R(x-4,15,36,10,'#c99642');R(x-7,8,42,8,'#e9c778');R(x-3,3,34,6,'#f6df9a');
+      R(x-4,232,36,9,'#c18f3c');R(x-8,241,44,6,'#a87531');
+      for(let yy=42;yy<222;yy+=22)R(x+7,yy,3,7,'rgba(172,128,58,.22)');
+    }
+    [8,222,710,924].forEach(column);
+    function wallSconce(x,y){
+      R(x-7,y+6,14,14,'#8d612b');R(x-4,y,8,7,'#d5a34d');R(x-5,y-5,10,7,'#fff2bd');
+      R(x-3,y+2,6,9,'#fff3c7');R(x-12,y+12,4,5,'#b07d33');R(x+8,y+12,4,5,'#b07d33');
+      R(x-10,y+24,20,2,'rgba(255,226,153,.35)');
+    }
+    wallSconce(195,108);wallSconce(765,108);
+
+    // 4. CỜ QUỐC HỘI VÀ HUY HIỆU TRÊN TƯỜNG.
+    function banner(x){
+      R(x,42,5,8,'#e6bd67');R(x-2,50,9,106,'#91352e');R(x+7,52,56,102,'#a43b32');
+      P([[x+7,152],[x+63,152],[x+35,178]],'#a43b32','#d9ad58');
+      R(x+14,61,42,2,'#dcae57');R(x+14,65,42,2,'#dcae57');
+      // Biểu trưng kiến trúc công quyền dạng pixel, không chữ.
+      R(x+24,91,24,5,'#e7c16f');R(x+28,83,16,8,'#e7c16f');R(x+25,79,22,3,'#f5d995');
+      for(let k=0;k<4;k++)R(x+27+k*5,96,3,13,'#f0d18a');R(x+22,109,28,4,'#e7c16f');
+    }
+    banner(244);banner(704);
+    // Bố cục phù điêu trung tâm.
+    R(365,17,230,7,'#b98a3d');R(382,8,196,9,'#e1bd70');R(414,18,132,5,'#f7e4b3');
+    R(459,16,42,4,'#aa7b30');R(465,6,30,12,'#dbb866');R(470,3,20,5,'#f7e5ae');
+
+    // 5. BẢNG ĐIỆN TỬ CỐ ĐỊNH TRÊN TƯỜNG, VẼ BẰNG PIXEL; KHÔNG DÙNG ẢNH NỀN.
+    R(300,34,360,150,'#815a27');R(294,29,372,9,'#d6ad62');R(294,179,372,9,'#a97834');
+    R(307,43,346,131,'#c29a50');R(313,49,334,119,'#172638');R(319,55,322,107,'#1d3047');
+    R(319,55,322,5,'#33465a');R(319,157,322,5,'#0c1725');
+    T('QUỐC HỘI',480,73,17,'#f5d98e');
+    R(438,80,84,2,'#8b6b3e');
+    // Sơ đồ 30 ghế dạng 3 cung, tắt màu khi chưa biểu quyết.
+    const boardRows=[8,10,12];let bidx=0;
+    boardRows.forEach((n,ri)=>{
+      const y=91+ri*14,span=ri===0?112:ri===1?142:170;
+      for(let i=0;i<n;i++){
+        const x=480-span/2+span*(i/(n-1));
+        const mp=S.ncbV9MPs?.[bidx++];
+        let color='#8794a0';
+        if(votingActive&&mp?.vote==='yes')color='#e34e4e';
+        else if(votingActive&&mp?.vote==='no')color='#35bd79';
+        else if(hearingActive&&mp)color=(FACTIONS[mp.faction]||FACTIONS.economy).color;
+        R(x-3,y-3,7,7,'#0c1725');R(x-2,y-2,5,5,color);
+      }
+    });
+    const totals=voteTotals(),cast=totals.yes+totals.no;
+    R(365,145,230,7,'#0b1724');
+    if(votingActive&&cast){R(365,145,230*totals.yes/cast,7,'#e14c4c');R(365+230*totals.yes/cast,145,230*totals.no/cast,7,'#2caf70');}
+    else{R(365,145,230,7,'#6a7784');}
+    T(votingActive?`THUẬN ${totals.yes}  ·  CHỐNG ${totals.no}`:hearingActive?'PHIÊN ĐIỀU TRẦN ĐANG DIỄN RA':'PHÒNG HỌP CHỜ PHIÊN',480,164,8,'#f4e5c3');
+    // Chân đỡ và viền bảng.
+    R(330,185,300,5,'#d2a753');R(345,190,270,5,'#8c642b');
+
+    // 6. KHU VỰC CHỦ TỌA, BỤC ĐIỀU TRẦN VÀ BẬC TAM CẤP.
+    R(375,204,210,8,'#a77b36');R(390,212,180,8,'#e4c078');R(405,220,150,14,'#c39140');
+    R(426,231,108,52,'#8f5b28');R(432,237,96,39,'#ad7435');R(438,241,84,3,'#e4bd6b');
+    R(457,244,46,21,'#774a22');R(464,249,32,12,'#f5dfac');
+    R(474,234,12,12,'#5c4224');R(478,226,4,11,'#374151');R(475,224,10,3,'#2d3748');
+    R(393,284,174,8,'#d2a856');R(380,292,200,8,'#b58338');
+
+    // 7. SÀN ĐÁ SÁNG VÀ TRỤC THẢM ĐỎ VÀNG.
+    R(0,301,W,279,'#eee1c2');R(0,301,W,7,'#b68b43');
+    for(let y=315;y<580;y+=36){R(0,y,W,2,'rgba(163,126,66,.22)');}
+    for(let x=0;x<W;x+=64){R(x,309,2,271,'rgba(163,126,66,.13)');}
+    // Thảm trung tâm chạy từ bục xuống tiền cảnh.
+    P([[408,292],[552,292],[682,580],[278,580]],'#b83d3d','#d9ad5b');
+    P([[420,302],[540,302],[650,580],[310,580]],'#c84c4a','#e6c879');
+    P([[431,311],[529,311],[620,580],[340,580]],'#b93d3c');
+    for(let yy=330;yy<570;yy+=24){L(395-(yy-330)*.18,yy,565+(yy-330)*.18,yy,'rgba(246,215,145,.26)',2);}
+    // Huy hiệu hình sao/la bàn ở trung tâm nền.
+    c.fillStyle='#d3ad62';c.beginPath();c.ellipse(480,420,78,26,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#f1dfb7';c.beginPath();c.ellipse(480,420,66,20,0,0,Math.PI*2);c.fill();
+    P([[480,400],[489,420],[480,440],[471,420]],'#d2a34d');P([[451,420],[480,412],[509,420],[480,428]],'#e5c77e');
+
+    // 8. BÀN NGHỊ SĨ VÒNG CUNG, 3 TẦNG. Luôn vẽ ghế/bàn; NPC chỉ vẽ khi có phiên.
+    const benchRows=[
+      {n:8,left:274,right:686,top:282,width:50},
+      {n:10,left:166,right:794,top:364,width:58},
+      {n:12,left:64,right:896,top:446,width:66}
+    ];
+    let mpIndex=0;
+    benchRows.forEach((row,ri)=>{
+      for(let i=0;i<row.n;i++){
+        const p=mpPositions[mpIndex];if(!p){mpIndex++;continue;}
+        const x=p.x,y=p.y,w=row.width,mp=S.ncbV9MPs?.[mpIndex];
+        // Tựa ghế và lưng ghế được dựng trước NPC.
+        R(x-w*.25,y-32,w*.5,28,'#8a5a2b');R(x-w*.25+3,y-29,w*.5-6,21,'#f8edcf');
+        R(x-w*.25+5,y-27,w*.5-10,3,'#fff9e9');R(x-w*.25+5,y-11,w*.5-10,3,'#d8c08c');
+        R(x-10,y-4,20,5,'#a36d32');
+        // NPC ngồi sau mặt bàn; hình người được vẽ trước để mặt bàn che phần thân dưới tự nhiên.
+        if(hearingActive&&mp){
+          const bob=mp.mood==='fear'?Math.sin(time*10+mpIndex)*1.15:mp.mood==='angry'?Math.sin(time*7+mpIndex)*.65:0;
+          drawPixelPerson(c,x,y-5+bob,mp,ri===0?1.02:ri===1?.94:.86,mpIndex);
+        }
+        // Mặt bàn, yếm bàn gỗ và nẹp vàng ở tiền cảnh.
+        R(x-w/2+2,y+17,w-4,18,'#815126');R(x-w/2,y+13,w,7,'#d9a750');R(x-w/2+2,y+20,w-4,3,'#f2d28a');
+        R(x-w/2+5,y+25,w-10,8,'#a96f32');R(x-w/2+8,y+27,w-16,4,'#bd8741');
+        // Bảng tên nhỏ phía trước mỗi vị trí, gắn dấu hiệu màu phe.
+        if(hearingActive&&mp){
+          const shortName=String(mp.name||'NGHỊ SĨ').split(' ').slice(-2).join(' ');
+          const faction=FACTIONS[mp.faction]||FACTIONS.economy;
+          R(x-22,y+27,44,7,'#241e17');R(x-21,y+28,42,5,faction.color);
+          T(shortName,x,y+33,5,'#fff7e5');
+        }
+        // Micro và tài liệu đặt trên mặt bàn.
+        R(x-4,y+10,2,5,'#303b48');R(x-5,y+9,5,2,'#394858');R(x-15,y+9,7,4,'#fff4d4');R(x-14,y+10,5,1,'#c6b48e');
+        mpIndex++;
+      }
+    });
+
+    // 9. BÀN THỦ TƯỚNG Ở TIỀN CẢNH – góc nhìn hướng xuống Quốc hội.
+    R(226,552,508,28,'#70451f');R(210,540,540,18,'#a96d32');R(218,538,524,6,'#efc977');
+    R(280,545,400,5,'#d6a64e');R(440,545,80,3,'#f7e4b3');
+    R(440,538,80,4,'#4a3725');R(476,517,8,22,'#354150');R(468,514,24,5,'#2d3748');
+    R(330,547,40,6,'#422d1d');R(590,547,40,6,'#422d1d');
+    T('BÀN THỦ TƯỚNG',480,573,8,'#f4dfad');
+
+    // 10. LỚP VIỀN PIXEL VÀ ÁNH SÁNG TRÊN CÁC BẬC.
+    R(0,0,W,4,'#fff7df');R(0,0,5,H,'#d5b36c');R(W-5,0,5,H,'#b98c42');R(0,H-5,W,5,'#986b2e');
+    R(15,15,W-30,2,'rgba(255,255,255,.55)');R(15,H-17,W-30,2,'rgba(255,255,255,.35)');
+    c.restore();
   }
 
   function renderMPInfo(mp){
@@ -1001,7 +1168,7 @@
   function presentHearingPanel(){
     const panel=$('ncbV9HearingPanel');if(!panel)return;
     const h=S.ncbV9PMHearing;
-    if(!h){panel.innerHTML='<h3>HOẠT ĐỘNG QUỐC HỘI</h3><p>Hiện không có phiên điều trần Thủ tướng. Người chơi có thể xem hồ sơ và lập trường của 30 nghị sĩ tại phòng họp.</p>';return;}
+    if(!h){panel.innerHTML='<h3>HOẠT ĐỘNG QUỐC HỘI</h3><p>Hiện chưa diễn ra phiên họp hoặc điều trần cần Thủ tướng tham dự. Phòng họp đang để trống; 30 nghị sĩ chỉ xuất hiện khi phiên điều trần Thủ tướng chính thức bắt đầu.</p>';return;}
     if(h.status==='active'&&h.stage==='questions'){
       const q=h.questions[h.index];
       panel.innerHTML=`<h3>PHIÊN ĐIỀU TRẦN THỦ TƯỚNG</h3><p><b>Vấn đề:</b> ${esc(h.reason)}</p><p><b>Câu ${h.index+1}/5.</b> ${esc(q.prompt)}</p><p>Chọn cách giải trình. Câu trả lời có thể làm tối đa 3 nghị sĩ thay đổi lập trường.</p>${q.options.map((o,i)=>`<button class="ncb9-answer" type="button" data-ncb9-answer="${i}">${i+1}. ${esc(o.label)}</button>`).join('')}`;
@@ -1015,8 +1182,8 @@
   }
   function openParliamentRoom(){
     createRoomDOM();
-    const m=$('ncbV9ParliamentModal');m.classList.add('open');roomOpen=true;
-    $('ncbV9RoomSub').textContent=`TUẦN ${week()} · 30 NGHỊ SĨ · PHÒNG HỌP TOÀN THỂ`;
+    const m=$('ncbV9ParliamentModal');m.classList.add('open');roomOpen=true;selectedMP=null;
+    $('ncbV9RoomSub').textContent=S.ncbV9PMHearing?.status==='active'?`TUẦN ${week()} · PHIÊN ĐIỀU TRẦN THỦ TƯỚNG · 30 NGHỊ SĨ`:`TUẦN ${week()} · PHÒNG HỌP QUỐC HỘI · CHƯA CÓ PHIÊN`; 
     drawParliamentScene();if(S.ncbV9PMHearing?.status!=='active')selectedMP=null;renderMPInfo(selectedMP!==null?S.ncbV9MPs[selectedMP]:null);presentHearingPanel();
     cancelAnimationFrame(roomRAF);
     const loop=()=>{if(!roomOpen)return;drawParliamentScene();roomRAF=requestAnimationFrame(loop)};
@@ -1422,5 +1589,5 @@
   };
   if(window.NCBV6)window.NCBV6.version='9.0';
   if(window.NCBV8Patch)window.NCBV8Patch.version='9.0';
-  console.info('[NCB V9] Quốc hội, 30 nghị sĩ, điều trần Bộ trưởng và Thủ tướng đã được nạp.');
+  console.info('[NCB V9.1] Phòng Quốc hội Pixel Art đã được dựng trực tiếp bằng Canvas; không phụ thuộc ảnh nền.');
 })();
