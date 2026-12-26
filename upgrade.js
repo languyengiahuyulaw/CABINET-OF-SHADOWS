@@ -913,12 +913,13 @@
       c.fillStyle='#78350f';c.fillRect(-4,0,8,2);
     }
 
-    // Huy hiệu phe ở vai và đèn trạng thái biểu quyết ở cạnh đầu.
+// Huy hiệu phe ở vai và đèn trạng thái biểu quyết ở cạnh đầu.
     c.fillStyle=f.dark;c.fillRect(-14,9,5,6);c.fillStyle=f.color;c.fillRect(-13,10,3,4);
-    const voteColor=mp.vote==='yes'?'#dc4444':mp.vote==='no'?'#25a66b':'#e8c66d';
+    const voteColor=mp.vote==='yes'?'#dc4444':mp.vote==='no'?'#25a66b':mp.vote==='abstain'?'#94a3b8':'#e8c66d';
     c.fillStyle='#3c2c1a';c.fillRect(13,-23,11,12);c.fillStyle=voteColor;c.fillRect(15,-21,7,8);
-    if(mp.vote==='yes'||mp.vote==='no'){
-      c.fillStyle='#fff';c.font='bold 7px monospace';c.textAlign='center';c.fillText(mp.vote==='yes'?'T':'C',18.5,-15);
+    if(mp.vote==='yes'||mp.vote==='no'||mp.vote==='abstain'){
+      const mark=mp.vote==='yes'?'T':mp.vote==='no'?'C':'-';
+      c.fillStyle='#fff';c.font='bold 7px monospace';c.textAlign='center';c.fillText(mark,18.5,-15);
     }else{c.fillStyle='#6c5322';c.fillRect(17,-18,3,2);}
 
     // Biểu tượng cảm xúc nhỏ, tương tự hiệu ứng cảm xúc của NPC Bộ trưởng.
@@ -934,27 +935,45 @@
     c.restore();
   }
 
-  function voteTotals(){
+function voteTotals(){
     const mps=Array.isArray(S.ncbV9MPs)?S.ncbV9MPs:[];
-    const totals={yes:0,no:0,pending:0,all:mps.length,factions:{}};
-    FACTION_KEYS.forEach(k=>totals.factions[k]={all:0,yes:0,no:0,pending:0,government:0,opposition:0});
+    const totals={yes:0,no:0,abstain:0,pending:0,all:mps.length,factions:{}};
+    FACTION_KEYS.forEach(k=>totals.factions[k]={all:0,yes:0,no:0,abstain:0,pending:0,government:0,opposition:0});
     mps.forEach(mp=>{
       const f=totals.factions[mp.faction]||totals.factions.economy;f.all++;
       if(mp.stance==='government')f.government++;else f.opposition++;
-      if(mp.vote==='yes'){totals.yes++;f.yes++;}else if(mp.vote==='no'){totals.no++;f.no++;}else{totals.pending++;f.pending++;}
+      if(mp.vote==='yes'){totals.yes++;f.yes++;}
+      else if(mp.vote==='no'){totals.no++;f.no++;}
+      else if(mp.vote==='abstain'){totals.abstain++;f.abstain++;}
+      else{totals.pending++;f.pending++;}
     });
     return totals;
   }
   function updateBoardHTML(){
     const box=$('ncbV9BoardHTML');if(!box)return;
     const t=voteTotals(),h=S.ncbV9PMHearing,active=h&&h.status==='active';
-    const cast=t.yes+t.no,percent=n=>cast?Math.round(n/cast*100):0;
+    const cast=t.yes+t.no+t.abstain,valid=t.yes+t.no;
+    const pctValid=n=>valid?Math.round(n/valid*100):0;
     const resultLabel=active?(h.stage==='voting'?'ĐANG TIẾN HÀNH BỎ PHIẾU':`ĐANG GIẢI TRÌNH · CÂU ${h.index+1}/5`):h?.status==='survived'?'THỦ TƯỚNG VƯỢT QUA BỎ PHIẾU':h?.status==='failed'?'NGHỊ QUYẾT BẤT TÍN NHIỆM ĐƯỢC THÔNG QUA':'CHƯA CÓ CUỘC BỎ PHIẾU';
     const factionRows=FACTION_KEYS.map(k=>{
       const f=t.factions[k],color=FACTIONS[k].color;
-      return `<div class="ncb9-faction-row"><b><span style="display:inline-block;width:9px;height:9px;background:${color};margin-right:5px"></span>${FACTIONS[k].name}</b><span>${f.all} nghị sĩ</span><div class="ncb9-track"><span style="width:${f.all?f.yes/f.all*100:0}%;background:#d84a4a"></span><span style="width:${f.all?f.no/f.all*100:0}%;background:#259b68"></span><span style="flex:1;background:#d8c8a2"></span></div><span style="grid-column:1/-1;color:#73572e">Thuận ${f.yes} · Chống ${f.no} · Chưa bỏ ${f.pending} · Ủng hộ Chính phủ ${f.government}</span></div>`;
+      return `<div class="ncb9-faction-row"><b><span style="display:inline-block;width:9px;height:9px;background:${color};margin-right:5px"></span>${FACTIONS[k].name}</b><span>${f.all} nghị sĩ</span><div class="ncb9-track"><span style="width:${f.all?f.yes/f.all*100:0}%;background:#cf4545"></span><span style="width:${f.all?f.no/f.all*100:0}%;background:#2aa669"></span><span style="width:${f.all?f.abstain/f.all*100:0}%;background:#94a3b8"></span><span style="flex:1;background:#3a3228"></span></div><span style="grid-column:1/-1;color:#a89b82">T:${f.yes} · C:${f.no} · Trắng:${f.abstain} · Chưa:${f.pending}</span></div>`;
     }).join('');
-    box.innerHTML=`<h3>BẢNG ĐIỆN TỬ BIỂU QUYẾT</h3><p><b>${resultLabel}</b></p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center"><div style="background:#f5d5d1;padding:7px;border:1px solid #d16b65"><b style="font-size:20px;color:#a52828">${t.yes}</b><br><small>THUẬN ${percent(t.yes)}%</small></div><div style="background:#d7efdf;padding:7px;border:1px solid #4a9e6b"><b style="font-size:20px;color:#17633c">${t.no}</b><br><small>CHỐNG ${percent(t.no)}%</small></div><div style="background:#eee5cf;padding:7px;border:1px solid #bba67b"><b style="font-size:20px">${t.pending}</b><br><small>CHƯA BỎ</small></div></div><p>Toàn thể: <b>${t.all} nghị sĩ</b> · Đã bỏ ${cast}/${t.all}. Tỷ lệ Thuận/Chống tính trên số phiếu đã bỏ; thanh theo phe thể hiện tỷ lệ trên tổng số ghế của phe.</p><p>Thuận = đồng ý bất tín nhiệm; Chống = phản đối.</p><div style="height:12px;display:flex;border:1px solid #8f7141;background:#ded4bb;margin:7px 0"><span style="width:${percent(t.yes)}%;background:#d84a4a"></span><span style="width:${percent(t.no)}%;background:#259b68"></span></div><h3>TƯƠNG QUAN TỪNG PHE</h3>${factionRows}`;
+    box.innerHTML=`<h3>BẢNG ĐIỆN TỬ BIỂU QUYẾT</h3><p><b>${resultLabel}</b></p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin:6px 0">
+        <div style="background:#3d1a1a;padding:5px 2px;border:1px solid #8a3636"><b style="font-size:17px;color:#f5a3a3">${t.yes}</b><br><small style="font-size:10px">THUẬN</small></div>
+        <div style="background:#163828;padding:5px 2px;border:1px solid #2e6e4e"><b style="font-size:17px;color:#9ee6be">${t.no}</b><br><small style="font-size:10px">CHỐNG</small></div>
+        <div style="background:#262f3a;padding:5px 2px;border:1px solid #64748b"><b style="font-size:17px;color:#cbd5e1">${t.abstain}</b><br><small style="font-size:10px">TRẮNG</small></div>
+        <div style="background:#26211b;padding:5px 2px;border:1px solid #524638"><b style="font-size:17px;color:#d6cbb8">${t.pending}</b><br><small style="font-size:10px">CHƯA</small></div>
+      </div>
+      <p>Đã bỏ: <b>${cast}/${t.all}</b> · Phiếu hợp lệ (T/C): <b>${valid}</b> (T ${pctValid(t.yes)}% / C ${pctValid(t.no)}%)</p>
+      <p style="font-size:11px;color:#9e9078">Thuận = đồng ý bất tín nhiệm; Chống = phản đối; Trắng = không tính vào tỷ lệ quá bán.</p>
+      <div style="height:10px;display:flex;border:1px solid #4a3f30;background:#26211b;margin:6px 0">
+        <span style="width:${t.all?t.yes/t.all*100:0}%;background:#cf4545"></span>
+        <span style="width:${t.all?t.no/t.all*100:0}%;background:#2aa669"></span>
+        <span style="width:${t.all?t.abstain/t.all*100:0}%;background:#94a3b8"></span>
+      </div>
+      <h3>TƯƠNG QUAN TỪNG PHE</h3>${factionRows}`;
   }
 
 function drawParliamentScene(){
@@ -1037,6 +1056,7 @@ function drawParliamentScene(){
         let color='#53606e';
         if(votingActive&&mp?.vote==='yes')color='#cf4545';
         else if(votingActive&&mp?.vote==='no')color='#2aa669';
+        else if(votingActive&&mp?.vote==='abstain')color='#94a3b8';
         else if(hearingActive&&mp)color=(FACTIONS[mp.faction]||FACTIONS.economy).color;
         R(x-3,y-3,7,7,'#0b1118');R(x-2,y-2,5,5,color);
       }
@@ -1116,7 +1136,7 @@ function drawParliamentScene(){
     const f=FACTIONS[mp.faction]||FACTIONS.economy;
     const stance=mp.stance==='government'?'ỦNG HỘ THỦ TƯỚNG':'ĐỐI LẬP THỦ TƯỚNG';
     const mood=({happy:'Đồng tình / vui vẻ',neutral:'Bình thường / cân nhắc',angry:'Bất mãn / phản đối',fear:'Lo lắng'})[mp.mood]||'Bình thường';
-    const vote=mp.vote==='yes'?'Thuận – đồng ý bất tín nhiệm':mp.vote==='no'?'Chống – phản đối bất tín nhiệm':'Chưa bỏ phiếu';
+   const vote=mp.vote==='yes'?'Thuận – đồng ý bất tín nhiệm':mp.vote==='no'?'Chống – phản đối bất tín nhiệm':mp.vote==='abstain'?'Phiếu trắng – bỏ phiếu trắng':'Chưa bỏ phiếu';
     box.innerHTML=`<h3>HỒ SƠ NGHỊ SĨ</h3><p style="font-size:17px"><b>${esc(mp.name)}</b></p><p><span class="ncb9-pill" style="background:${f.color};color:#fff;border-color:${f.dark}">${f.name.toUpperCase()}</span></p><p><b>Tính cách:</b> ${esc(mp.personality)}<br><b>Chuyên môn:</b> ${esc(mp.expertise)}<br><b>Lập trường:</b> ${stance}<br><b>Mức ủng hộ Chính phủ:</b> ${Math.round(mp.support)}%<br><b>Cảm xúc:</b> ${mood}<br><b>Biểu quyết:</b> ${vote}</p>`;
   }
   function onRoomCanvasClick(e){
@@ -1128,34 +1148,101 @@ function drawParliamentScene(){
   }
 
   function questionBank(reason){
-    const intro=`Trước Quốc hội, Thủ tướng được yêu cầu giải trình về: ${reason}.`;
-    return [
-      {prompt:intro+' Thủ tướng xác định trách nhiệm của Chính phủ như thế nào?',options:[
-        {label:'Nhận trách nhiệm, công bố số liệu và làm rõ phần trách nhiệm của Chính phủ.',score:2},
-        {label:'Thừa nhận hạn chế, đề nghị Quốc hội giám sát kế hoạch khắc phục.',score:1},
-        {label:'Chờ kết luận của cơ quan chuyên môn rồi mới đưa ra đánh giá.',score:0},
-        {label:'Cho rằng vấn đề chủ yếu do cấp dưới và không thuộc trách nhiệm của mình.',score:-2}]},
-      {prompt:'Căn cứ nào chứng minh quyết định điều hành của Chính phủ là có cơ sở?',options:[
-        {label:'Công khai hồ sơ, số liệu và căn cứ đã sử dụng khi ra quyết định.',score:2},
-        {label:'Cung cấp một phần tài liệu và cam kết bổ sung trong thời hạn cụ thể.',score:1},
-        {label:'Đề nghị Quốc hội tin tưởng vào đánh giá tổng thể của Chính phủ.',score:0},
-        {label:'Từ chối cung cấp tài liệu với lý do không cần thiết phải giải trình.',score:-2}]},
-      {prompt:'Trước những tác động bất lợi đến người dân, Chính phủ sẽ xử lý ra sao?',options:[
-        {label:'Đưa ra biện pháp khắc phục, thời hạn và đầu mối chịu trách nhiệm rõ ràng.',score:2},
-        {label:'Điều chỉnh một phần chính sách và đánh giá lại sau một kỳ.',score:1},
-        {label:'Tiếp tục theo dõi, chưa cam kết thời điểm xử lý.',score:0},
-        {label:'Giữ nguyên quyết định, không xem xét các ý kiến phản đối.',score:-2}]},
-      {prompt:'Quốc hội yêu cầu Thủ tướng chịu trách nhiệm về tiến độ và nguồn lực thực hiện. Cách trả lời nào được lựa chọn?',options:[
-        {label:'Công bố mốc tiến độ, nguồn lực và cơ chế báo cáo định kỳ.',score:2},
-        {label:'Cam kết rà soát và trình phương án điều chỉnh trong thời hạn xác định.',score:1},
-        {label:'Giao các Bộ tự xử lý, Chính phủ sẽ tổng hợp sau.',score:0},
-        {label:'Không đưa ra cam kết vì cho rằng tình hình còn nhiều biến động.',score:-2}]},
-      {prompt:'Thủ tướng sẽ chịu trách nhiệm thế nào nếu các cam kết trước Quốc hội không được thực hiện?',options:[
-        {label:'Chấp nhận cơ chế giám sát, báo cáo kết quả và chịu trách nhiệm cá nhân.',score:2},
-        {label:'Đề nghị đánh giá kết quả theo từng giai đoạn và điều chỉnh khi cần.',score:1},
-        {label:'Chỉ cam kết về định hướng, không cam kết kết quả cụ thể.',score:0},
-        {label:'Không chấp nhận việc Quốc hội tiếp tục giám sát cam kết của Chính phủ.',score:-2}]}
+    const r = String(reason||'').toLowerCase();
+    const contextual = [];
+
+    if(/dư luận|xã hội|biểu tình|bất ổn|ủng hộ/.test(r)){
+      contextual.push(
+        {prompt:`Trước làn sóng bất bình liên quan đến "${reason}", nghị sĩ đối lập cáo buộc Chính phủ xa rời đời sống người dân. Thủ tướng phản hồi thế nào?`,options:[
+          {label:'Công khai kế hoạch đối thoại trực tiếp, tiếp thu kiến nghị và công bố điều chỉnh trong 1 tuần.',score:2},
+          {label:'Thừa nhận thiếu sót truyền thông, giao các Bộ tổng hợp phản ánh của cử tri.',score:1},
+          {label:'Cho rằng đây chỉ là phản ứng nhất thời của một bộ phận nhỏ.',score:-1},
+          {label:'Khẳng định Chính phủ không có nghĩa vụ điều chỉnh theo sức ép đường phố.',score:-2}]},
+        {prompt:'Một đại biểu dẫn khảo sát cho thấy niềm tin xã hội sụt giảm mạnh. Giải pháp ưu tiên ngay lúc này là gì?',options:[
+          {label:'Cắt giảm chi tiêu hình thức, dồn nguồn lực hỗ trợ trực tiếp nhóm dễ tổn thương và công bố minh bạch.',score:2},
+          {label:'Tổ chức họp báo giải thích định hướng dài hạn của Chính phủ.',score:1},
+          {label:'Đề nghị chờ số liệu thống kê quý sau rồi mới bàn giải pháp.',score:0},
+          {label:'Đặt nghi vấn về độ tin cậy của khảo sát và bác bỏ lo ngại của cử tri.',score:-2}]}
+      );
+    }
+    if(/lạm phát|kinh tế|giá cả/.test(r)){
+      contextual.push(
+        {prompt:`Giá cả sinh hoạt leo thang do "${reason}". Nghị sĩ hỏi: Chính phủ kiểm soát lạm phát bằng công cụ nào mà không bóp nghẹt tăng trưởng?`,options:[
+          {label:'Phối hợp chính sách tài khóa chặt chẽ, bình ổn mặt hàng thiết yếu và cắt bỏ thủ tục gây đội chi phí.',score:2},
+          {label:'Tạm giãn một số khoản chi đầu tư công chưa cấp bách để giảm áp lực tiền tệ.',score:1},
+          {label:'Khuyến nghị người dân tiết kiệm chi tiêu trong giai đoạn khó khăn.',score:-1},
+          {label:'In thêm tiền hoặc mở rộng nợ công ồ ạt để bù đắp trực tiếp cho mọi doanh nghiệp.',score:-2}]},
+        {prompt:'Một doanh nghiệp vừa và nhỏ phá sản hàng loạt vì chi phí đầu vào tăng. Trách nhiệm điều tiết thuộc về ai?',options:[
+          {label:'Chính phủ nhận trách nhiệm điều tiết vĩ mô, công bố gói giảm gánh nặng thuế phí có mục tiêu.',score:2},
+          {label:'Giao Bộ Kinh tế và Ngân hàng rà soát cơ chế tiếp cận vốn trong thời gian tới.',score:1},
+          {label:'Cho rằng đây là hệ quả tất yếu của biến động thị trường thế giới.',score:0},
+          {label:'Từ chối can thiệp vì cho rằng doanh nghiệp yếu kém phải tự đào thải.',score:-2}]}
+      );
+    }
+    if(/ngân sách|nợ|đóng cửa|tài chính/.test(r)){
+      contextual.push(
+        {prompt:`Trước tình trạng "${reason}", Quốc hội lo ngại nguy cơ gián đoạn dịch vụ công thiết yếu. Phương án dự phòng của Thủ tướng là gì?`,options:[
+          {label:'Công bố thứ tự ưu tiên bảo vệ y tế, an ninh, an sinh và đệ trình kế hoạch tái cơ cấu ngân sách minh bạch.',score:2},
+          {label:'Đề nghị Quốc hội thông qua khoản tạm ứng khẩn cấp kèm báo cáo chi tiêu hàng tuần.',score:1},
+          {label:'Tạm hoãn giải ngân toàn bộ và chờ nguồn thu tự phục hồi.',score:-1},
+          {label:'Yêu cầu Quốc hội cấp quyền chi không giới hạn mà không cần giải trình chi tiết.',score:-2}]},
+        {prompt:'Đại biểu phe Bảo thủ chất vấn: vì sao Chính phủ để thâm hụt kéo dài mà không siết kỷ luật chi tiêu từ sớm?',options:[
+          {label:'Công khai các khoản đội vốn, xử lý trách nhiệm người phê duyệt và áp trần chi tiêu hành chính.',score:2},
+          {label:'Giải trình rằng một phần chi vượt dự toán đến từ các tình huống khẩn cấp khách quan.',score:1},
+          {label:'Khẳng định các nước khác cũng chịu áp lực ngân sách tương tự.',score:0},
+          {label:'Quy trách nhiệm cho Quốc hội vì đã không phê duyệt đủ nguồn thu theo đề xuất cũ.',score:-2}]}
+      );
+    }
+    if(/căng thẳng|chính sách|điều hành|bộ trưởng|bất tín nhiệm/.test(r)){
+      contextual.push(
+        {prompt:`Liên quan đến "${reason}", nhiều nghị sĩ cho rằng Nội các đang thiếu sự thống nhất nội bộ. Thủ tướng bảo đảm kỷ luật điều hành ra sao?`,options:[
+          {label:'Thiết lập lại quy chế phối hợp, công khai trách nhiệm từng Bộ trưởng và sẵn sàng thay thế người yếu kém.',score:2},
+          {label:'Tổ chức kiểm điểm nội bộ và báo cáo kết quả chỉnh đốn cho Quốc hội.',score:1},
+          {label:'Cho rằng tranh luận gay gắt giữa các Bộ là dấu hiệu dân chủ bình thường.',score:0},
+          {label:'Đổ lỗi hoàn toàn cho các Bộ trưởng đối lập và phủ nhận vai trò điều phối của mình.',score:-2}]}
+      );
+    }
+
+    const general = [
+      {prompt:'Một tài liệu rò rỉ trên báo chí cho thấy cảnh báo rủi ro đã được gửi lên bàn Thủ tướng từ trước nhưng không được xử lý kịp. Thủ tướng giải thích sao?',options:[
+        {label:'Thừa nhận chậm trễ, công bố toàn bộ diễn biến xử lý và cam kết sửa quy trình tiếp nhận cảnh báo.',score:2},
+        {label:'Nói rằng cảnh báo ban đầu chưa đủ dữ liệu kết luận nên cần thêm thời gian xác minh.',score:1},
+        {label:'Đề nghị cơ quan điều tra tập trung tìm người rò rỉ tài liệu trước khi bàn nội dung.',score:-1},
+        {label:'Phủ nhận hoàn toàn sự tồn tại của tài liệu dù báo chí đã đăng bản trích lục.',score:-2}]},
+      {prompt:'Đại biểu phe Kỹ trị yêu cầu công bố các chỉ tiêu định lượng để Quốc hội giám sát trong 30 ngày tới. Thủ tướng có đồng ý không?',options:[
+        {label:'Đồng ý và đề xuất 3 mốc chỉ số cụ thể kèm báo cáo công khai định kỳ mỗi tuần.',score:2},
+        {label:'Chấp thuận nguyên tắc và sẽ gửi bộ chỉ tiêu sau khi thống nhất với các Bộ liên quan.',score:1},
+        {label:'Chỉ cam kết định hướng chung vì tình hình thay đổi liên tục khó chốt số liệu.',score:0},
+        {label:'Từ chối bị ràng buộc bởi chỉ tiêu của Quốc hội trong điều hành hành pháp.',score:-2}]},
+      {prompt:'Một đại biểu đặt câu hỏi trực diện: "Nếu các cam kết hôm nay tiếp tục thất bại, Thủ tướng có sẵn sàng từ chức không?"',options:[
+        {label:'Khẳng định chịu trách nhiệm chính trị cao nhất, sẵn sàng đặt tín nhiệm của mình trước Quốc hội.',score:2},
+        {label:'Cam kết ưu tiên khắc phục hậu quả và tôn trọng mọi quyết định giám sát của Quốc hội.',score:1},
+        {label:'Cho rằng câu hỏi mang tính giả định, hiện chưa cần thiết phải bàn tới chuyện từ chức.',score:0},
+        {label:'Tuyên bố không ai có quyền ép mình rời chức khi nhiệm kỳ chưa kết thúc.',score:-2}]},
+      {prompt:'Trước nghi vấn có lợi ích nhóm tác động vào quá trình ra quyết định, Thủ tướng cam kết minh bạch ở mức nào?',options:[
+        {label:'Cho kiểm toán độc lập toàn bộ hồ sơ, công khai danh sách bên tham vấn và đình chỉ cá nhân vi phạm.',score:2},
+        {label:'Giao thanh tra nội bộ rà soát lại quy trình và báo cáo kết luận sơ bộ.',score:1},
+        {label:'Đề nghị đại biểu cung cấp bằng chứng cụ thể trước khi Chính phủ xem xét.',score:0},
+        {label:'Cho rằng mọi nghi vấn chỉ là chiêu trò công kích chính trị của phe đối lập.',score:-2}]},
+      {prompt:'Phe Dân túy đặt vấn đề: khi Chính phủ phải cắt giảm để ổn định, nhóm nào sẽ gánh chịu phần thiệt thòi trước?',options:[
+        {label:'Ưu tiên cắt chi phí vận hành bộ máy hành chính và ưu đãi đặc quyền, bảo vệ người thu nhập thấp.',score:2},
+        {label:'Phân bổ mức cắt giảm đồng đều giữa các ngành để đảm bảo công bằng.',score:1},
+        {label:'Chưa công bố đối tượng cắt giảm cụ thể để tránh gây tâm lý lo lắng.',score:0},
+        {label:'Cắt giảm các khoản phúc lợi cơ bản trước vì đây là nhóm chiếm tỷ trọng chi lớn nhất.',score:-2}]},
+      {prompt:'Một nghị sĩ trẻ chất vấn về tầm nhìn dài hạn: Chính phủ đang "chữa cháy" từng tuần hay thực sự có chiến lược thoát khủng hoảng?',options:[
+        {label:'Trình bày lộ trình 3 giai đoạn: ổn định trước mắt, cải cách thể chế và phục hồi bền vững.',score:2},
+        {label:'Thừa nhận hiện phải ưu tiên xử lý tình huống cấp bách trước khi quay lại chiến lược dài hạn.',score:1},
+        {label:'Nhắc lại các thành tựu cũ của Chính phủ để trấn an nghị trường.',score:0},
+        {label:'Cho rằng việc lập kế hoạch dài hạn là vô ích khi Quốc hội liên tục gây áp lực.',score:-2}]}
     ];
+
+    const picked = [
+      ...shuffle(contextual).slice(0, 2),
+      ...shuffle(general)
+    ].slice(0, 5);
+
+    // Đảo thứ tự 4 đáp án ở mỗi câu để người chơi phải đọc kỹ tình huống
+    return picked.map(q => ({ prompt: q.prompt, options: shuffle(q.options) }));
   }
   function presentHearingPanel(){
     const panel=$('ncbV9HearingPanel');if(!panel)return;
@@ -1350,21 +1437,38 @@ function drawParliamentScene(){
     if(h.index>=h.questions.length){h.stage='voting';startMPVote();}
     else {presentHearingPanel();drawParliamentScene();renderMPInfo(selectedMP!==null?S.ncbV9MPs[selectedMP]:null);persist();}
   }
-  function startMPVote(){
+function startMPVote(){
     const h=S.ncbV9PMHearing;if(!h||h.status!=='active')return;
-    h.stage='voting';h.voteIndex=0;h.yesVotes=0;h.noVotes=0;
+    h.stage='voting';h.voteIndex=0;h.yesVotes=0;h.noVotes=0;h.abstainVotes=0;
     (S.ncbV9MPs||[]).forEach(mp=>mp.vote=null);
     presentHearingPanel();drawParliamentScene();
     const step=()=>{
       const mps=S.ncbV9MPs||[];
-      if(!roomOpen){/* Bỏ phiếu vẫn chạy; bảng cập nhật khi người chơi mở lại phòng họp. */}
       if(h.voteIndex>=mps.length){finishMPVote();return;}
       const mp=mps[h.voteIndex];
+      const sup=Number(mp.support)||50;
       const baseBias=PERSONALITY_BIAS[mp.personality]||0;
       const bias=mp.stance==='opposition'?Math.abs(baseBias):-Math.abs(baseBias);
-      const yesChance=clamp(100-Number(mp.support)+bias,3,97);
-      mp.vote=Math.random()*100<yesChance?'yes':'no';
-      if(mp.vote==='yes')h.yesVotes++;else h.noVotes++;
+
+      // Nghị sĩ trung lập (mức ủng hộ quanh 38–62) có xác suất bỏ phiếu trắng
+      let abstainChance=0;
+      const dist=Math.abs(sup-50);
+      if(dist<=16){
+        abstainChance=Math.max(8,36-dist*1.6);
+        if(mp.personality==='Ôn hòa'||mp.personality==='Thực dụng')abstainChance+=10;
+        if(mp.personality==='Cơ hội')abstainChance+=6;
+        if(mp.personality==='Cứng rắn')abstainChance=Math.max(2,abstainChance-14);
+      } else {
+        abstainChance=mp.personality==='Cơ hội'?5:2;
+      }
+
+      if(Math.random()*100<abstainChance){
+        mp.vote='abstain';h.abstainVotes++;
+      }else{
+        const yesChance=clamp(100-sup+bias,3,97);
+        mp.vote=Math.random()*100<yesChance?'yes':'no';
+        if(mp.vote==='yes')h.yesVotes++;else h.noVotes++;
+      }
       h.voteIndex++;
       updateBoardHTML();if(roomOpen)drawParliamentScene();presentHearingPanel();
       setTimeout(step,110);
@@ -1372,14 +1476,16 @@ function drawParliamentScene(){
     setTimeout(step,200);
   }
   function applyPMConsequences(h,survived){
+    const valid=h.yesVotes+h.noVotes;
+    const abstainTxt=h.abstainVotes?` (${h.abstainVotes} phiếu trắng)`:'';
     if(survived){
       const p=randInt(1,5),t=randInt(2,6),power=randInt(2,5);
       S.publicSupport=clamp(S.publicSupport+p);S.tension=clamp(S.tension-t);S.power=Math.max(0,Number(S.power||0)+power);
       const rep=clamp(Number(S.ncbGovernmentReputation??S.ncbV51Reputation??100)+randInt(2,5));S.ncbGovernmentReputation=rep;S.ncbV51Reputation=rep;
-      h.resultText=`Thủ tướng nhận được ${h.noVotes}/30 phiếu chống bất tín nhiệm, đạt ít nhất 50%. Dư luận +${p}, căng thẳng -${t}, quyền lực +${power}.`;
+      h.resultText=`Nghị quyết bất tín nhiệm không đạt quá bán (${h.yesVotes} Thuận / ${h.noVotes} Chống${abstainTxt}). Dư luận +${p}, căng thẳng -${t}, quyền lực +${power}.`;
       return;
     }
-    const supportRate=h.noVotes/30;
+    const supportRate=valid?h.noVotes/valid:0;
     const severity=supportRate>=.34?'mild':supportRate>=.20?'medium':'severe';
     const ranges=severity==='mild'?{budget:[4,8],power:[4,8],tension:[5,10],public:[2,6],rep:[4,8]}
       :severity==='medium'?{budget:[8,14],power:[9,16],tension:[10,17],public:[5,11],rep:[9,15]}
@@ -1390,17 +1496,20 @@ function drawParliamentScene(){
     S.power=Math.max(0,Number(S.power||0)-p);S.tension=clamp(S.tension+t);S.publicSupport=clamp(S.publicSupport-u);
     const rep=clamp(Number(S.ncbGovernmentReputation??S.ncbV51Reputation??100)-r);S.ncbGovernmentReputation=rep;S.ncbV51Reputation=rep;
     S.ncbV9Crisis={week:week(),severity,source:'pm-hearing',active:true};
-    h.resultText=`Quốc hội thông qua nghị quyết bất tín nhiệm. Mức khủng hoảng ${severity==='mild'?'nhẹ':severity==='medium'?'trung bình':'nghiêm trọng'}: ngân sách -${b}% (${budgetLoss.toFixed(1)}), quyền lực -${p}, căng thẳng +${t}, dư luận -${u}, uy tín Chính phủ -${r}.`;
+    h.resultText=`Quốc hội thông qua nghị quyết bất tín nhiệm (${h.yesVotes} Thuận / ${h.noVotes} Chống${abstainTxt}). Mức khủng hoảng ${severity==='mild'?'nhẹ':severity==='medium'?'trung bình':'nghiêm trọng'}: ngân sách -${b}% (${budgetLoss.toFixed(1)}), quyền lực -${p}, căng thẳng +${t}, dư luận -${u}, uy tín -${r}.`;
   }
   function finishMPVote(){
     const h=S.ncbV9PMHearing;if(!h||h.status!=='active')return;
-    // Thủ tướng cần ít nhất 50% phiếu CHỐNG bất tín nhiệm để giữ tín nhiệm.
-    const survived=h.noVotes>=15;
+    const valid=h.yesVotes+h.noVotes;
+    // Chỉ tính trên số phiếu hợp lệ (Thuận/Chống). Phiếu trắng không tính vào mẫu số quá bán.
+    const passed=valid>0 && h.yesVotes>h.noVotes;
+    const survived=!passed;
     h.status=survived?'survived':'failed';h.stage='result';applyPMConsequences(h,survived);
-    log(survived?`🏛️ <strong>THỦ TƯỚNG VƯỢT QUA BỎ PHIẾU TÍN NHIỆM:</strong> ${h.noVotes}/30 nghị sĩ bỏ phiếu Chống bất tín nhiệm.`:`🚨 <strong>QUỐC HỘI THÔNG QUA NGHỊ QUYẾT BẤT TÍN NHIỆM:</strong> ${h.yesVotes}/30 nghị sĩ bỏ phiếu Thuận; Chính phủ rơi vào khủng hoảng chính trị.`,survived?'text-emerald-300 font-bold':'text-rose-300 font-bold');
+    log(survived?`🏛️ <strong>THỦ TƯỚNG VƯỢT QUA BỎ PHIẾU TÍN NHIỆM:</strong> ${h.noVotes} Chống, ${h.yesVotes} Thuận, ${h.abstainVotes||0} phiếu trắng.`:`🚨 <strong>QUỐC HỘI THÔNG QUA NGHỊ QUYẾT BẤT TÍN NHIỆM:</strong> ${h.yesVotes} Thuận, ${h.noVotes} Chống, ${h.abstainVotes||0} phiếu trắng.`,survived?'text-emerald-300 font-bold':'text-rose-300 font-bold');
     toast(survived?'Thủ tướng giữ được tín nhiệm của Quốc hội.':'Quốc hội đã thông qua nghị quyết bất tín nhiệm Thủ tướng.',!survived);
     presentHearingPanel();drawParliamentScene();window.updateUI?.();persist();
   }
+
   function schedulePMHearing(reason,score){
     if(S.ncbV9PendingPMHearing||S.ncbV9PMHearing?.status==='active'||S.ncbV9DismissalRequest)return;
     S.ncbV9PendingPMHearing={week:week()+1,reason,score,createdWeek:week()};
@@ -1916,9 +2025,10 @@ function drawParliamentScene(){
       const score = document.createElement('div');
       score.className = 'ncb9-top-score';
       score.id = 'ncbV9TopScore';
-      score.innerHTML =
+     score.innerHTML =
         '<span class="ncb9-badge-yes">T: <b id="v93Yes">0</b></span>' +
         '<span class="ncb9-badge-no">C: <b id="v93No">0</b></span>' +
+        '<span style="background:#262f3a;color:#cbd5e1;padding:3px 7px;border:1px solid #64748b">Trắng: <b id="v93Abs">0</b></span>' +
         '<span class="ncb9-badge-pend">Chưa: <b id="v93Pend">30</b></span>';
 
       head.innerHTML = '';
@@ -1973,16 +2083,18 @@ function drawParliamentScene(){
     }
   }
 
-  function syncTopScore() {
+function syncTopScore() {
     const mps = Array.isArray(S.ncbV9MPs) ? S.ncbV9MPs : [];
-    let y = 0, n = 0, p = 0;
+    let y = 0, n = 0, a = 0, p = 0;
     mps.forEach(mp => {
       if (mp.vote === 'yes') y++;
       else if (mp.vote === 'no') n++;
+      else if (mp.vote === 'abstain') a++;
       else p++;
     });
     if ($('v93Yes')) $('v93Yes').textContent = y;
     if ($('v93No')) $('v93No').textContent = n;
+    if ($('v93Abs')) $('v93Abs').textContent = a;
     if ($('v93Pend')) $('v93Pend').textContent = p;
   }
 
