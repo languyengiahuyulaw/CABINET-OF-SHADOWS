@@ -745,12 +745,16 @@
       ncbV9Version:9,ncbV9MPs:[],ncbV9LastMinisterHearingWeek:0,ncbV9PendingMinisterHearing:null,
       ncbV9ActiveMinisterHearing:null,ncbV9DismissalRequest:null,ncbV9LastPMHearingWeek:0,
       ncbV9PendingPMHearing:null,ncbV9PMHearing:null,ncbV9CurrentPolicy:null,
+      ncbV9MinisterPolicyHistory:[],ncbV9DismissalQueue:[],
       ncbV9LastProcessedWeek:0,ncbV9LastOpinionAppliedWeek:0,ncbV9TensionIncreaseWeek:0,
       ncbV9TensionIncreaseThisWeek:0,ncbV9Crisis:null,ncbV9MPSeedVersion:1,ncbV9MPLeaderFaction:null
     };
     Object.keys(defaults).forEach(k=>{if(reset||S[k]===undefined||S[k]===null)S[k]=defaults[k]});
     S.ncbV9Version=9;
     S.ncbV9MPs=Array.isArray(S.ncbV9MPs)?S.ncbV9MPs:[];
+    S.ncbV9MinisterPolicyHistory=Array.isArray(S.ncbV9MinisterPolicyHistory)?S.ncbV9MinisterPolicyHistory:[];
+    S.ncbV9DismissalQueue=Array.isArray(S.ncbV9DismissalQueue)?S.ncbV9DismissalQueue:[];
+    if(S.ncbV9DismissalRequest&&S.ncbV9DismissalRequest.status!=='accepted'&&!S.ncbV9DismissalQueue.some(x=>Number(x.ministerId)===Number(S.ncbV9DismissalRequest.ministerId)))S.ncbV9DismissalQueue.unshift(S.ncbV9DismissalRequest);
     if(reset||S.ncbV9MPs.length!==30)createMPs();
     S.ncbV9LastMinisterHearingWeek=Math.max(0,Number(S.ncbV9LastMinisterHearingWeek)||0);
     S.ncbV9LastPMHearingWeek=Math.max(0,Number(S.ncbV9LastPMHearingWeek)||0);
@@ -1194,7 +1198,7 @@
   // -----------------------------------------------------------------------
   // B. Điều trần Bộ trưởng: chỉ vắng mặt, không có tương tác điều trần của người chơi.
   // -----------------------------------------------------------------------
-  function isMinisterAway(m){const h=S.ncbV9ActiveMinisterHearing;return !!(h&&h.status==='active'&&Number(h.week)===week()&&m&&Number(m.id)===Number(h.ministerId));}
+  function isMinisterAway(m){const h=S.ncbV9ActiveMinisterHearing;if(!h||h.status!=='active'||Number(h.week)!==week()||!m)return false;const ids=Array.isArray(h.ministerIds)?h.ministerIds:(h.ministerId!==undefined?[h.ministerId]:[]);return ids.some(id=>Number(id)===Number(m.id));}
   function drawEmptySeat(m,W,H){
     const c=canvas.getContext('2d');const x=m.nx*W,y=m.ny*H,scale=Math.max(.8,Math.min(1.2,Math.min(W/760,H/460)));
     c.save();c.translate(x,y);c.scale(scale,scale);
@@ -1233,13 +1237,27 @@
   function activatePendingMinisterHearing(){
     const p=S.ncbV9PendingMinisterHearing;
     if(!p||Number(p.week)>week())return;
-    const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(p.ministerId));
+    const raw=Array.isArray(p.ministers)?p.ministers:[p];
+    const entries=[];const seen=new Set();
+    for(const item of raw){
+      const id=Number(item?.ministerId??item?.id);
+      if(!Number.isFinite(id)||seen.has(id))continue;
+      const m=(S.ministers||[]).find(x=>x&&Number(x.id)===id);
+      if(!m||m.vacant||m.dismissed||m.arrested||m.sealed)continue;
+      entries.push({ministerId:m.id,policy:item.policy||p.policy||null});seen.add(id);
+      if(entries.length===2)break;
+    }
     S.ncbV9PendingMinisterHearing=null;
-    if(!m||m.vacant||m.dismissed||m.arrested||m.sealed)return;
-    S.ncbV9ActiveMinisterHearing={ministerId:m.id,week:week(),policy:p.policy,status:'active',summonedAtWeek:Number(p.createdWeek)||week()-1};
-    S.ncbV9LastMinisterHearingWeek=week();addV8Absence(m.role);
-    log(`🏛️ <strong>QUỐC HỘI TRIỆU TẬP ĐIỀU TRẦN:</strong> Bộ trưởng ${m.name} – Bộ ${m.role} vắng mặt tại phiên họp Nội các tuần này để tham dự điều trần.`,'text-amber-300 font-bold');
-    toast(`Quốc hội triệu tập Bộ trưởng ${m.name} tham dự phiên điều trần.`,true);
+    if(!entries.length){persist();return;}
+    S.ncbV9ActiveMinisterHearing={ministerId:entries[0].ministerId,ministerIds:entries.map(x=>x.ministerId),ministers:entries,week:week(),status:'active',summonedAtWeek:Number(p.createdWeek)||week()-1};
+    S.ncbV9LastMinisterHearingWeek=week();
+    entries.forEach(entry=>{
+      const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(entry.ministerId));
+      if(!m)return;
+      addV8Absence(m.role);
+      log(`🏛️ <strong>QUỐC HỘI TRIỆU TẬP ĐIỀU TRẦN:</strong> Bộ trưởng ${m.name} – Bộ ${m.role} vắng mặt tại phiên họp Nội các tuần này để tham dự điều trần.`,'text-amber-300 font-bold');
+      toast(`Quốc hội triệu tập Bộ trưởng ${m.name} tham dự phiên điều trần.`,true);
+    });
     persist();
   }
 
@@ -1253,20 +1271,41 @@
     d.addEventListener('click',e=>{if(e.target===d)d.classList.remove('open')});
   }
   function budgetReductionRate(){const t=clamp(S.tension);return t>=80?12:t>=60?8:t>=40?5:t>=20?3:0;}
+  function currentDismissalRequest(){
+    S.ncbV9DismissalQueue=Array.isArray(S.ncbV9DismissalQueue)?S.ncbV9DismissalQueue:[];
+    if(S.ncbV9DismissalRequest&&S.ncbV9DismissalRequest.status!=='accepted'&&!S.ncbV9DismissalQueue.some(x=>Number(x.ministerId)===Number(S.ncbV9DismissalRequest.ministerId)))S.ncbV9DismissalQueue.unshift(S.ncbV9DismissalRequest);
+    S.ncbV9DismissalRequest=S.ncbV9DismissalQueue[0]||null;
+    return S.ncbV9DismissalRequest;
+  }
+  function hasDismissalRequest(){return !!currentDismissalRequest();}
+  function queueDismissalRequest(req){
+    if(!req)return;
+    const q=S.ncbV9DismissalQueue=Array.isArray(S.ncbV9DismissalQueue)?S.ncbV9DismissalQueue:[];
+    if(q.some(x=>Number(x.ministerId)===Number(req.ministerId)))return;
+    q.push(req);S.ncbV9DismissalRequest=q[0]||null;
+  }
+  function advanceDismissalQueue(){
+    const q=S.ncbV9DismissalQueue=Array.isArray(S.ncbV9DismissalQueue)?S.ncbV9DismissalQueue:[];
+    if(q.length&&Number(q[0]?.ministerId)===Number(S.ncbV9DismissalRequest?.ministerId))q.shift();
+    S.ncbV9DismissalRequest=q[0]||null;
+  }
   function showDismissalRequest(){
-    const req=S.ncbV9DismissalRequest;if(!req||req.status==='accepted'||Number(req.lastRefusedWeek)===week())return;
-    const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(req.ministerId));if(!m){S.ncbV9DismissalRequest=null;return;}
+    const req=currentDismissalRequest();if(!req||req.status==='accepted'||Number(req.lastRefusedWeek)===week())return;
+    const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(req.ministerId));
+    if(!m){advanceDismissalQueue();persist();return;}
     createDecisionDOM();req.lastPromptWeek=week();
-    $('ncbV9DecisionContent').innerHTML=`<div style="text-align:center;font-weight:bold;letter-spacing:.08em">QUỐC HỘI</div><h2 style="text-align:center">YÊU CẦU XEM XÉT MIỄN NHIỆM BỘ TRƯỞNG</h2><hr style="border:0;border-top:1px solid #b78a43;margin:10px 0"><p>Quốc hội thông báo phần giải trình của <b>${esc(m.name)}</b>, Bộ trưởng Bộ ${esc(m.role)}, không đạt yêu cầu. Quốc hội tiếp tục đề nghị Thủ tướng xem xét miễn nhiệm Bộ trưởng do không còn đủ tín nhiệm.</p><p>Đây là yêu cầu được nhắc lại trong tuần ${week()}. Thủ tướng có toàn quyền chấp thuận hoặc không chấp thuận.</p><p><b>Căng thẳng Quốc hội hiện tại:</b> ${Math.round(S.tension)}%<br><b>Mức giảm ngân sách nếu không chấp thuận:</b> ${budgetReductionRate()}% ngân sách hiện có trong tuần này.</p>`;
+    const remaining=S.ncbV9DismissalQueue.length>1?`<p><b>Các yêu cầu miễn nhiệm đang chờ xử lý:</b> ${S.ncbV9DismissalQueue.length} Bộ trưởng.</p>`:'';
+    $('ncbV9DecisionContent').innerHTML=`<div style="text-align:center;font-weight:bold;letter-spacing:.08em">QUỐC HỘI</div><h2 style="text-align:center">YÊU CẦU XEM XÉT MIỄN NHIỆM BỘ TRƯỞNG</h2><hr style="border:0;border-top:1px solid #b78a43;margin:10px 0"><p>Quốc hội thông báo phần giải trình của <b>${esc(m.name)}</b>, Bộ trưởng Bộ ${esc(m.role)}, không đạt yêu cầu. Quốc hội tiếp tục đề nghị Thủ tướng xem xét miễn nhiệm Bộ trưởng do không còn đủ tín nhiệm.</p><p>Đây là yêu cầu được nhắc lại trong tuần ${week()}. Thủ tướng có toàn quyền chấp thuận hoặc không chấp thuận.</p>${remaining}<p><b>Căng thẳng Quốc hội hiện tại:</b> ${Math.round(S.tension)}%<br><b>Mức giảm ngân sách nếu không chấp thuận:</b> ${budgetReductionRate()}% ngân sách hiện có trong tuần này.</p>`;
     $('ncbV9DecisionActions').innerHTML='<button type="button" id="ncbV9RejectDismissal">KHÔNG CHẤP THUẬN</button><button type="button" class="primary" id="ncbV9AcceptDismissal">CHẤP THUẬN MIỄN NHIỆM</button>';
     $('ncbV9RejectDismissal').onclick=rejectDismissal;
     $('ncbV9AcceptDismissal').onclick=acceptDismissal;
     $('ncbV9DecisionModal').classList.add('open');
   }
   function rejectDismissal(){
-    const req=S.ncbV9DismissalRequest;if(!req)return;
-    const delta=Math.min(randInt(1,19),Math.max(0,19-(Number(S.ncbV9TensionIncreaseWeek)===week()?Number(S.ncbV9TensionIncreaseThisWeek)||0:0)));
+    const req=currentDismissalRequest();if(!req)return;
     if(Number(S.ncbV9TensionIncreaseWeek)!==week()){S.ncbV9TensionIncreaseWeek=week();S.ncbV9TensionIncreaseThisWeek=0;}
+    const room=Math.max(0,19-(Number(S.ncbV9TensionIncreaseThisWeek)||0));
+    const delta=room>0?randInt(1,room):0;
     S.ncbV9TensionIncreaseThisWeek=(Number(S.ncbV9TensionIncreaseThisWeek)||0)+delta;
     S.tension=clamp(Number(S.tension)+delta);
     const rate=budgetReductionRate(),before=Math.max(0,Number(S.budget)||0),lost=before*rate/100;
@@ -1277,16 +1316,16 @@
     window.updateUI?.();persist();
   }
   function acceptDismissal(){
-    const req=S.ncbV9DismissalRequest;if(!req)return;
+    const req=currentDismissalRequest();if(!req)return;
     const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(req.ministerId));
     $('ncbV9DecisionModal')?.classList.remove('open');
-    S.ncbV9DismissalRequest=null;
+    req.status='accepted';advanceDismissalQueue();
     if(m&&!m.vacant&&!m.dismissed&&!m.arrested){
-      // Dùng quy trình ghế trống/bổ nhiệm sẵn có; không áp dụng phạt ngân sách, quyền lực hay dư luận.
       window.finishDismissal?.(m);
       log(`🏛️ <strong>CHẤP THUẬN YÊU CẦU QUỐC HỘI:</strong> Bộ trưởng ${m.name} – Bộ ${m.role} được miễn nhiệm sau khi giải trình không đạt yêu cầu.`,'text-emerald-300 font-bold');
     }
     window.updateUI?.();persist();
+    if(currentDismissalRequest())setTimeout(showDismissalRequest,700);
   }
 
   // -----------------------------------------------------------------------
@@ -1389,7 +1428,8 @@
   }
   function evaluatePMTrigger(){
     if(S.ncbV9DismissalRequest||S.ncbV9PendingMinisterHearing||S.ncbV9ActiveMinisterHearing||S.ncbV9PendingPMHearing||S.ncbV9PMHearing?.status==='active')return;
-    if(week()-Number(S.ncbV9LastPMHearingWeek||0)<6)return;
+    const nextPMHearingWeek=week()+1,lastPMHearingWeek=Number(S.ncbV9LastPMHearingWeek)||0;
+    if(lastPMHearingWeek>0&&nextPMHearingWeek-lastPMHearingWeek<3)return; // Tối đa một lần trong mỗi khoảng 3 tuần; lần đầu không bị khóa giả tạo.
     let score=0,reasons=[];
     const pub=clamp(S.publicSupport),ten=clamp(S.tension),bud=Math.max(0,Number(S.budget)||0),inf=Math.max(0,Number(S.inflation)||0);
     if(pub<15){score+=27;reasons.push('dư luận xã hội rơi vào khủng hoảng');}else if(pub<25){score+=20;reasons.push('dư luận xã hội suy giảm nghiêm trọng');}else if(pub<40){score+=10;reasons.push('mức ủng hộ Chính phủ thấp');}
@@ -1423,37 +1463,68 @@
   }
   function considerMinisterHearing(report){
     const policy=S.ncbV9CurrentPolicy;
-    if(!policy||Number(policy.week)!==week()||policy.sponsorId===-1)return;
-    const vote=report?.vote;if(!vote||vote.isNoConfidence||!vote.passed)return;
-    if(S.ncbV9PendingMinisterHearing||S.ncbV9ActiveMinisterHearing||S.ncbV9DismissalRequest)return;
-    // Giữa hai lần triệu tập toàn Quốc hội có ít nhất 4 tuần; không triệu tập liên tiếp.
-    if(week()+1-Number(S.ncbV9LastMinisterHearingWeek||0)<4)return;
-    const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(policy.sponsorId));
-    if(!m||m.vacant||m.dismissed||m.arrested||m.sealed)return;
-    const chance=ministerHearingChance(m,policy);
-    if(Math.random()*100<chance){
-      S.ncbV9PendingMinisterHearing={ministerId:m.id,week:week()+1,createdWeek:week(),policy:{title:policy.title,topic:policy.topic,outcome:vote.outcome,probability:chance}};
-      log(`📨 <strong>ĐỀ NGHỊ TRIỆU TẬP ĐIỀU TRẦN:</strong> Quốc hội xem xét trách nhiệm của Bộ trưởng ${m.name} sau khi chính sách “${esc(policy.title)}” được thông qua (xác suất sự kiện ${Math.round(chance)}%).`,'text-amber-300');
-      toast(`Quốc hội dự kiến triệu tập Bộ trưởng ${m.name} trong tuần tới.`,true);persist();
+    const vote=report?.vote;
+    if(!policy||Number(policy.week)!==week()||Number(policy.sponsorId)===-1||!vote||vote.isNoConfidence||!vote.passed)return;
+    const targetWeek=week()+1;
+    const sponsor=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(policy.sponsorId));
+    if(!sponsor||sponsor.vacant||sponsor.dismissed||sponsor.arrested||sponsor.sealed)return;
+    S.ncbV9MinisterPolicyHistory=Array.isArray(S.ncbV9MinisterPolicyHistory)?S.ncbV9MinisterPolicyHistory:[];
+    // Lưu mọi chính sách đã được thông qua, kể cả trong tuần bị khóa tần suất, để có thể xét nhiều Bộ trưởng ở đợt kế tiếp.
+    if(!S.ncbV9MinisterPolicyHistory.some(x=>Number(x.week)===week()&&Number(x.ministerId)===Number(sponsor.id)&&String(x.title)===String(policy.proposal||S.proposal||''))){
+      S.ncbV9MinisterPolicyHistory.push({ministerId:sponsor.id,week:week(),title:String(policy.proposal||S.proposal||''),topic:policy.topic||S.topic||'',outcome:vote.outcome,used:false});
     }
+    S.ncbV9MinisterPolicyHistory=S.ncbV9MinisterPolicyHistory.filter(x=>week()-Number(x.week||0)<=8);
+    if(S.ncbV9PendingMinisterHearing||S.ncbV9ActiveMinisterHearing||hasDismissalRequest())return;
+    // Quốc hội chỉ mở một đợt điều trần Bộ trưởng tối đa mỗi 2 tuần; mỗi đợt có 1 hoặc 2 người.
+    const lastMinisterHearingWeek=Number(S.ncbV9LastMinisterHearingWeek)||0;
+    if(lastMinisterHearingWeek>0&&targetWeek-lastMinisterHearingWeek<2)return;
+    const latestByMinister=new Map();
+    S.ncbV9MinisterPolicyHistory.filter(x=>!x.used&&week()-Number(x.week||0)<=6).forEach(x=>{
+      const old=latestByMinister.get(Number(x.ministerId));if(!old||Number(x.week)>Number(old.week))latestByMinister.set(Number(x.ministerId),x);
+    });
+    const candidates=[];
+    for(const [id,caseFile] of latestByMinister){
+      const m=(S.ministers||[]).find(x=>x&&Number(x.id)===id);
+      if(!m||m.vacant||m.dismissed||m.arrested||m.sealed)continue;
+      const chance=ministerHearingChance(m,{title:caseFile.title,topic:caseFile.topic,outcome:caseFile.outcome});
+      if(Math.random()*100<chance)candidates.push({ministerId:m.id,policy:{title:caseFile.title,topic:caseFile.topic,outcome:caseFile.outcome,probability:chance},caseFile});
+    }
+    if(!candidates.length)return;
+    // Tối đa 2 Bộ trưởng. Nếu có nhiều hồ sơ đủ điều kiện, chọn ngẫu nhiên một hoặc hai.
+    const ordered=shuffle(candidates);
+    const count=ordered.length>1?randInt(1,2):1;
+    const selected=ordered.slice(0,count);
+    selected.forEach(x=>{
+      S.ncbV9MinisterPolicyHistory.forEach(entry=>{if(Number(entry.ministerId)===Number(x.ministerId))entry.used=true;});
+      x.caseFile.scheduledWeek=targetWeek;
+    });
+    S.ncbV9PendingMinisterHearing={ministers:selected.map(x=>({ministerId:x.ministerId,policy:x.policy})),week:targetWeek,createdWeek:week()};
+    const names=selected.map(x=>(S.ministers||[]).find(m=>Number(m.id)===Number(x.ministerId))?.name||'Bộ trưởng').join(' và ');
+    log(`📨 <strong>ĐỀ NGHỊ TRIỆU TẬP ĐIỀU TRẦN:</strong> Quốc hội dự kiến triệu tập ${selected.length} Bộ trưởng (${names}) trong tuần ${targetWeek}.`,'text-amber-300');
+    toast(`Quốc hội dự kiến triệu tập ${selected.length} Bộ trưởng trong tuần tới.`,true);persist();
   }
   function resolveMinisterHearing(){
     const h=S.ncbV9ActiveMinisterHearing;if(!h||h.status!=='active'||Number(h.week)!==week())return;
-    const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(h.ministerId));
-    if(!m){S.ncbV9ActiveMinisterHearing=null;return;}
-    let success=62+(Number(m.support||50)-50)*.22-(clamp(S.tension)-50)*.16-(50-clamp(S.publicSupport))*.12;
-    if(m.scandal)success-=18;if(m.legalViolation)success-=10;
-    success=clamp(success,18,86);
-    const passed=Math.random()*100<success;
-    h.status=passed?'accepted':'failed';h.successChance=success;h.resultWeek=week();
-    if(passed){
-      log(`🏛️ <strong>KẾT QUẢ ĐIỀU TRẦN BỘ TRƯỞNG:</strong> Quốc hội chấp nhận phần giải trình của Bộ trưởng ${m.name}. Bộ trưởng trở lại làm việc từ tuần tiếp theo.`,'text-emerald-300 font-bold');
-      toast(`Quốc hội chấp nhận giải trình của Bộ trưởng ${m.name}.`);
-    }else{
-      S.ncbV9DismissalRequest={ministerId:m.id,createdWeek:week(),status:'pending',lastPromptWeek:0,lastRefusedWeek:0,policy:h.policy||null};
-      log(`⚠️ <strong>GIẢI TRÌNH KHÔNG ĐẠT YÊU CẦU:</strong> Quốc hội đề nghị Thủ tướng xem xét miễn nhiệm Bộ trưởng ${m.name} – Bộ ${m.role}.`,'text-rose-300 font-bold');
-      toast(`Quốc hội yêu cầu xem xét miễn nhiệm Bộ trưởng ${m.name}.`,true);
-    }
+    const entries=Array.isArray(h.ministers)?h.ministers:(h.ministerId!==undefined?[{ministerId:h.ministerId,policy:h.policy||null}]:[]);
+    const results=[];
+    entries.slice(0,2).forEach(entry=>{
+      const m=(S.ministers||[]).find(x=>x&&Number(x.id)===Number(entry.ministerId));
+      if(!m)return;
+      let success=62+(Number(m.support||50)-50)*.22-(clamp(S.tension)-50)*.16-(50-clamp(S.publicSupport))*.12;
+      if(m.scandal)success-=18;if(m.legalViolation)success-=10;
+      success=clamp(success,18,86);
+      const passed=Math.random()*100<success;
+      results.push({m,passed,success,policy:entry.policy||null});
+      if(passed){
+        log(`🏛️ <strong>KẾT QUẢ ĐIỀU TRẦN BỘ TRƯỞNG:</strong> Quốc hội chấp nhận phần giải trình của Bộ trưởng ${m.name}. Bộ trưởng trở lại làm việc từ tuần tiếp theo.`,'text-emerald-300 font-bold');
+        toast(`Quốc hội chấp nhận giải trình của Bộ trưởng ${m.name}.`);
+      }else{
+        queueDismissalRequest({ministerId:m.id,createdWeek:week(),status:'pending',lastPromptWeek:0,lastRefusedWeek:0,policy:entry.policy||null});
+        log(`⚠️ <strong>GIẢI TRÌNH KHÔNG ĐẠT YÊU CẦU:</strong> Quốc hội đề nghị Thủ tướng xem xét miễn nhiệm Bộ trưởng ${m.name} – Bộ ${m.role}.`,'text-rose-300 font-bold');
+        toast(`Quốc hội yêu cầu xem xét miễn nhiệm Bộ trưởng ${m.name}.`,true);
+      }
+    });
+    h.status='completed';h.results=results.map(x=>({ministerId:x.m.id,passed:x.passed,successChance:x.success}));
     S.ncbV9ActiveMinisterHearing=null;persist();
   }
 
@@ -1476,7 +1547,7 @@
     if(Number(S.ncbV8AbsentWeek)!==week()){S.ncbV8AbsentRoles=[];S.ncbV8AbsentRole=null;}
     activatePendingMinisterHearing();
     activatePendingPMHearing();
-    if(S.ncbV9DismissalRequest&&Number(S.ncbV9DismissalRequest.lastRefusedWeek)!==week())setTimeout(showDismissalRequest,950);
+    if(hasDismissalRequest()&&Number(currentDismissalRequest()?.lastRefusedWeek)!==week())setTimeout(showDismissalRequest,950);
     refreshParliamentButton();
     setTimeout(()=>{window.updateUI?.();},20);
   }
@@ -1518,9 +1589,9 @@
   }
   const oldLoad=window.loadGameFromObject;
   if(typeof oldLoad==='function'&&!oldLoad.__ncbV9Load){
-    const wrap=function(data){const out=oldLoad.apply(this,arguments);if(out){ensureState(false);syncMPFactionAlignment(true);setTimeout(()=>{restoreHearingAttendance();mountParliamentButton();refreshParliamentButton();if(S.ncbV9PMHearing?.status==='active'){openParliamentRoom();if(S.ncbV9PMHearing.stage==='voting')startMPVote()}if(S.ncbV9DismissalRequest&&Number(S.ncbV9DismissalRequest.lastRefusedWeek)!==week())showDismissalRequest()},100)}return out};wrap.__ncbV9Load=true;window.loadGameFromObject=wrap;
+    const wrap=function(data){const out=oldLoad.apply(this,arguments);if(out){ensureState(false);syncMPFactionAlignment(true);setTimeout(()=>{restoreHearingAttendance();mountParliamentButton();refreshParliamentButton();if(S.ncbV9PMHearing?.status==='active'){openParliamentRoom();if(S.ncbV9PMHearing.stage==='voting')startMPVote()}if(hasDismissalRequest()&&Number(currentDismissalRequest()?.lastRefusedWeek)!==week())showDismissalRequest()},100)}return out};wrap.__ncbV9Load=true;window.loadGameFromObject=wrap;
   }
-  function restoreHearingAttendance(){const h=S.ncbV9ActiveMinisterHearing;if(h&&h.status==='active'&&Number(h.week)===week())addV8Absence(roleOfMinister(h.ministerId));}
+  function restoreHearingAttendance(){const h=S.ncbV9ActiveMinisterHearing;if(!h||h.status!=='active'||Number(h.week)!==week())return;const ids=Array.isArray(h.ministerIds)?h.ministerIds:(h.ministerId!==undefined?[h.ministerId]:[]);ids.forEach(id=>addV8Absence(roleOfMinister(id)));}
 
   function mountParliamentButton(){
     const nav=$('ncbV6Nav');if(!nav)return;
@@ -1530,7 +1601,7 @@
   }
   function refreshParliamentButton(){
     const b=$('ncbV9ParliamentBtn');if(!b)return;
-    const urgent=!!S.ncbV9PendingPMHearing||S.ncbV9PMHearing?.status==='active'||!!S.ncbV9DismissalRequest;
+    const urgent=!!S.ncbV9PendingPMHearing||S.ncbV9PMHearing?.status==='active'||hasDismissalRequest();
     b.classList.toggle('ncb9-alert',urgent);
     b.title=urgent?'Quốc hội đang yêu cầu Thủ tướng giải trình hoặc xem xét miễn nhiệm Bộ trưởng':'Mở phòng họp Quốc hội';
   }
@@ -1582,12 +1653,13 @@
   }
 
   window.NCBV9Patch={
-    version:'9.0',status:'loaded',openParliamentRoom,closeParliamentRoom,
+    version:'9.2',status:'loaded',openParliamentRoom,closeParliamentRoom,
     getMPs:()=>S.ncbV9MPs,showAbsenceLetter,processFinalizedWeek,
     getMinisterHearing:()=>S.ncbV9ActiveMinisterHearing,
+    getMinisterHearings:()=>S.ncbV9ActiveMinisterHearing?(S.ncbV9ActiveMinisterHearing.ministers||[{ministerId:S.ncbV9ActiveMinisterHearing.ministerId,policy:S.ncbV9ActiveMinisterHearing.policy||null}]):[],
     getPMHearing:()=>S.ncbV9PMHearing
   };
-  if(window.NCBV6)window.NCBV6.version='9.0';
-  if(window.NCBV8Patch)window.NCBV8Patch.version='9.0';
-  console.info('[NCB V9.1] Phòng Quốc hội Pixel Art đã được dựng trực tiếp bằng Canvas; không phụ thuộc ảnh nền.');
+  if(window.NCBV6)window.NCBV6.version='9.2';
+  if(window.NCBV8Patch)window.NCBV8Patch.version='9.2';
+  console.info('[NCB V9.2] Phòng Quốc hội Pixel Art đã được dựng trực tiếp bằng Canvas; không phụ thuộc ảnh nền.');
 })();
