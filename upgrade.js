@@ -2011,3 +2011,97 @@ function drawParliamentScene(){
 
   console.info('[NCB V9.4] Minimal Dark & Full-Scale Parliament UI loaded.');
 })();
+/* NỘI CÁC BÓNG ĐÊM — V9.5 FIX CABINET ROOM FIT LAPTOP
+ * Tự thu gọn nhẹ thanh trên và ép khung phòng họp vừa khít 1 màn hình laptop,
+ * đảm bảo luôn nhìn thấy trọn vẹn 14 Bộ trưởng và thanh nút bấm phía dưới.
+ */
+(function () {
+  'use strict';
+  document.getElementById('ncbV95CabinetFitCSS')?.remove();
+  const css = document.createElement('style');
+  css.id = 'ncbV95CabinetFitCSS';
+  css.textContent = `
+    /* Cho phép cuộn dọc dự phòng nếu màn hình quá thấp, không bao giờ cắt mất nút */
+    html, body {
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      min-height: 100dvh;
+    }
+
+    /* Thu gọn nhẹ thanh menu 5 nút để nhường chỗ cho phòng họp */
+    #ncbV6Nav {
+      gap: 4px !important;
+      margin-top: 4px !important;
+      margin-bottom: 4px !important;
+      padding: 4px 6px !important;
+    }
+    #ncbV6Nav button {
+      padding: 5px 6px !important;
+      min-height: 32px !important;
+      font-size: 16px !important;
+    }
+
+    /* Ép khung phòng họp và canvas co giãn theo chiều cao màn hình laptop */
+    #canvasWrapper {
+      max-height: calc(100dvh - 215px) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      overflow: hidden !important;
+    }
+    #gameCanvas {
+      width: auto !important;
+      height: auto !important;
+      max-width: 100% !important;
+      max-height: calc(100dvh - 215px) !important;
+      object-fit: contain !important;
+    }
+
+    /* Đảm bảo thanh nút bấm phía dưới luôn nổi rõ, gọn gàng, không bị che */
+    #actionBarMobile {
+      position: relative !important;
+      z-index: 30 !important;
+      padding: 6px !important;
+      margin-top: 4px !important;
+      gap: 6px !important;
+      flex-wrap: wrap !important;
+      background: #14110e !important;
+      border-top: 1px solid #3f3425 !important;
+    }
+    #actionBarMobile button {
+      padding: 6px 10px !important;
+      min-height: 36px !important;
+      font-size: 16px !important;
+    }
+
+    /* Thu gọn hộp biểu quyết để không đè quá sát mép dưới phòng họp */
+    #canvasWrapper #votingBanner {
+      top: 52% !important;
+    }
+    #canvasWrapper #playerVoteBox {
+      bottom: 8px !important;
+      top: auto !important;
+      padding: 8px 10px !important;
+    }
+
+    /* Màn hình laptop rất thấp (ví dụ 1366x768) */
+    @media (max-height: 760px) and (min-width: 900px) {
+      #canvasWrapper,
+      #gameCanvas {
+        max-height: calc(100dvh - 195px) !important;
+      }
+      #ncbV6Nav button {
+        padding: 4px 6px !important;
+        min-height: 28px !important;
+        font-size: 15px !important;
+      }
+      #actionBarMobile button {
+        padding: 4px 8px !important;
+        min-height: 32px !important;
+        font-size: 15px !important;
+      }
+    }
+  `;
+  document.head.appendChild(css);
+  console.info('[NCB V9.5] Cabinet Room Laptop Fit loaded.');
+})();
