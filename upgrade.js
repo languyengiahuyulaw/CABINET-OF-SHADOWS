@@ -957,123 +957,117 @@
     box.innerHTML=`<h3>BẢNG ĐIỆN TỬ BIỂU QUYẾT</h3><p><b>${resultLabel}</b></p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center"><div style="background:#f5d5d1;padding:7px;border:1px solid #d16b65"><b style="font-size:20px;color:#a52828">${t.yes}</b><br><small>THUẬN ${percent(t.yes)}%</small></div><div style="background:#d7efdf;padding:7px;border:1px solid #4a9e6b"><b style="font-size:20px;color:#17633c">${t.no}</b><br><small>CHỐNG ${percent(t.no)}%</small></div><div style="background:#eee5cf;padding:7px;border:1px solid #bba67b"><b style="font-size:20px">${t.pending}</b><br><small>CHƯA BỎ</small></div></div><p>Toàn thể: <b>${t.all} nghị sĩ</b> · Đã bỏ ${cast}/${t.all}. Tỷ lệ Thuận/Chống tính trên số phiếu đã bỏ; thanh theo phe thể hiện tỷ lệ trên tổng số ghế của phe.</p><p>Thuận = đồng ý bất tín nhiệm; Chống = phản đối.</p><div style="height:12px;display:flex;border:1px solid #8f7141;background:#ded4bb;margin:7px 0"><span style="width:${percent(t.yes)}%;background:#d84a4a"></span><span style="width:${percent(t.no)}%;background:#259b68"></span></div><h3>TƯƠNG QUAN TỪNG PHE</h3>${factionRows}`;
   }
 
-  function drawParliamentScene(){
+function drawParliamentScene(){
     const c=$('ncbV9ParliamentCanvas')?.getContext('2d');if(!c)return;
     const W=ROOM_W,H=ROOM_H,time=Date.now()/1000;
     c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
     const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
     const L=(x1,y1,x2,y2,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
-    const T=(txt,x,y,size=10,col='#4c351c',align='center')=>{c.fillStyle=col;c.font=`bold ${size}px monospace`;c.textAlign=align;c.fillText(txt,x,y);};
+    const T=(txt,x,y,size=10,col='#e7dcc6',align='center')=>{c.fillStyle=col;c.font=`bold ${size}px monospace`;c.textAlign=align;c.fillText(txt,x,y);};
     const P=(pts,col,stroke=null)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}};
     const hearingActive=!!(S.ncbV9PMHearing&&S.ncbV9PMHearing.status==='active');
     const votingActive=hearingActive&&S.ncbV9PMHearing.stage==='voting';
 
-    // 1. TƯỜNG ĐẠI SẢNH: kem sáng, đường phào vàng và các ô ốp đá dạng pixel.
-    R(0,0,W,H,'#ead8ae');R(0,0,W,225,'#f5e9cc');R(0,0,W,12,'#fff4d9');R(0,12,W,5,'#d8b56f');
-    for(let x=14;x<W;x+=48){R(x,18,3,205,'rgba(177,135,62,.12)');R(x+5,18,1,205,'rgba(255,255,255,.22)');}
-    R(0,213,W,12,'#b88a3e');R(0,225,W,5,'#f9edcf');R(0,230,W,8,'#a97834');
-    // Chân tường ốp gỗ và các tấm panel hình chữ nhật.
-    R(0,238,W,112,'#dfc99a');
-    for(let x=16;x<W;x+=96){R(x,248,72,82,'#ead9b4');R(x+5,253,62,72,'#d8c092');R(x+9,257,54,64,'#e8d7b1');}
-    R(0,344,W,7,'#b68a44');
+    // 1. TƯỜNG ĐẠI SẢNH: tông đá xám ấm tối giản, dịu mắt
+    R(0,0,W,H,'#221e19');R(0,0,W,225,'#2f2a24');R(0,0,W,10,'#3b342c');R(0,10,W,4,'#7a633d');
+    for(let x=14;x<W;x+=48){R(x,18,2,205,'rgba(0,0,0,.18)');R(x+3,18,1,205,'rgba(255,245,220,.04)');}
+    R(0,213,W,12,'#6e5633');R(0,225,W,5,'#3c352c');R(0,230,W,8,'#544024');
+    // Chân tường ốp gỗ trầm
+    R(0,238,W,112,'#28221c');
+    for(let x=16;x<W;x+=96){R(x,248,72,82,'#322b23');R(x+5,253,62,72,'#251f19');R(x+9,257,54,64,'#2d261f');}
+    R(0,344,W,7,'#5c482c');
 
-    // 2. CỬA SỔ VÒM BAN NGÀY – vòm, khung chia ô, mây và hàng cây bên ngoài.
+    // 2. CỬA SỔ VÒM: ánh sáng chiều dịu (slate blue), không chói
     function archedWindow(x,y,w,h){
       c.save();
-      R(x-7,y+15,w+14,h-8,'#8b5b2a');
-      c.fillStyle='#8b5b2a';c.beginPath();c.arc(x+w/2,y+16,w/2+7,Math.PI,0);c.lineTo(x+w+7,y+h);c.lineTo(x-7,y+h);c.closePath();c.fill();
+      R(x-7,y+15,w+14,h-8,'#4a3826');
+      c.fillStyle='#4a3826';c.beginPath();c.arc(x+w/2,y+16,w/2+7,Math.PI,0);c.lineTo(x+w+7,y+h);c.lineTo(x-7,y+h);c.closePath();c.fill();
       c.beginPath();c.arc(x+w/2,y+16,w/2,Math.PI,0);c.lineTo(x+w,y+h-2);c.lineTo(x,y+h-2);c.closePath();c.clip();
-      R(x,y,w,h,'#77c9e9');R(x,y+8,w,25,'#9eddf1');R(x+12,y+23,29,6,'#fff7da');R(x+19,y+18,18,5,'#fff7da');R(x+66,y+42,34,5,'#fff7da');R(x+72,y+37,19,5,'#fff7da');
-      R(x,y+h-38,w,38,'#a5d18d');
-      for(let tx=x-5;tx<x+w+5;tx+=18){R(tx,y+h-48,16,22,'#4b9862');R(tx+3,y+h-55,10,13,'#68b779');R(tx+5,y+h-59,6,6,'#83c786');}
-      R(x+16,y+h-69,20,30,'#aac5bd');R(x+44,y+h-82,23,43,'#9db9b0');R(x+76,y+h-62,17,23,'#b7cbc0');
+      R(x,y,w,h,'#223040');R(x,y+8,w,35,'#2d3f52');R(x+14,y+25,26,5,'#485c70');R(x+66,y+44,32,4,'#485c70');
+      R(x,y+h-38,w,38,'#26382f');
+      for(let tx=x-5;tx<x+w+5;tx+=18){R(tx,y+h-48,16,22,'#1e3328');R(tx+3,y+h-54,10,12,'#264032');}
+      R(x+16,y+h-69,20,30,'#32424d');R(x+44,y+h-82,23,43,'#2a3842');R(x+76,y+h-62,17,23,'#354550');
       c.restore();
-      R(x+w/2-3,y+3,6,h-3,'#a47737');R(x,y+63,w,5,'#a47737');
-      R(x-2,y+13,4,h-13,'#d6ad63');R(x+w-2,y+13,4,h-13,'#d6ad63');
-      c.strokeStyle='#d7ad61';c.lineWidth=4;c.beginPath();c.arc(x+w/2,y+16,w/2+2,Math.PI,0);c.stroke();
-      R(x-8,y+h,w+16,8,'#8a5a2c');R(x-4,y+h+8,w+8,4,'#c9994a');
+      R(x+w/2-3,y+3,6,h-3,'#523d28');R(x,y+63,w,5,'#523d28');
+      R(x-2,y+13,4,h-13,'#6b5134');R(x+w-2,y+13,4,h-13,'#6b5134');
+      c.strokeStyle='#6b5134';c.lineWidth=4;c.beginPath();c.arc(x+w/2,y+16,w/2+2,Math.PI,0);c.stroke();
+      R(x-8,y+h,w+16,8,'#3f2f20');R(x-4,y+h+8,w+8,4,'#695033');
     }
     archedWindow(42,43,126,145);archedWindow(792,43,126,145);
 
-    // 3. CỘT ĐÁ, ĐẦU CỘT MẠ VÀNG, ĐÈN TƯỜNG.
+    // 3. CỘT ĐÁ TRẦM & ĐÈN TƯỜNG ẤM DỊU
     function column(x){
-      R(x,18,28,218,'#ddc79c');R(x+5,24,18,205,'#f7e9c9');R(x+2,20,24,8,'#fff2d0');
-      R(x-4,15,36,10,'#c99642');R(x-7,8,42,8,'#e9c778');R(x-3,3,34,6,'#f6df9a');
-      R(x-4,232,36,9,'#c18f3c');R(x-8,241,44,6,'#a87531');
-      for(let yy=42;yy<222;yy+=22)R(x+7,yy,3,7,'rgba(172,128,58,.22)');
+      R(x,18,28,218,'#3b342b');R(x+5,24,18,205,'#4a4136');R(x+2,20,24,8,'#574c3f');
+      R(x-4,15,36,10,'#6e5633');R(x-7,8,42,8,'#85683d');R(x-3,3,34,6,'#997948');
+      R(x-4,232,36,9,'#634d2d');R(x-8,241,44,6,'#4d3c23');
+      for(let yy=42;yy<222;yy+=22)R(x+7,yy,3,7,'rgba(0,0,0,.22)');
     }
     [8,222,710,924].forEach(column);
     function wallSconce(x,y){
-      R(x-7,y+6,14,14,'#8d612b');R(x-4,y,8,7,'#d5a34d');R(x-5,y-5,10,7,'#fff2bd');
-      R(x-3,y+2,6,9,'#fff3c7');R(x-12,y+12,4,5,'#b07d33');R(x+8,y+12,4,5,'#b07d33');
-      R(x-10,y+24,20,2,'rgba(255,226,153,.35)');
+      R(x-7,y+6,14,14,'#4f3b26');R(x-4,y,8,7,'#7d6139');R(x-5,y-5,10,7,'#d9be7a');
+      R(x-3,y+2,6,9,'#e5cb8a');R(x-12,y+12,4,5,'#695031');R(x+8,y+12,4,5,'#695031');
+      R(x-10,y+24,20,2,'rgba(229,203,138,.18)');
     }
     wallSconce(195,108);wallSconce(765,108);
 
-    // 4. CỜ QUỐC HỘI VÀ HUY HIỆU TRÊN TƯỜNG.
+    // 4. CỜ QUỐC HỘI: đỏ đô trầm
     function banner(x){
-      R(x,42,5,8,'#e6bd67');R(x-2,50,9,106,'#91352e');R(x+7,52,56,102,'#a43b32');
-      P([[x+7,152],[x+63,152],[x+35,178]],'#a43b32','#d9ad58');
-      R(x+14,61,42,2,'#dcae57');R(x+14,65,42,2,'#dcae57');
-      // Biểu trưng kiến trúc công quyền dạng pixel, không chữ.
-      R(x+24,91,24,5,'#e7c16f');R(x+28,83,16,8,'#e7c16f');R(x+25,79,22,3,'#f5d995');
-      for(let k=0;k<4;k++)R(x+27+k*5,96,3,13,'#f0d18a');R(x+22,109,28,4,'#e7c16f');
+      R(x,42,5,8,'#8c703e');R(x-2,50,9,106,'#541f1c');R(x+7,52,56,102,'#6b2723');
+      P([[x+7,152],[x+63,152],[x+35,178]],'#6b2723','#8f723f');
+      R(x+14,61,42,2,'#9c7e47');R(x+14,65,42,2,'#9c7e47');
+      R(x+24,91,24,5,'#b89756');R(x+28,83,16,8,'#b89756');R(x+25,79,22,3,'#ccb070');
+      for(let k=0;k<4;k++)R(x+27+k*5,96,3,13,'#b89756');R(x+22,109,28,4,'#b89756');
     }
     banner(244);banner(704);
-    // Bố cục phù điêu trung tâm.
-    R(365,17,230,7,'#b98a3d');R(382,8,196,9,'#e1bd70');R(414,18,132,5,'#f7e4b3');
-    R(459,16,42,4,'#aa7b30');R(465,6,30,12,'#dbb866');R(470,3,20,5,'#f7e5ae');
+    R(365,17,230,7,'#6e5633');R(382,8,196,9,'#8c6f41');R(414,18,132,5,'#4a3e30');
+    R(459,16,42,4,'#634d2c');R(465,6,30,12,'#85683d');R(470,3,20,5,'#9e7e4b');
 
-    // 5. BẢNG ĐIỆN TỬ CỐ ĐỊNH TRÊN TƯỜNG, VẼ BẰNG PIXEL; KHÔNG DÙNG ẢNH NỀN.
-    R(300,34,360,150,'#815a27');R(294,29,372,9,'#d6ad62');R(294,179,372,9,'#a97834');
-    R(307,43,346,131,'#c29a50');R(313,49,334,119,'#172638');R(319,55,322,107,'#1d3047');
-    R(319,55,322,5,'#33465a');R(319,157,322,5,'#0c1725');
-    T('QUỐC HỘI',480,73,17,'#f5d98e');
-    R(438,80,84,2,'#8b6b3e');
-    // Sơ đồ 30 ghế dạng 3 cung, tắt màu khi chưa biểu quyết.
+    // 5. BẢNG ĐIỆN TỬ
+    R(300,34,360,150,'#453520');R(294,29,372,9,'#755c37');R(294,179,372,9,'#544025');
+    R(307,43,346,131,'#695232');R(313,49,334,119,'#111924');R(319,55,322,107,'#15202e');
+    R(319,55,322,5,'#233245');R(319,157,322,5,'#0b1118');
+    T('QUỐC HỘI',480,73,17,'#e0c277');
+    R(438,80,84,2,'#5e4c2e');
     const boardRows=[8,10,12];let bidx=0;
     boardRows.forEach((n,ri)=>{
       const y=91+ri*14,span=ri===0?112:ri===1?142:170;
       for(let i=0;i<n;i++){
         const x=480-span/2+span*(i/(n-1));
         const mp=S.ncbV9MPs?.[bidx++];
-        let color='#8794a0';
-        if(votingActive&&mp?.vote==='yes')color='#e34e4e';
-        else if(votingActive&&mp?.vote==='no')color='#35bd79';
+        let color='#53606e';
+        if(votingActive&&mp?.vote==='yes')color='#cf4545';
+        else if(votingActive&&mp?.vote==='no')color='#2aa669';
         else if(hearingActive&&mp)color=(FACTIONS[mp.faction]||FACTIONS.economy).color;
-        R(x-3,y-3,7,7,'#0c1725');R(x-2,y-2,5,5,color);
+        R(x-3,y-3,7,7,'#0b1118');R(x-2,y-2,5,5,color);
       }
     });
     const totals=voteTotals(),cast=totals.yes+totals.no;
-    R(365,145,230,7,'#0b1724');
-    if(votingActive&&cast){R(365,145,230*totals.yes/cast,7,'#e14c4c');R(365+230*totals.yes/cast,145,230*totals.no/cast,7,'#2caf70');}
-    else{R(365,145,230,7,'#6a7784');}
-    T(votingActive?`THUẬN ${totals.yes}  ·  CHỐNG ${totals.no}`:hearingActive?'PHIÊN ĐIỀU TRẦN ĐANG DIỄN RA':'PHÒNG HỌP CHỜ PHIÊN',480,164,8,'#f4e5c3');
-    // Chân đỡ và viền bảng.
-    R(330,185,300,5,'#d2a753');R(345,190,270,5,'#8c642b');
+    R(365,145,230,7,'#0b1118');
+    if(votingActive&&cast){R(365,145,230*totals.yes/cast,7,'#cf4545');R(365+230*totals.yes/cast,145,230*totals.no/cast,7,'#2aa669');}
+    else{R(365,145,230,7,'#3d4957');}
+    T(votingActive?`THUẬN ${totals.yes}  ·  CHỐNG ${totals.no}`:hearingActive?'PHIÊN ĐIỀU TRẦN ĐANG DIỄN RA':'PHÒNG HỌP CHỜ PHIÊN',480,164,8,'#d4c7ad');
+    R(330,185,300,5,'#6b5432');R(345,190,270,5,'#473720');
 
-    // 6. KHU VỰC CHỦ TỌA, BỤC ĐIỀU TRẦN VÀ BẬC TAM CẤP.
-    R(375,204,210,8,'#a77b36');R(390,212,180,8,'#e4c078');R(405,220,150,14,'#c39140');
-    R(426,231,108,52,'#8f5b28');R(432,237,96,39,'#ad7435');R(438,241,84,3,'#e4bd6b');
-    R(457,244,46,21,'#774a22');R(464,249,32,12,'#f5dfac');
-    R(474,234,12,12,'#5c4224');R(478,226,4,11,'#374151');R(475,224,10,3,'#2d3748');
-    R(393,284,174,8,'#d2a856');R(380,292,200,8,'#b58338');
+    // 6. BỤC CHỦ TỌA
+    R(375,204,210,8,'#574328');R(390,212,180,8,'#755b36');R(405,220,150,14,'#5e482b');
+    R(426,231,108,52,'#4a3520');R(432,237,96,39,'#5c4228');R(438,241,84,3,'#8a6d40');
+    R(457,244,46,21,'#3b2a19');R(464,249,32,12,'#cfc1a3');
+    R(474,234,12,12,'#36281a');R(478,226,4,11,'#222933');R(475,224,10,3,'#1a2028');
+    R(393,284,174,8,'#6b5432');R(380,292,200,8,'#544026');
 
-    // 7. SÀN ĐÁ SÁNG VÀ TRỤC THẢM ĐỎ VÀNG.
-    R(0,301,W,279,'#eee1c2');R(0,301,W,7,'#b68b43');
-    for(let y=315;y<580;y+=36){R(0,y,W,2,'rgba(163,126,66,.22)');}
-    for(let x=0;x<W;x+=64){R(x,309,2,271,'rgba(163,126,66,.13)');}
-    // Thảm trung tâm chạy từ bục xuống tiền cảnh.
-    P([[408,292],[552,292],[682,580],[278,580]],'#b83d3d','#d9ad5b');
-    P([[420,302],[540,302],[650,580],[310,580]],'#c84c4a','#e6c879');
-    P([[431,311],[529,311],[620,580],[340,580]],'#b93d3c');
-    for(let yy=330;yy<570;yy+=24){L(395-(yy-330)*.18,yy,565+(yy-330)*.18,yy,'rgba(246,215,145,.26)',2);}
-    // Huy hiệu hình sao/la bàn ở trung tâm nền.
-    c.fillStyle='#d3ad62';c.beginPath();c.ellipse(480,420,78,26,0,0,Math.PI*2);c.fill();
-    c.fillStyle='#f1dfb7';c.beginPath();c.ellipse(480,420,66,20,0,0,Math.PI*2);c.fill();
-    P([[480,400],[489,420],[480,440],[471,420]],'#d2a34d');P([[451,420],[480,412],[509,420],[480,428]],'#e5c77e');
+    // 7. SÀN ĐÁ TRẦM & THẢM ĐỎ ĐÔ
+    R(0,301,W,279,'#26211b');R(0,301,W,7,'#59462a');
+    for(let y=315;y<580;y+=36){R(0,y,W,2,'rgba(0,0,0,.22)');}
+    for(let x=0;x<W;x+=64){R(x,309,2,271,'rgba(255,245,220,.04)');}
+    P([[408,292],[552,292],[682,580],[278,580]],'#592020','#8a6e3d');
+    P([[420,302],[540,302],[650,580],[310,580]],'#6b2827','#9e814b');
+    P([[431,311],[529,311],[620,580],[340,580]],'#5c2121');
+    for(let yy=330;yy<570;yy+=24){L(395-(yy-330)*.18,yy,565+(yy-330)*.18,yy,'rgba(196,163,98,.16)',2);}
+    c.fillStyle='#786036';c.beginPath();c.ellipse(480,420,78,26,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#302921';c.beginPath();c.ellipse(480,420,66,20,0,0,Math.PI*2);c.fill();
+    P([[480,400],[489,420],[480,440],[471,420]],'#8f723f');P([[451,420],[480,412],[509,420],[480,428]],'#a6874e');
 
-    // 8. BÀN NGHỊ SĨ VÒNG CUNG, 3 TẦNG. Luôn vẽ ghế/bàn; NPC chỉ vẽ khi có phiên.
+    // 8. BÀN NGHỊ SĨ 3 TẦNG: gỗ tối giản, tựa ghế trầm
     const benchRows=[
       {n:8,left:274,right:686,top:282,width:50},
       {n:10,left:166,right:794,top:364,width:58},
@@ -1084,41 +1078,35 @@
       for(let i=0;i<row.n;i++){
         const p=mpPositions[mpIndex];if(!p){mpIndex++;continue;}
         const x=p.x,y=p.y,w=row.width,mp=S.ncbV9MPs?.[mpIndex];
-        // Tựa ghế và lưng ghế được dựng trước NPC.
-        R(x-w*.25,y-32,w*.5,28,'#8a5a2b');R(x-w*.25+3,y-29,w*.5-6,21,'#f8edcf');
-        R(x-w*.25+5,y-27,w*.5-10,3,'#fff9e9');R(x-w*.25+5,y-11,w*.5-10,3,'#d8c08c');
-        R(x-10,y-4,20,5,'#a36d32');
-        // NPC ngồi sau mặt bàn; hình người được vẽ trước để mặt bàn che phần thân dưới tự nhiên.
+        R(x-w*.25,y-32,w*.5,28,'#423120');R(x-w*.25+3,y-29,w*.5-6,21,'#362c22');
+        R(x-w*.25+5,y-27,w*.5-10,2,'#524333');R(x-w*.25+5,y-11,w*.5-10,2,'#261e17');
+        R(x-10,y-4,20,5,'#4f3b26');
         if(hearingActive&&mp){
           const bob=mp.mood==='fear'?Math.sin(time*10+mpIndex)*1.15:mp.mood==='angry'?Math.sin(time*7+mpIndex)*.65:0;
           drawPixelPerson(c,x,y-5+bob,mp,ri===0?1.02:ri===1?.94:.86,mpIndex);
         }
-        // Mặt bàn, yếm bàn gỗ và nẹp vàng ở tiền cảnh.
-        R(x-w/2+2,y+17,w-4,18,'#815126');R(x-w/2,y+13,w,7,'#d9a750');R(x-w/2+2,y+20,w-4,3,'#f2d28a');
-        R(x-w/2+5,y+25,w-10,8,'#a96f32');R(x-w/2+8,y+27,w-16,4,'#bd8741');
-        // Bảng tên nhỏ phía trước mỗi vị trí, gắn dấu hiệu màu phe.
+        R(x-w/2+2,y+17,w-4,18,'#3d2c1d');R(x-w/2,y+13,w,7,'#6e5232');R(x-w/2+2,y+20,w-4,3,'#8a6840');
+        R(x-w/2+5,y+25,w-10,8,'#4d3824');R(x-w/2+8,y+27,w-16,4,'#5e462d');
         if(hearingActive&&mp){
           const shortName=String(mp.name||'NGHỊ SĨ').split(' ').slice(-2).join(' ');
           const faction=FACTIONS[mp.faction]||FACTIONS.economy;
-          R(x-22,y+27,44,7,'#241e17');R(x-21,y+28,42,5,faction.color);
-          T(shortName,x,y+33,5,'#fff7e5');
+          R(x-22,y+27,44,7,'#17130f');R(x-21,y+28,42,5,faction.dark);
+          T(shortName,x,y+33,5,'#f0e6d2');
         }
-        // Micro và tài liệu đặt trên mặt bàn.
-        R(x-4,y+10,2,5,'#303b48');R(x-5,y+9,5,2,'#394858');R(x-15,y+9,7,4,'#fff4d4');R(x-14,y+10,5,1,'#c6b48e');
+        R(x-4,y+10,2,5,'#1d242c');R(x-5,y+9,5,2,'#2c3642');R(x-15,y+9,7,4,'#bfb39b');R(x-14,y+10,5,1,'#7d735f');
         mpIndex++;
       }
     });
 
-    // 9. BÀN THỦ TƯỚNG Ở TIỀN CẢNH – góc nhìn hướng xuống Quốc hội.
-    R(226,552,508,28,'#70451f');R(210,540,540,18,'#a96d32');R(218,538,524,6,'#efc977');
-    R(280,545,400,5,'#d6a64e');R(440,545,80,3,'#f7e4b3');
-    R(440,538,80,4,'#4a3725');R(476,517,8,22,'#354150');R(468,514,24,5,'#2d3748');
-    R(330,547,40,6,'#422d1d');R(590,547,40,6,'#422d1d');
-    T('BÀN THỦ TƯỚNG',480,573,8,'#f4dfad');
+    // 9. BÀN THỦ TƯỚNG
+    R(226,552,508,28,'#302216');R(210,540,540,18,'#4a3521');R(218,538,524,6,'#7a5e39');
+    R(280,545,400,5,'#664e2e');R(440,545,80,3,'#9e824e');
+    R(440,538,80,4,'#2b2219');R(476,517,8,22,'#222a33');R(468,514,24,5,'#1a2028');
+    R(330,547,40,6,'#261d14');R(590,547,40,6,'#261d14');
+    T('BÀN THỦ TƯỚNG',480,573,8,'#c9b896');
 
-    // 10. LỚP VIỀN PIXEL VÀ ÁNH SÁNG TRÊN CÁC BẬC.
-    R(0,0,W,4,'#fff7df');R(0,0,5,H,'#d5b36c');R(W-5,0,5,H,'#b98c42');R(0,H-5,W,5,'#986b2e');
-    R(15,15,W-30,2,'rgba(255,255,255,.55)');R(15,H-17,W-30,2,'rgba(255,255,255,.35)');
+    // 10. VIỀN MẢNH TỐI GIẢN
+    R(0,0,W,3,'#614e30');R(0,0,3,H,'#614e30');R(W-3,0,3,H,'#473822');R(0,H-3,W,3,'#473822');
     c.restore();
   }
 
@@ -1664,8 +1652,8 @@
   console.info('[NCB V9.2] Phòng Quốc hội Pixel Art đã được dựng trực tiếp bằng Canvas; không phụ thuộc ảnh nền.');
 })();
 
-/* NỘI CÁC BÓNG ĐÊM — V9.3 PARLIAMENT COMPACT UI (NO-SCROLL)
- * Tích hợp sẵn ở cuối file upgrade.js để ghi đè giao diện Phòng Quốc hội.
+/* NỘI CÁC BÓNG ĐÊM — V9.4 PARLIAMENT MINIMAL DARK & FULL-SCALE
+ * Thay thế hoàn toàn khối V9.3 ở cuối file upgrade.js.
  */
 (function () {
   'use strict';
@@ -1673,20 +1661,20 @@
   const $ = id => document.getElementById(id);
   if (!S || !window.NCBV9Patch) return;
 
-  // 1. CSS mới: 100dvh cố định, không cuộn, canvas không bị che
+  document.getElementById('ncbV93CompactCSS')?.remove();
   const compactCSS = document.createElement('style');
-  compactCSS.id = 'ncbV93CompactCSS';
+  compactCSS.id = 'ncbV94MinimalCSS';
   compactCSS.textContent = `
     #ncbV9ParliamentModal {
       position: fixed;
       inset: 0;
       z-index: 16020;
       display: none;
-      background: #231910;
+      background: #120f0c;
       padding: 6px;
       box-sizing: border-box;
       font-family: Arial, sans-serif;
-      color: #352713;
+      color: #e6dcc8;
     }
     #ncbV9ParliamentModal.open { display: flex; }
 
@@ -1695,27 +1683,25 @@
       height: 100%;
       max-height: calc(100dvh - 12px);
       display: grid;
-      grid-template-rows: 44px minmax(0, 1fr);
+      grid-template-rows: 42px minmax(0, 1fr);
       gap: 6px;
-      background: #efe0b9;
-      border: 3px solid #b98c3e;
-      box-shadow: 0 0 0 2px #120c07, 0 12px 30px rgba(0,0,0,.6);
+      background: #1a1612;
+      border: 2px solid #59472c;
       padding: 6px;
       box-sizing: border-box;
       overflow: hidden;
     }
 
-    /* Header gọn 1 dòng, tích hợp luôn bộ đếm phiếu */
     #ncbV9ParliamentModal .ncb9-head {
       position: static !important;
       display: flex !important;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 0 6px !important;
-      background: #332314;
-      border: 2px solid #8f6829;
-      color: #f8e6bd;
+      gap: 10px;
+      padding: 0 8px !important;
+      background: #14110e;
+      border: 1px solid #3f3425;
+      color: #e6dcc8;
       pointer-events: auto !important;
     }
     #ncbV9ParliamentModal .ncb9-head-left {
@@ -1728,15 +1714,15 @@
       background: none !important;
       border: 0 !important;
       padding: 0 !important;
-      font: 26px/1 'VT323', monospace !important;
-      color: #facc15 !important;
+      font: 25px/1 'VT323', monospace !important;
+      color: #d9b86c !important;
       white-space: nowrap;
     }
     #ncbV9ParliamentModal .ncb9-sub {
       background: none !important;
       padding: 0 !important;
       font: 12px/1 Arial, sans-serif !important;
-      color: #e5cfa2 !important;
+      color: #9e9078 !important;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1745,36 +1731,39 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font: 18px/1 'VT323', monospace;
+      font: 17px/1 'VT323', monospace;
       white-space: nowrap;
     }
     #ncbV9ParliamentModal .ncb9-badge-yes {
-      background: #a52828; color: #fff; padding: 3px 7px; border: 1px solid #fca5a5;
+      background: #4f1c1c; color: #f5c2c2; padding: 3px 8px; border: 1px solid #8a3636;
     }
     #ncbV9ParliamentModal .ncb9-badge-no {
-      background: #17633c; color: #fff; padding: 3px 7px; border: 1px solid #86efac;
+      background: #173d2b; color: #bce6cf; padding: 3px 8px; border: 1px solid #2e6e4e;
     }
     #ncbV9ParliamentModal .ncb9-badge-pend {
-      background: #5c4b33; color: #f6e7c3; padding: 3px 7px; border: 1px solid #bfa065;
+      background: #2b251e; color: #cfc3ab; padding: 3px 8px; border: 1px solid #4d4234;
     }
     #ncbV9ParliamentModal .ncb9-close {
-      padding: 4px 10px !important;
-      min-height: 30px !important;
-      font: 18px/1 'VT323', monospace !important;
-      white-space: nowrap;
+      background: #29221a !important;
+      border: 1px solid #634f34 !important;
+      color: #e6dcc8 !important;
+      padding: 4px 12px !important;
+      min-height: 28px !important;
+      font: 17px/1 'VT323', monospace !important;
+      cursor: pointer;
     }
+    #ncbV9ParliamentModal .ncb9-close:hover { background: #3b3024 !important; }
 
-    /* Thân chính: 2 cột cố định, không đè nhau */
     #ncbV9ParliamentModal .ncb9-main {
       display: grid !important;
-      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-columns: minmax(0, 1fr) 290px;
       gap: 6px;
       min-height: 0;
       height: 100%;
       overflow: hidden !important;
     }
 
-    /* Cột trái: Canvas phòng họp chiếm trọn không gian, tự co giãn giữ tỷ lệ */
+    /* Fix phóng to canvas tối đa theo màn hình laptop mà vẫn giữ tỷ lệ 960:580 */
     #ncbV9ParliamentModal .ncb9-scene-wrap {
       position: relative !important;
       inset: auto !important;
@@ -1782,20 +1771,21 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: #2b1f14 !important;
-      border: 2px solid #8f6829 !important;
-      padding: 4px !important;
+      background: #171410 !important;
+      border: 1px solid #3f3425 !important;
+      padding: 6px !important;
+      min-width: 0;
       min-height: 0;
       overflow: hidden;
     }
     #ncbV9ParliamentCanvas {
-      width: auto !important;
-      height: auto !important;
+      width: 100% !important;
+      height: calc(100% - 22px) !important;
       max-width: 100% !important;
       max-height: calc(100% - 22px) !important;
-      aspect-ratio: 960 / 580 !important;
-      object-fit: contain;
+      object-fit: contain !important;
       image-rendering: pixelated;
+      background: transparent !important;
       display: block;
     }
     #ncbV9ParliamentModal .ncb9-legend {
@@ -1803,13 +1793,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       font-size: 11px;
-      color: #f3e2bb !important;
+      color: #a89b82 !important;
       white-space: nowrap;
     }
 
-    /* Cột phải: Bảng điều khiển dạng Tab — không bao giờ phải cuộn cả trang */
+    /* Cột phải tối giản tối màu, chữ tương phản cao */
     #ncbV9ParliamentModal .ncb9-side {
       position: static !important;
       width: auto !important;
@@ -1818,8 +1808,8 @@
       display: flex !important;
       flex-direction: column !important;
       gap: 6px !important;
-      background: #f6e9c8 !important;
-      border: 2px solid #9d7434 !important;
+      background: #14110e !important;
+      border: 1px solid #3f3425 !important;
       padding: 6px !important;
       box-shadow: none !important;
       overflow: hidden !important;
@@ -1832,17 +1822,21 @@
       flex: 0 0 auto;
     }
     #ncbV9Tabs button {
-      border: 2px solid #9a7030;
-      background: #e2cca0;
-      color: #463115;
+      border: 1px solid #3f3425;
+      background: #221d17;
+      color: #b5a78e;
       font: 17px/1 'VT323', monospace;
-      padding: 5px 4px;
+      padding: 6px 4px;
       cursor: pointer;
     }
+    #ncbV9Tabs button:hover {
+      background: #2e261e;
+      color: #e6dcc8;
+    }
     #ncbV9Tabs button.active {
-      background: #332314;
-      color: #facc15;
-      border-color: #facc15;
+      background: #382e22;
+      color: #e0be70;
+      border-color: #9e7e46;
     }
     #ncbV9ParliamentModal .ncb9-tab-pane {
       display: none;
@@ -1850,29 +1844,48 @@
       min-height: 0;
       overflow-y: auto;
     }
-    #ncbV9ParliamentModal .ncb9-tab-pane.active {
-      display: block;
-    }
+    #ncbV9ParliamentModal .ncb9-tab-pane.active { display: block; }
     #ncbV9ParliamentModal .ncb9-card {
       margin: 0 !important;
-      padding: 8px !important;
-      background: #fff9ec !important;
-      border: 2px solid #c49b53 !important;
+      padding: 10px !important;
+      background: #1c1814 !important;
+      border: 1px solid #382e22 !important;
+      color: #ddd2bc !important;
+      box-shadow: none !important;
     }
     #ncbV9ParliamentModal .ncb9-card h3 {
-      font: 21px/1.1 'VT323', monospace !important;
-      margin: 0 0 6px !important;
-      border-bottom: 1px solid #d6bc84;
-      padding-bottom: 3px;
+      font: 20px/1.1 'VT323', monospace !important;
+      color: #d9b86c !important;
+      margin: 0 0 8px !important;
+      border-bottom: 1px solid #382e22;
+      padding-bottom: 4px;
+    }
+    #ncbV9ParliamentModal .ncb9-card p {
+      color: #cfc3ab !important;
+      font-size: 12.5px !important;
+      line-height: 1.45 !important;
+    }
+    #ncbV9ParliamentModal .ncb9-faction-row {
+      color: #ddd2bc !important;
+    }
+    #ncbV9ParliamentModal .ncb9-track {
+      background: #2b251e !important;
+      border-color: #4a3f30 !important;
     }
     #ncbV9ParliamentModal .ncb9-answer {
-      padding: 6px 8px !important;
+      background: #262018 !important;
+      border: 1px solid #4d3f2c !important;
+      color: #e8dec8 !important;
+      padding: 7px 8px !important;
       margin: 5px 0 !important;
       font-size: 12px !important;
-      line-height: 1.3 !important;
+      line-height: 1.35 !important;
+    }
+    #ncbV9ParliamentModal .ncb9-answer:hover {
+      background: #362c20 !important;
+      border-color: #9e7e46 !important;
     }
 
-    /* Màn hình hẹp / điện thoại ngang & dọc */
     @media (max-width: 820px) {
       #ncbV9ParliamentModal .ncb9-main {
         grid-template-columns: 1fr !important;
@@ -1884,15 +1897,14 @@
   `;
   document.head.appendChild(compactCSS);
 
-  // 2. Xây dựng lại DOM gọn khi modal mở
   function upgradeParliamentLayout() {
     const m = $('ncbV9ParliamentModal');
-    if (!m || m.dataset.ncbV93 === '1') return;
-    m.dataset.ncbV93 = '1';
+    if (!m || m.dataset.ncbV94 === '1') return;
+    m.dataset.ncbV94 = '1';
 
     const head = m.querySelector('.ncb9-head');
     if (head) {
-      const title = $('ncbV9ParliamentModal').querySelector('.ncb9-title');
+      const title = m.querySelector('.ncb9-title');
       const sub = $('ncbV9RoomSub');
       const closeBtn = $('ncbV9RoomClose');
 
@@ -1951,7 +1963,6 @@
         board.classList.toggle('active', t === 'board');
       });
 
-      // Tự chuyển sang tab "HỒ SƠ" khi người chơi click vào 1 nghị sĩ trên Canvas
       $('ncbV9ParliamentCanvas')?.addEventListener('click', () => {
         if (S.ncbV9PMHearing?.status !== 'active') return;
         setTimeout(() => {
@@ -1962,7 +1973,6 @@
     }
   }
 
-  // 3. Đồng bộ bộ đếm Thuận/Chống/Chưa lên Header
   function syncTopScore() {
     const mps = Array.isArray(S.ncbV9MPs) ? S.ncbV9MPs : [];
     let y = 0, n = 0, p = 0;
@@ -1976,7 +1986,6 @@
     if ($('v93Pend')) $('v93Pend').textContent = p;
   }
 
-  // Gắn hook vào openParliamentRoom và chu kỳ vẽ
   const origOpen = window.NCBV9Patch.openParliamentRoom;
   if (typeof origOpen === 'function') {
     window.NCBV9Patch.openParliamentRoom = function () {
@@ -1987,7 +1996,6 @@
     };
   }
 
-  // Cập nhật liên tục khi bỏ phiếu đang diễn ra
   setInterval(() => {
     if ($('ncbV9ParliamentModal')?.classList.contains('open')) {
       upgradeParliamentLayout();
@@ -1995,12 +2003,11 @@
     }
   }, 200);
 
-  // Ghi đè nút mở phòng Quốc hội nếu đã được gắn
   document.addEventListener('click', e => {
     if (e.target.closest('#ncbV9ParliamentBtn')) {
       setTimeout(() => { upgradeParliamentLayout(); syncTopScore(); }, 0);
     }
   }, true);
 
-  console.info('[NCB V9.3] Compact No-Scroll Parliament UI loaded.');
+  console.info('[NCB V9.4] Minimal Dark & Full-Scale Parliament UI loaded.');
 })();
