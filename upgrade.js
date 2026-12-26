@@ -4248,10 +4248,16 @@ function syncTopScore() {
 /* =====================================================================
  * V12.0 — NÂNG CẤP CANVAS TÒA ÁN & BỆNH VIỆN (2D PIXEL)
  *         + TINH GỌN THANH MENU PHƯƠNG ÁN B (4 NÚT CỐ ĐỊNH + NÚT ĐỘNG)
+ * Đã đồng bộ trực tiếp với #ncbV6Nav, NCBV9Patch, NCBV10Press, NCBV11.
+ * Giữ nguyên toàn bộ logic V6.2.6 -> V11.1.
  * ===================================================================== */
 (function NCB_V12_UPGRADE() {
   if (window.__NCB_V12_LOADED__) return;
   window.__NCB_V12_LOADED__ = true;
+
+  const S = window.state;
+  const $ = (id) => document.getElementById(id);
+  const week = () => Number(S?.round) || 1;
 
   /* -------------------------------------------------------------------
    * 1. CSS TINH GỌN PHƯƠNG ÁN B & NỚI RỘNG CANVAS NỘI CÁC
@@ -4259,13 +4265,12 @@ function syncTopScore() {
   const style = document.createElement('style');
   style.id = 'ncb-v12-style';
   style.textContent = `
-    /* Lưới 2x2 gọn gàng cho 4 nút cố định */
     #ncb-v12-dock {
       display: grid;
       grid-template-columns: repeat(2, minmax(120px, 1fr));
       gap: 6px;
       padding: 6px;
-      background: rgba(12, 10, 9, 0.9);
+      background: rgba(12, 10, 9, 0.92);
       border: 1px solid #3c2f26;
       border-radius: 6px;
       width: 100%;
@@ -4294,7 +4299,6 @@ function syncTopScore() {
     }
     #ncb-v12-dock .v12-btn:active { transform: translateY(1px); }
 
-    /* Hàng nút động khi có biến cố (Tòa án / Bệnh viện) */
     #ncb-v12-alerts {
       display: flex;
       gap: 6px;
@@ -4319,7 +4323,6 @@ function syncTopScore() {
       50% { box-shadow: 0 0 12px 2px rgba(255, 82, 82, 0.55); filter: brightness(1.18); }
     }
 
-    /* Nút nhỏ xem thử trong menu phụ */
     .v12-sub-preview {
       display: flex;
       gap: 6px;
@@ -4330,7 +4333,7 @@ function syncTopScore() {
     .v12-sub-btn {
       flex: 1;
       font-size: 11px;
-      padding: 5px 8px;
+      padding: 6px 8px;
       color: #d6c5a9;
       background: #1a1512;
       border: 1px solid #44362c;
@@ -4339,11 +4342,10 @@ function syncTopScore() {
     }
     .v12-sub-btn:hover { border-color: #c89d54; color: #fff; }
 
-    /* Modal hiển thị 2 phòng nâng cấp */
     .v12-modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 9990;
+      z-index: 16050;
       background: rgba(6, 5, 5, 0.84);
       display: none;
       align-items: center;
@@ -4424,9 +4426,18 @@ function syncTopScore() {
       overflow-y: auto;
     }
 
-    /* Nới rộng canvas phòng họp Nội các khi thanh nút đã gọn */
-    #cabinet-canvas, .cabinet-wrap, #main-stage {
-      width: 100%;
+    /* Giấu các nút cũ bị trùng trên #ncbV6Nav nhưng giữ nguyên DOM để hàm gốc vẫn gọi được */
+    #ncbV6Nav.v12-compact {
+      display: block !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: 0 !important;
+    }
+    #ncbV6Nav.v12-compact > button {
+      display: none !important;
+    }
+
+    #gameCanvas, #canvasWrapper {
       max-width: none !important;
     }
   `;
@@ -4441,7 +4452,6 @@ function syncTopScore() {
   }
 
   function drawCourtroom(ctx, W, H, t = 0) {
-    // 1. Trần gỗ ô vuông (coffered ceiling)
     px(ctx, 0, 0, W, 62, '#2d1e15');
     for (let cx = 0; cx < W; cx += 80) {
       px(ctx, cx, 0, 8, 62, '#1f140d');
@@ -4450,22 +4460,17 @@ function syncTopScore() {
     }
     px(ctx, 0, 58, W, 6, '#523725');
 
-    // 2. Tường hậu gỗ gụ & đá kem
     px(ctx, 0, 62, W, 148, '#4a3121');
-    // Mảng đá kem phía sau hai bên
     px(ctx, 0, 62, 220, 74, '#b8a991');
     px(ctx, 420, 62, 220, 74, '#b8a991');
-    // Ô chỉ tường
     for (const bx of [18, 105, 455, 542]) {
       px(ctx, bx, 72, 74, 52, '#9f907a');
       px(ctx, bx + 4, 76, 66, 44, '#c4b69e');
     }
-    // Tấm ốp gỗ trung tâm sau chủ tọa
     px(ctx, 210, 62, 220, 140, '#3e271a');
     px(ctx, 224, 72, 192, 92, '#4d3222');
     px(ctx, 232, 78, 176, 80, '#3b2518');
 
-    // Cột trụ đá cổ điển
     for (const pxX of [88, 196, 424, 532]) {
       px(ctx, pxX, 58, 20, 152, '#c8b9a0');
       px(ctx, pxX + 3, 64, 4, 140, '#e0d3bc');
@@ -4474,7 +4479,6 @@ function syncTopScore() {
       px(ctx, pxX - 4, 198, 28, 10, '#8d7d66');
     }
 
-    // Cửa gỗ lớn hai bên
     for (const dx of [20, 566]) {
       px(ctx, dx, 134, 54, 78, '#2b1b12');
       px(ctx, dx + 4, 138, 22, 70, '#5a3a26');
@@ -4483,9 +4487,7 @@ function syncTopScore() {
       px(ctx, dx + 29, 172, 3, 5, '#d4a64a');
     }
 
-    // 3. Biểu tượng Cán cân Công lý dát vàng ở trung tâm
     const ex = 320, ey = 114;
-    // Vòng nguyệt quế
     ctx.strokeStyle = '#c89b3c';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -4494,17 +4496,14 @@ function syncTopScore() {
     ctx.beginPath();
     ctx.arc(ex, ey, 30, 0.35 * Math.PI, 1.65 * Math.PI, false);
     ctx.stroke();
-    // Trụ & thanh cân
     px(ctx, ex - 2, ey - 22, 4, 42, '#f0c85f');
     px(ctx, ex - 10, ey + 18, 20, 5, '#d4a64a');
     px(ctx, ex - 20, ey - 16, 40, 3, '#f0c85f');
-    // Hai đĩa cân
     px(ctx, ex - 20, ey - 14, 1, 14, '#e6bd53');
     px(ctx, ex + 19, ey - 14, 1, 14, '#e6bd53');
     px(ctx, ex - 27, ey, 15, 3, '#f0c85f');
     px(ctx, ex + 12, ey, 15, 3, '#f0c85f');
 
-    // 4. Sàn đá hoa cương caro đen-trắng
     const floorY = 204;
     const rows = 9, cols = 20;
     const tileH = (H - floorY) / rows;
@@ -4519,79 +4518,64 @@ function syncTopScore() {
       }
     }
 
-    // Thảm đỏ trung tâm dẫn lên bục
     px(ctx, 272, floorY + 26, 96, H - floorY, '#7a1920');
     px(ctx, 276, floorY + 26, 4, H - floorY, '#9e242c');
     px(ctx, 360, floorY + 26, 4, H - floorY, '#9e242c');
     px(ctx, 282, floorY + 26, 76, H - floorY, '#891d25');
 
-    // 5. Bậc thảm đỏ hai bên bục xét xử
     px(ctx, 88, 198, 70, 14, '#6e1920');
     px(ctx, 482, 198, 70, 14, '#6e1920');
     px(ctx, 96, 186, 62, 12, '#7d1e26');
     px(ctx, 482, 186, 62, 12, '#7d1e26');
 
-    // 6. Bục xét xử vòng cung cao (8 ghế thẩm phán)
     const seatXs = [152, 200, 248, 296, 344, 392, 440, 488];
     seatXs.forEach((sx, i) => {
       const archY = Math.abs(i - 3.5) * 3.2;
-      // Ghế da cao màu nâu sẫm
       px(ctx, sx - 13, 142 + archY, 26, 30, '#362118');
       px(ctx, sx - 10, 145 + archY, 20, 24, '#4c3024');
-      // Bóng thẩm phán ngồi (chấm áo choàng đen khi có phiên)
-      const hasJudges = true;
-      if (hasJudges) {
-        px(ctx, sx - 9, 160 + archY, 18, 16, '#18181b');
-        px(ctx, sx - 2, 160 + archY, 4, 5, '#e8d9be'); // cổ áo trắng
-        px(ctx, sx - 5, 149 + archY, 10, 10, i % 2 === 0 ? '#d8b498' : '#c99f80');
-        px(ctx, sx - 6, 147 + archY, 12, 4, i % 3 === 0 ? '#cfd3d8' : '#2a201b'); // tóc
-      }
+      px(ctx, sx - 9, 160 + archY, 18, 16, '#18181b');
+      px(ctx, sx - 2, 160 + archY, 4, 5, '#e8d9be');
+      px(ctx, sx - 5, 149 + archY, 10, 10, i % 2 === 0 ? '#d8b498' : '#c99f80');
+      px(ctx, sx - 6, 147 + archY, 12, 4, i % 3 === 0 ? '#cfd3d8' : '#2a201b');
     });
 
-    // Thân bục gỗ gụ vòng cung
     px(ctx, 132, 174, 376, 46, '#5a3a25');
-    px(ctx, 128, 170, 384, 7, '#7d5438'); // mặt bàn trên
-    px(ctx, 132, 214, 376, 6, '#382214'); // chân bục
+    px(ctx, 128, 170, 384, 7, '#7d5438');
+    px(ctx, 132, 214, 376, 6, '#382214');
     for (let bx = 148; bx < 496; bx += 44) {
       px(ctx, bx, 182, 34, 26, '#482d1c');
       px(ctx, bx + 4, 186, 26, 18, '#613f29');
     }
 
-    // Đèn bàn đồng & màn hình nhỏ trên bục thẩm phán
     for (const lx of [172, 224, 272, 320, 368, 416, 468]) {
       const ly = 162;
       px(ctx, lx - 1, ly + 4, 2, 6, '#b88b35');
       px(ctx, lx - 5, ly, 10, 5, '#ffd773');
-      // Ánh sáng vàng dịu quanh đèn
       const grad = ctx.createRadialGradient(lx, ly + 2, 1, lx, ly + 2, 22);
       grad.addColorStop(0, 'rgba(255, 220, 120, 0.35)');
       grad.addColorStop(1, 'rgba(255, 200, 90, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(lx - 22, ly - 20, 44, 44);
     }
-    // Màn hình nhỏ đen
     for (const mx of [186, 286, 354, 454]) {
       px(ctx, mx - 7, 161, 14, 10, '#1e2024');
       px(ctx, mx - 5, 163, 10, 6, '#313a42');
     }
 
-    // 7. Bàn thư ký trung tâm dưới bục
     px(ctx, 250, 224, 140, 26, '#5c3c27');
     px(ctx, 246, 220, 148, 6, '#7a5236');
-    px(ctx, 264, 213, 18, 8, '#e8e0d0'); // hồ sơ mở
-    px(ctx, 308, 211, 16, 10, '#d8d0c0'); // chồng hồ sơ
-    px(ctx, 360, 212, 8, 9, '#ffd773');   // đèn thư ký
+    px(ctx, 264, 213, 18, 8, '#e8e0d0');
+    px(ctx, 308, 211, 16, 10, '#d8d0c0');
+    px(ctx, 360, 212, 8, 9, '#ffd773');
 
-    // 8. Hai bục đối chất (Trái: Bị đơn/Chính phủ — Phải: Công tố)
     for (const lx of [154, 444]) {
       px(ctx, lx, 228, 42, 42, '#543522');
       px(ctx, lx - 4, 224, 50, 6, '#7c5236');
       px(ctx, lx + 8, 236, 26, 24, '#3e2618');
-      px(ctx, lx + 12, 218, 18, 6, '#e2dacb'); // giấy tờ
-      px(ctx, lx + 20, 212, 2, 10, '#1f2328'); // micro
+      px(ctx, lx + 12, 218, 18, 6, '#e2dacb');
+      px(ctx, lx + 20, 212, 2, 10, '#1f2328');
     }
 
-    // 9. Lan can gỗ con tiện (balustrade) ngăn khu dự khán
     const railY = 278;
     px(ctx, 0, railY, 270, 6, '#734c32');
     px(ctx, 370, railY, 270, 6, '#734c32');
@@ -4605,13 +4589,11 @@ function syncTopScore() {
       px(ctx, rx, railY + 6, 6, 18, '#5a3a25');
       px(ctx, rx + 1, railY + 10, 4, 10, '#7c5236');
     }
-    // Trụ đầu lan can
     for (const postX of [0, 128, 260, 368, 498, 624]) {
       px(ctx, postX, railY - 4, 14, 36, '#62402a');
       px(ctx, postX + 2, railY - 2, 10, 4, '#8b5e3f');
     }
 
-    // 10. Hàng ghế gỗ dự khán tiền cảnh
     for (const by of [318, 344]) {
       px(ctx, 20, by, 215, 18, '#4a2f1d');
       px(ctx, 20, by - 4, 215, 5, '#6d472e');
@@ -4619,7 +4601,6 @@ function syncTopScore() {
       px(ctx, 405, by - 4, 215, 5, '#6d472e');
     }
 
-    // 11. Đèn chùm vàng trên trần & tia sáng ấm
     for (const chX of [125, 198, 442, 515]) {
       const sway = Math.sin(t * 0.001 + chX) * 0.6;
       px(ctx, chX + sway - 1, 0, 2, 34, '#9a7432');
@@ -4639,13 +4620,11 @@ function syncTopScore() {
    * 3. VẼ PIXEL-ART: BỆNH VIỆN VIP — GÓC NHÌN THỨ 1 CỦA THỦ TƯỚNG
    * ------------------------------------------------------------------- */
   function drawHospitalPOV(ctx, W, H, t = 0) {
-    // 1. Trần & tường ốp gỗ/xanh đá dịu
     px(ctx, 0, 0, W, 38, '#544e47');
-    px(ctx, 0, 38, W, 148, '#b9b4a8'); // tường hậu kem xám
-    px(ctx, 0, 128, W, 58, '#5c3c27'); // len gỗ walnut dưới
+    px(ctx, 0, 38, W, 148, '#b9b4a8');
+    px(ctx, 0, 128, W, 58, '#5c3c27');
     px(ctx, 0, 124, W, 5, '#7c5337');
 
-    // Tường trái nghiêng phối cảnh
     ctx.fillStyle = '#9c968a';
     ctx.beginPath();
     ctx.moveTo(0, 0); ctx.lineTo(148, 38); ctx.lineTo(148, 186); ctx.lineTo(0, 260); ctx.closePath();
@@ -4655,7 +4634,6 @@ function syncTopScore() {
     ctx.moveTo(0, 152); ctx.lineTo(148, 128); ctx.lineTo(148, 186); ctx.lineTo(0, 260); ctx.closePath();
     ctx.fill();
 
-    // Tường phải nghiêng phối cảnh
     ctx.fillStyle = '#9e978a';
     ctx.beginPath();
     ctx.moveTo(W, 0); ctx.lineTo(492, 38); ctx.lineTo(492, 186); ctx.lineTo(W, 260); ctx.closePath();
@@ -4665,26 +4643,21 @@ function syncTopScore() {
     ctx.moveTo(W, 152); ctx.lineTo(492, 128); ctx.lineTo(492, 186); ctx.lineTo(W, 260); ctx.closePath();
     ctx.fill();
 
-    // 2. Hai cửa sổ vòm nhìn ra phố đêm
     for (const wx of [258, 374]) {
       px(ctx, wx, 58, 56, 72, '#1f2b40');
-      // Vòm cửa
       ctx.fillStyle = '#1f2b40';
       ctx.beginPath(); ctx.arc(wx + 28, 60, 28, Math.PI, 0); ctx.fill();
-      // Đèn thành phố đêm
       for (let i = 0; i < 16; i++) {
         const lx = wx + 4 + ((i * 19 + wx) % 46);
         const ly = 96 + ((i * 13) % 28);
         px(ctx, lx, ly, 2, 2, i % 3 === 0 ? '#ffe599' : '#9cc2ff');
       }
-      // Khung cửa gỗ & rèm xanh xám
       px(ctx, wx + 26, 32, 4, 98, '#563925');
       px(ctx, wx, 78, 56, 4, '#563925');
       px(ctx, wx, 104, 56, 4, '#563925');
       px(ctx, wx - 6, 48, 12, 92, '#415566');
       px(ctx, wx + 50, 48, 12, 92, '#415566');
 
-      // Tia sáng trăng rọi chéo xuống sàn
       const moon = ctx.createLinearGradient(wx, 60, wx - 40, 210);
       moon.addColorStop(0, 'rgba(170, 205, 255, 0.22)');
       moon.addColorStop(1, 'rgba(170, 205, 255, 0)');
@@ -4694,41 +4667,34 @@ function syncTopScore() {
       ctx.fill();
     }
 
-    // 3. Cửa đôi bệnh viện bên phải (có kính mờ)
     ctx.fillStyle = '#5a3a26';
     ctx.beginPath();
     ctx.moveTo(548, 92); ctx.lineTo(618, 84); ctx.lineTo(618, 224); ctx.lineTo(548, 204); ctx.closePath();
     ctx.fill();
-    px(ctx, 558, 104, 22, 40, '#c8d6d6'); // kính mờ cánh trái
-    px(ctx, 586, 101, 22, 42, '#c8d6d6'); // kính mờ cánh phải
+    px(ctx, 558, 104, 22, 40, '#c8d6d6');
+    px(ctx, 586, 101, 22, 42, '#c8d6d6');
     px(ctx, 576, 158, 4, 10, '#d4a64a');
     px(ctx, 585, 158, 4, 10, '#d4a64a');
 
-    // Rèm ngăn bệnh nhân kéo gọn bên phải
     px(ctx, 496, 60, 28, 126, '#d3cec2');
     px(ctx, 502, 60, 4, 126, '#b8b1a3');
     px(ctx, 514, 60, 4, 126, '#b8b1a3');
 
-    // 4. Sàn gạch đá bóng & thảm cổ điển
     px(ctx, 0, 186, W, H - 186, '#9c988e');
-    for (let y = 186; y < H; y += 22) {
-      px(ctx, 0, y, W, 1, '#7e7a71');
-    }
+    for (let y = 186; y < H; y += 22) px(ctx, 0, y, W, 1, '#7e7a71');
     for (let x = 0; x < W; x += 48) {
       ctx.strokeStyle = 'rgba(80,75,68,0.4)';
       ctx.beginPath(); ctx.moveTo(x, 186); ctx.lineTo(W / 2 + (x - W / 2) * 1.8, H); ctx.stroke();
     }
-    // Thảm họa tiết dưới chân giường
     px(ctx, 370, 240, 230, 88, '#6e5c4a');
     px(ctx, 378, 246, 214, 76, '#87725c');
     px(ctx, 386, 252, 198, 64, '#5e4e3e');
 
-    // 5. Bàn làm việc công vụ & 2 ghế da khách thăm
-    px(ctx, 378, 168, 94, 10, '#6a462f'); // mặt bàn
+    px(ctx, 378, 168, 94, 10, '#6a462f');
     px(ctx, 386, 178, 8, 26, '#482d1c');
     px(ctx, 456, 178, 8, 26, '#482d1c');
-    px(ctx, 434, 158, 24, 12, '#d8ceb9'); // xấp hồ sơ
-    px(ctx, 412, 158, 14, 10, '#222');    // điện thoại mật
+    px(ctx, 434, 158, 24, 12, '#d8ceb9');
+    px(ctx, 412, 158, 14, 10, '#222');
 
     for (const [cx, cy] of [[336, 184], [430, 192]]) {
       px(ctx, cx, cy, 52, 46, '#2e2926');
@@ -4737,21 +4703,17 @@ function syncTopScore() {
       px(ctx, cx + 44, cy + 24, 12, 22, '#282320');
     }
 
-    // 6. Cây truyền dịch & Máy theo dõi nhịp tim ECG động (bên trái)
     px(ctx, 84, 108, 4, 210, '#b5bbc2');
     px(ctx, 64, 108, 44, 4, '#b5bbc2');
-    // 2 túi dịch truyền
     px(ctx, 66, 114, 22, 34, '#c7e3ee');
     px(ctx, 70, 120, 14, 24, '#e6f5fa');
     px(ctx, 94, 114, 18, 32, '#c7e3ee');
     px(ctx, 98, 120, 10, 22, '#e6f5fa');
-    // Xe đẩy & màn hình ECG
     px(ctx, 128, 152, 54, 42, '#b8bec5');
     px(ctx, 134, 158, 42, 28, '#16241f');
     px(ctx, 150, 194, 10, 62, '#8d959e');
     px(ctx, 132, 246, 46, 8, '#7a828a');
 
-    // Sóng nhịp tim ECG xanh động
     ctx.strokeStyle = '#47ff85';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -4768,7 +4730,6 @@ function syncTopScore() {
     }
     ctx.stroke();
 
-    // 7. Đèn ngủ bàn đầu giường trái (ánh sáng ấm)
     px(ctx, 0, 268, 72, 92, '#4a301e');
     px(ctx, 16, 232, 34, 28, '#ffe08a');
     px(ctx, 22, 260, 22, 16, '#c89b3c');
@@ -4778,12 +4739,9 @@ function syncTopScore() {
     ctx.fillStyle = lampG;
     ctx.fillRect(0, 140, 160, 220);
 
-    // 8. Tiền cảnh góc nhìn thứ nhất: Thành giường, chăn trắng-xanh & bàn tay truyền dịch
-    // Khung đầu giường phía chân
     px(ctx, 212, 216, 216, 18, '#c9c2b2');
     px(ctx, 222, 222, 196, 8, '#8d877a');
 
-    // Chăn trắng nhấp nhô nhẹ theo nhịp thở
     const breath = Math.sin(t * 0.0022) * 2;
     ctx.fillStyle = '#d9dfe6';
     ctx.beginPath();
@@ -4794,7 +4752,6 @@ function syncTopScore() {
     ctx.closePath();
     ctx.fill();
 
-    // Chăn gấp xanh đá ngang bụng
     ctx.fillStyle = '#5c768d';
     ctx.beginPath();
     ctx.moveTo(164, 274 + breath);
@@ -4804,7 +4761,6 @@ function syncTopScore() {
     ctx.closePath();
     ctx.fill();
 
-    // Bàn tay Thủ tướng đặt trên chăn kèm kim & dây truyền dịch
     ctx.fillStyle = '#e0b392';
     ctx.beginPath();
     ctx.moveTo(200, H);
@@ -4815,10 +4771,9 @@ function syncTopScore() {
     ctx.lineTo(238, H);
     ctx.closePath();
     ctx.fill();
-    // Băng keo cố định kim truyền
     px(ctx, 240, 324, 16, 5, '#f2eee4');
     px(ctx, 245, 319, 6, 16, '#f2eee4');
-    // Dây truyền dịch nối sang cây truyền bên trái
+
     ctx.strokeStyle = '#cfe8f2';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -4828,7 +4783,7 @@ function syncTopScore() {
   }
 
   /* -------------------------------------------------------------------
-   * 4. TẠO MODAL CHO TÒA ÁN, BỆNH VIỆN & MENU GỘP (CHÍNH PHỦ / TRUYỀN THÔNG)
+   * 4. TẠO MODAL XEM THỬ & MENU GỘP (CHÍNH PHỦ / TRUYỀN THÔNG)
    * ------------------------------------------------------------------- */
   function createModal(id, title, bodyHTML) {
     const backdrop = document.createElement('div');
@@ -4854,12 +4809,12 @@ function syncTopScore() {
 
   const courtModal = createModal(
     'v12-court-modal',
-    '⚖️ TÒA ÁN HIẾN PHÁP & TƯ PHÁP',
+    '⚖️ TÒA ÁN HIẾN PHÁP & TƯ PHÁP (BẢN VẼ V12)',
     `<div class="v12-canvas-wrap"><canvas id="v12-court-canvas" width="640" height="360"></canvas></div>`
   );
   const hospitalModal = createModal(
     'v12-hospital-modal',
-    '🏥 PHÒNG BỆNH VIP — GÓC NHÌN THỦ TƯỚNG',
+    '🏥 PHÒNG BỆNH VIP — GÓC NHÌN THỦ TƯỚNG (BẢN VẼ V12)',
     `<div class="v12-canvas-wrap"><canvas id="v12-hospital-canvas" width="640" height="360"></canvas></div>`
   );
   const govModal = createModal(
@@ -4873,8 +4828,8 @@ function syncTopScore() {
       <div class="v12-panel-body" id="v12-gov-body">
         <p>Quản lý nội các, nhiệm vụ các bộ và theo dõi nguồn lực điều hành tại đây.</p>
         <div class="v12-sub-preview">
-          <button class="v12-sub-btn" id="v12-preview-court">⚖️ Xem thử Tòa án</button>
-          <button class="v12-sub-btn" id="v12-preview-hospital">🏥 Xem thử Bệnh viện</button>
+          <button class="v12-sub-btn" id="v12-preview-court">⚖️ Xem thử Tòa án (V12)</button>
+          <button class="v12-sub-btn" id="v12-preview-hospital">🏥 Xem thử Bệnh viện (V12)</button>
         </div>
       </div>
     `
@@ -4888,19 +4843,18 @@ function syncTopScore() {
         <button class="v12-tab-btn" data-tab="briefing">Họp báo</button>
       </div>
       <div class="v12-panel-body" id="v12-media-body">
-        <p>Chuyển nhanh giữa mục điểm tin <b>Báo chí</b> và điều hành <b>Họp báo</b> (đã tách riêng khỏi lỗi lặp biểu tượng).</p>
+        <p>Chuyển nhanh giữa mục điểm tin <b>Báo chí</b> và điều hành <b>Họp báo</b>.</p>
       </div>
     `
   );
 
-  // Vòng lặp vẽ mượt cho Tòa án & Bệnh viện khi đang mở
   function renderLoop(ts) {
     if (courtModal.classList.contains('open')) {
-      const cv = document.getElementById('v12-court-canvas');
+      const cv = $('v12-court-canvas');
       if (cv) drawCourtroom(cv.getContext('2d'), cv.width, cv.height, ts);
     }
     if (hospitalModal.classList.contains('open')) {
-      const cv = document.getElementById('v12-hospital-canvas');
+      const cv = $('v12-hospital-canvas');
       if (cv) drawHospitalPOV(cv.getContext('2d'), cv.width, cv.height, ts);
     }
     requestAnimationFrame(renderLoop);
@@ -4908,29 +4862,30 @@ function syncTopScore() {
   requestAnimationFrame(renderLoop);
 
   /* -------------------------------------------------------------------
-   * 5. PHƯƠNG ÁN B: 4 NÚT CỐ ĐỊNH + NÚT ĐỘNG KHI CÓ BIẾN CỐ
+   * 5. PHƯƠNG ÁN B: GẮN TRỰC TIẾP VÀO #ncbV6Nav & ĐỒNG BỘ NÚT GỐC
    * ------------------------------------------------------------------- */
-  function openExistingOrFallback(selectors, fallbackModal) {
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el && typeof el.click === 'function') {
-        el.click();
-        return;
-      }
+  function clickNavButtonByText(regex) {
+    const nav = $('ncbV6Nav');
+    if (!nav) return false;
+    const btns = Array.from(nav.querySelectorAll('button'));
+    const target = btns.find((b) => regex.test((b.textContent || '').trim()));
+    if (target) {
+      target.click();
+      return true;
     }
-    if (fallbackModal) fallbackModal.classList.add('open');
+    return false;
   }
 
   function mountCompactMenu() {
-    if (document.getElementById('ncb-v12-dock-wrap')) return;
-    // Tự động tìm thanh menu gốc; nếu chưa có thì gắn gọn ở góc dưới phải
-    const host =
-      document.querySelector('.menu-bar, #menu-bar, .nav-buttons, #nav-panel, .bottom-bar') ||
-      document.body;
+    if ($('ncb-v12-dock-wrap')) return;
+    const nav = $('ncbV6Nav');
+    const host = nav || document.body;
+
+    if (nav) nav.classList.add('v12-compact');
 
     const wrap = document.createElement('div');
     wrap.id = 'ncb-v12-dock-wrap';
-    if (host === document.body) {
+    if (!nav) {
       wrap.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:9000;width:300px;';
     }
     wrap.innerHTML = `
@@ -4944,51 +4899,65 @@ function syncTopScore() {
     `;
     host.appendChild(wrap);
 
-    // Gắn hành động 4 nút cố định
-    document.getElementById('v12-btn-gov').onclick = () => govModal.classList.add('open');
-    document.getElementById('v12-btn-media').onclick = () => mediaModal.classList.add('open');
-    document.getElementById('v12-btn-parl').onclick = () =>
-      openExistingOrFallback(['#btn-parliament', '[data-room="parliament"]'], null);
-    document.getElementById('v12-btn-log').onclick = () =>
-      openExistingOrFallback(['#btn-log', '#btn-journal', '[data-panel="log"]'], null);
+    // 4 nút cố định gọi thẳng vào các module V6/V9/V10 thật
+    $('v12-btn-gov').onclick = () => govModal.classList.add('open');
+    $('v12-btn-media').onclick = () => mediaModal.classList.add('open');
+    $('v12-btn-parl').onclick = () => {
+      if (window.NCBV9Patch?.openParliamentRoom) window.NCBV9Patch.openParliamentRoom();
+      else $('ncbV9ParliamentBtn')?.click();
+    };
+    $('v12-btn-log').onclick = () => {
+      clickNavButtonByText(/nhật ký|diễn biến|lịch sử|log/i);
+    };
 
-    // 2 nút nhỏ xem thử trong mục Chính phủ
-    document.getElementById('v12-preview-court').onclick = () => {
+    // 2 nút xem thử đồ họa V12 trong Chính phủ
+    $('v12-preview-court').onclick = () => {
       govModal.classList.remove('open');
       courtModal.classList.add('open');
     };
-    document.getElementById('v12-preview-hospital').onclick = () => {
+    $('v12-preview-hospital').onclick = () => {
       govModal.classList.remove('open');
       hospitalModal.classList.add('open');
     };
 
-    // Chuyển tab trong Chính phủ & Truyền thông
+    // Chuyển tab trong Chính phủ & Nguồn lực
     govModal.querySelectorAll('.v12-tab-btn').forEach((btn) => {
       btn.onclick = () => {
         govModal.querySelectorAll('.v12-tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        if (btn.dataset.tab === 'res') openExistingOrFallback(['#btn-resources'], null);
-        else openExistingOrFallback(['#btn-government'], null);
+        govModal.classList.remove('open');
+        if (btn.dataset.tab === 'res') clickNavButtonByText(/nguồn lực|kinh tế|ngân sách|tài chính/i);
+        else clickNavButtonByText(/chính phủ|nội các|bộ máy|tổng quan/i);
       };
     });
+
+    // Chuyển tab trong Truyền thông (Báo chí & Họp báo)
     mediaModal.querySelectorAll('.v12-tab-btn').forEach((btn) => {
       btn.onclick = () => {
         mediaModal.querySelectorAll('.v12-tab-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        if (btn.dataset.tab === 'briefing') openExistingOrFallback(['#btn-press-briefing', '#btn-briefing'], null);
-        else openExistingOrFallback(['#btn-press', '#btn-news'], null);
+        mediaModal.classList.remove('open');
+        if (btn.dataset.tab === 'briefing') {
+          if (window.NCBV10Press?.openPressRoom) window.NCBV10Press.openPressRoom();
+          else $('ncbV10PressBtn')?.click();
+        } else {
+          clickNavButtonByText(/báo chí|truyền thông|tin tức/i);
+        }
       };
     });
   }
 
-  // Kiểm tra trạng thái biến cố để tự hiện nút đỏ nhấp nháy
+  // Đồng bộ nút đỏ nhấp nháy theo đúng state thật của V11.0
   function syncDynamicAlerts() {
-    const alertBox = document.getElementById('ncb-v12-alerts');
+    const alertBox = $('ncb-v12-alerts');
     if (!alertBox) return;
 
-    const v11 = window.NCBV11 || {};
-    const courtActive = Boolean(v11.activeCourt || v11.inTrial || window.__NCB_COURT_SUMMONS__);
-    const hospitalActive = Boolean(v11.inHospital || v11.pmHospitalized || window.__NCB_HOSPITAL_ACTIVE__);
+    const courtActive = Boolean(
+      S?.ncbV11ActiveCourt?.status === 'active' || window.__NCB_COURT_SUMMONS__
+    );
+    const hospitalActive = Boolean(
+      Number(S?.ncbV11PMHospitalUntil || 0) > week() || window.__NCB_HOSPITAL_ACTIVE__
+    );
 
     let html = '';
     if (courtActive) {
@@ -4999,13 +4968,28 @@ function syncTopScore() {
     }
     alertBox.innerHTML = html;
 
-    const cBtn = document.getElementById('v12-alert-court');
-    if (cBtn) cBtn.onclick = () => courtModal.classList.add('open');
-    const hBtn = document.getElementById('v12-alert-hospital');
-    if (hBtn) hBtn.onclick = () => hospitalModal.classList.add('open');
+    const cBtn = $('v12-alert-court');
+    if (cBtn) {
+      cBtn.onclick = () => {
+        if (S?.ncbV11ActiveCourt?.status === 'active' && window.NCBV11?.openCourtRoom) {
+          window.NCBV11.openCourtRoom();
+        } else {
+          courtModal.classList.add('open');
+        }
+      };
+    }
+    const hBtn = $('v12-alert-hospital');
+    if (hBtn) {
+      hBtn.onclick = () => {
+        if (Number(S?.ncbV11PMHospitalUntil || 0) > week() && window.NCBV11?.openHospitalRoom) {
+          window.NCBV11.openHospitalRoom();
+        } else {
+          hospitalModal.classList.add('open');
+        }
+      };
+    }
   }
 
-  // Public API để gọi từ V10/V11 hoặc thử nhanh qua Console
   window.NCBV12 = {
     openCourt: () => courtModal.classList.add('open'),
     openHospital: () => hospitalModal.classList.add('open'),
@@ -5018,15 +5002,17 @@ function syncTopScore() {
     drawHospitalPOV,
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      mountCompactMenu();
-      syncDynamicAlerts();
-    });
-  } else {
+  function boot() {
     mountCompactMenu();
     syncDynamicAlerts();
   }
-  setInterval(syncDynamicAlerts, 1200);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+  setInterval(() => {
+    mountCompactMenu();
+    syncDynamicAlerts();
+  }, 1200);
 })();
-
