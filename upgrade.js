@@ -2217,17 +2217,20 @@ function syncTopScore() {
   document.head.appendChild(css);
   console.info('[NCB V9.5] Cabinet Room Laptop Fit loaded.');
 })();
-/* NỘI CÁC BÓNG ĐÊM — V10.0 PRESS BRIEFING ROOM (FIRST-PERSON 2D PIXEL ART)
- * Dán ở cuối cùng file upgrade.js. Không đụng vào index.html.
- * Góc nhìn thứ nhất: từ sau bục phát biểu nhìn xuống phóng viên đang giơ tay.
+/* NỘI CÁC BÓNG ĐÊM — V10.2 PRESS BRIEFING ROOM (TOP-DOWN 16 REPORTERS · 5 TURNS)
+ * Thay thế toàn bộ khối V10.1 ở cuối file upgrade.js. Không đụng vào index.html.
  */
 (function () {
   'use strict';
   const S = window.state;
   const $ = id => document.getElementById(id);
   if (!S || !Array.isArray(S.ministers)) return;
-  if (window.NCBV10Press?.status === 'loaded') return;
 
+  // Gỡ bản cũ nếu có
+  document.getElementById('ncbV10PressCSS')?.remove();
+  document.getElementById('ncbV10PressModal')?.remove();
+
+  const MAX_TURNS = 5;
   const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
   const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
   const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
@@ -2241,16 +2244,14 @@ function syncTopScore() {
   function ensurePressState() {
     if (S.ncbV10PressGoodwill === undefined || S.ncbV10PressGoodwill === null) S.ncbV10PressGoodwill = 50;
     if (S.ncbV10PressLastWeek === undefined) S.ncbV10PressLastWeek = 0;
-    if (S.ncbV10PressLastFreeWeek === undefined) S.ncbV10PressLastFreeWeek = 0;
     if (S.ncbV10PressAvoidStreak === undefined) S.ncbV10PressAvoidStreak = 0;
-    if (!Array.isArray(S.ncbV10PressHistory)) S.ncbV10PressHistory = [];
     if (!S.ncbV10PressSession) S.ncbV10PressSession = null;
     S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill);
   }
   ensurePressState();
 
   // -----------------------------------------------------------------------
-  // 1. Nhóm phóng viên & vị trí ghế (góc nhìn thứ nhất nhìn xuống 2 hàng ghế)
+  // 1. Nhóm phóng viên & 16 ghế (4 hàng x 2 bên, hành lang đỏ ở giữa)
   // -----------------------------------------------------------------------
   const REPORTER_TYPES = {
     neutral: { name: 'Báo Trung lập', color: '#60a5fa', dark: '#1e3a5f', tag: 'TRUNG LẬP' },
@@ -2259,42 +2260,43 @@ function syncTopScore() {
     civil:   { name: 'Báo Dân sinh',  color: '#2dd4bf', dark: '#134e4a', tag: 'DÂN SINH' }
   };
   const REPORTER_NAMES = [
-    'Minh Anh', 'Quốc Huy', 'Thảo Vy', 'Đức Mạnh', 'Hải Đăng',
-    'Ngọc Trâm', 'Tuấn Vũ', 'Phương Linh', 'Anh Khoa', 'Khánh Hà'
+    'Minh Anh', 'Quốc Huy', 'Thảo Vy', 'Đức Mạnh', 'Hải Đăng', 'Ngọc Trâm',
+    'Tuấn Vũ', 'Phương Linh', 'Anh Khoa', 'Khánh Hà', 'Gia Bảo', 'Thu Hà',
+    'Hoàng Nam', 'Lan Chi', 'Trọng Nhân', 'Bảo Ngọc'
   ];
 
-  // Tọa độ Canvas 960x580: hàng sau (xa) & hàng trước (gần bục phát biểu)
-  const SEATS = [
-    // Hàng sau (5 người)
-    { id: 0, x: 170, y: 265, scale: 0.78, row: 0 },
-    { id: 1, x: 325, y: 260, scale: 0.80, row: 0 },
-    { id: 2, x: 480, y: 256, scale: 0.82, row: 0 },
-    { id: 3, x: 635, y: 260, scale: 0.80, row: 0 },
-    { id: 4, x: 790, y: 265, scale: 0.78, row: 0 },
-    // Hàng trước (5 người, to rõ hơn)
-    { id: 5, x: 135, y: 372, scale: 1.04, row: 1 },
-    { id: 6, x: 305, y: 365, scale: 1.06, row: 1 },
-    { id: 7, x: 480, y: 360, scale: 1.08, row: 1 },
-    { id: 8, x: 655, y: 365, scale: 1.06, row: 1 },
-    { id: 9, x: 825, y: 372, scale: 1.04, row: 1 }
+  const SEATS = [];
+  const rowsY = [278, 344, 412, 478];
+  const leftCols = [150, 290];
+  const rightCols = [670, 810];
+  let seatId = 0;
+  rowsY.forEach((y, ri) => {
+    const scale = 0.88 + ri * 0.06;
+    leftCols.forEach(x => SEATS.push({ id: seatId++, x, y, scale, side: 'left', row: ri }));
+    rightCols.forEach(x => SEATS.push({ id: seatId++, x, y, scale, side: 'right', row: ri }));
+  });
+
+  const REAR_CAMERAS = [
+    { x: 105, y: 552 }, { x: 350, y: 556 },
+    { x: 610, y: 556 }, { x: 855, y: 552 }
   ];
 
   function generateReporters() {
-    const typePool = shuffle(['invest', 'invest', 'econ', 'econ', 'civil', 'civil', 'neutral', 'neutral', 'invest', 'neutral']);
+    const basePool = ['invest', 'invest', 'invest', 'invest', 'econ', 'econ', 'econ', 'econ', 'civil', 'civil', 'civil', 'civil', 'neutral', 'neutral', 'neutral', 'neutral'];
+    const typePool = shuffle(basePool);
     const names = shuffle(REPORTER_NAMES);
     const skins = ['#f0c8a4', '#e7b995', '#d9a47e', '#f2d0b2', '#c98e6b'];
     const hairs = ['#1e1a18', '#3b2618', '#4a3a2c', '#1a202c', '#5c4028'];
-    const coats = ['#2b3544', '#37302c', '#2c3e3a', '#3d2c36', '#282c34'];
-    return SEATS.map((s, i) => ({
+    const coats = ['#2b3544', '#37302c', '#2c3e3a', '#3d2c36', '#282c34', '#402c22', '#263847'];
+    return SEATS.map((_, i) => ({
       id: i,
       name: names[i] || `Phóng viên ${i + 1}`,
       type: typePool[i],
       skin: skins[(i * 3 + 1) % skins.length],
       hair: hairs[(i * 5 + 2) % hairs.length],
-      coat: coats[(i * 2 + 1) % coats.length],
+      coat: coats[(i * 2 + 3) % coats.length],
       raisingHand: false,
-      asked: false,
-      flashAt: 0
+      asked: false
     }));
   }
 
@@ -2302,11 +2304,9 @@ function syncTopScore() {
     const available = session.reporters.filter(r => !r.asked);
     if (!available.length) return;
     available.forEach(r => r.raisingHand = false);
-    const count = Math.min(available.length, randInt(4, 5));
-    // Ưu tiên có ít nhất 1 báo điều tra nếu đang có scandal/rò rỉ
-    const hasCrisis = hasUrgentPressTrigger();
+    const count = Math.min(available.length, randInt(4, 6));
     const chosen = [];
-    if (hasCrisis) {
+    if (hasUrgentPressTrigger()) {
       const inv = available.find(r => r.type === 'invest');
       if (inv) chosen.push(inv);
     }
@@ -2320,7 +2320,7 @@ function syncTopScore() {
   }
 
   // -----------------------------------------------------------------------
-  // 2. Ngân hàng câu hỏi đa dạng theo từng nhóm báo & tình huống
+  // 2. Ngân hàng câu hỏi đa dạng
   // -----------------------------------------------------------------------
   function buildQuestion(type, session) {
     const scandalM = (S.ministers || []).find(m => m && !m.vacant && !m.dismissed && !m.arrested && m.scandal);
@@ -2328,19 +2328,18 @@ function syncTopScore() {
     const bud = Math.round(Number(S.budget || 0));
     const pub = Math.round(Number(S.publicSupport || 0));
 
-    // Nếu lượt trước nói dối / phủ nhận mạnh → câu hỏi truy vấn ngược
     if (session.trapPending) {
       session.trapPending = false;
       const prevTopic = session.trapTopic || 'phát ngôn trước đó';
       return {
         isFollowUp: true,
         topic: 'truy vấn ngược',
-        prompt: `[TRUY VẤN NGƯỢC] Ngay tại phòng họp báo, chúng tôi vừa nhận được ảnh chụp tài liệu nội bộ mâu thuẫn trực tiếp với câu trả lời của ngài về "${prevTopic}". Ngài có muốn đính chính lại không?`,
+        prompt: `[TRUY VẤN NGƯỢC] Ngay tại phòng họp báo, chúng tôi nhận được tài liệu nội bộ mâu thuẫn với câu trả lời vừa rồi về "${prevTopic}". Ngài có muốn đính chính không?`,
         options: shuffle([
-          { label: 'Thừa nhận thông tin trước đó chưa đầy đủ, xin lỗi công chúng và công bố bản giải trình chính xác.', style: 'Minh bạch', pub: 10, ten: -5, pow: -4, gw: 12, trap: false },
-          { label: 'Giải thích rằng tài liệu rò rỉ là bản dự thảo cũ, cam kết công khai bản cuối cùng trong tuần này.', style: 'Kỹ trị', pub: 3, ten: -1, pow: -1, gw: 4, trap: false },
-          { label: 'Tạm dừng trả lời về tài liệu này cho đến khi bộ phận pháp chế xác minh nguồn gốc.', style: 'Ngoại giao', pub: -4, ten: 3, pow: 0, gw: -6, trap: false },
-          { label: 'Bác bỏ tài liệu là cắt ghép và cảnh báo sẽ xem xét trách nhiệm người tung tin.', style: 'Cứng rắn', pub: -12, ten: 10, pow: 2, gw: -14, trap: false }
+          { label: 'Thừa nhận thông tin chưa đầy đủ, xin lỗi công chúng và công bố bản giải trình chính xác.', style: 'Minh bạch', pub: 10, ten: -5, pow: -4, gw: 12, trap: false },
+          { label: 'Giải thích tài liệu rò rỉ là bản dự thảo cũ, cam kết công khai bản cuối trong tuần này.', style: 'Kỹ trị', pub: 3, ten: -1, pow: -1, gw: 4, trap: false },
+          { label: 'Tạm dừng trả lời về tài liệu này cho đến khi pháp chế xác minh nguồn gốc.', style: 'Ngoại giao', pub: -4, ten: 3, pow: 0, gw: -6, trap: false },
+          { label: 'Bác bỏ tài liệu là cắt ghép và cảnh báo sẽ xử lý người tung tin.', style: 'Cứng rắn', pub: -12, ten: 10, pow: 2, gw: -14, trap: false }
         ])
       };
     }
@@ -2350,13 +2349,13 @@ function syncTopScore() {
         {
           topic: scandalM ? `scandal Bộ ${scandalM.role}` : 'tài liệu rò rỉ',
           prompt: scandalM
-            ? `Dư luận đang xôn xao trước nghi vấn sai phạm liên quan đến Bộ trưởng ${scandalM.name} (Bộ ${scandalM.role}). Chính phủ sẽ bao che hay xử lý dứt điểm?`
-            : 'Một tập hồ sơ nội bộ bị rò rỉ cho thấy có cảnh báo rủi ro bị gác lại nhiều tuần. Ai phải chịu trách nhiệm về việc này?',
+            ? `Dư luận xôn xao trước nghi vấn sai phạm liên quan đến Bộ trưởng ${scandalM.name} (Bộ ${scandalM.role}). Chính phủ sẽ bao che hay xử lý dứt điểm?`
+            : 'Một tập hồ sơ nội bộ bị rò rỉ cho thấy cảnh báo rủi ro bị gác lại nhiều tuần. Ai phải chịu trách nhiệm?',
           options: [
-            { label: 'Công khai toàn bộ diễn biến, cam kết kiểm tra độc lập và không có vùng cấm.', style: 'Minh bạch', pub: 9, ten: -4, pow: -3, gw: 10, trap: false },
-            { label: 'Khẳng định thanh tra nội bộ đã vào cuộc và sẽ công bố kết luận theo đúng quy trình.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
-            { label: 'Từ chối bình luận chi tiết khi vụ việc đang trong giai đoạn rà soát thông tin.', style: 'Ngoại giao', pub: -3, ten: 3, pow: 0, gw: -5, trap: false },
-            { label: 'Phủ nhận hoàn toàn cáo buộc và cho rằng đây là chiến dịch bôi nhọ có chủ đích.', style: 'Cứng rắn', pub: -7, ten: 7, pow: 3, gw: -10, trap: true }
+            { label: 'Công khai toàn bộ diễn biến, kiểm tra độc lập và không có vùng cấm.', style: 'Minh bạch', pub: 9, ten: -4, pow: -3, gw: 10, trap: false },
+            { label: 'Khẳng định thanh tra nội bộ đã vào cuộc và sẽ công bố kết luận đúng quy trình.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
+            { label: 'Từ chối bình luận chi tiết khi vụ việc đang trong giai đoạn rà soát.', style: 'Ngoại giao', pub: -3, ten: 3, pow: 0, gw: -5, trap: false },
+            { label: 'Phủ nhận hoàn toàn cáo buộc và cho rằng đây là chiến dịch bôi nhọ.', style: 'Cứng rắn', pub: -7, ten: 7, pow: 3, gw: -10, trap: true }
           ]
         },
         {
@@ -2373,78 +2372,93 @@ function syncTopScore() {
       econ: [
         {
           topic: 'lạm phát cao',
-          prompt: `Lạm phát hiện ở mức ${inf}%. Người dân phản ánh giá thực phẩm và chi phí sinh hoạt tăng rõ rệt. Chính phủ có biện pháp gì ngay trong tuần tới?`,
+          prompt: `Lạm phát đang ở mức ${inf}%. Giá sinh hoạt tăng mạnh, Chính phủ có biện pháp gì ngay trong tuần tới?`,
           options: [
-            { label: 'Thừa nhận áp lực giá cả, công bố gói bình ổn mặt hàng thiết yếu và siết chặt chi tiêu hành chính.', style: 'Minh bạch', pub: 8, ten: -4, pow: -2, gw: 7, trap: false },
-            { label: 'Đưa ra số liệu dự báo kiểm soát cung tiền và lộ trình hạ nhiệt lạm phát trong các quý tới.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 4, trap: false },
-            { label: 'Khuyến nghị doanh nghiệp và người dân chủ động cân đối chi tiêu trước biến động chung.', style: 'Ngoại giao', pub: -3, ten: 3, pow: 0, gw: -4, trap: false },
-            { label: 'Khẳng định sức mua vẫn ổn định và số liệu tăng giá trên thị trường chỉ là do tâm lý.', style: 'Cứng rắn', pub: -7, ten: 6, pow: 2, gw: -8, trap: true }
+            { label: 'Thừa nhận áp lực giá cả, công bố gói bình ổn thiết yếu và siết chi tiêu hành chính.', style: 'Minh bạch', pub: 8, ten: -4, pow: -2, gw: 7, trap: false },
+            { label: 'Đưa số liệu kiểm soát cung tiền và lộ trình hạ nhiệt lạm phát theo từng quý.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 4, trap: false },
+            { label: 'Khuyến nghị người dân và doanh nghiệp chủ động cân đối chi tiêu.', style: 'Ngoại giao', pub: -3, ten: 3, pow: 0, gw: -4, trap: false },
+            { label: 'Khẳng định sức mua vẫn ổn định, tăng giá chỉ do tâm lý thị trường.', style: 'Cứng rắn', pub: -7, ten: 6, pow: 2, gw: -8, trap: true }
           ]
         },
         {
           topic: 'ngân sách nhà nước',
-          prompt: `Quỹ ngân sách còn khoảng ${bud}. Các chuyên gia cảnh báo nguy cơ thiếu hụt chi thường xuyên nếu không cắt giảm. Quan điểm của ngài?`,
+          prompt: `Quỹ ngân sách còn khoảng ${bud}. Các chuyên gia cảnh báo nguy cơ thiếu hụt chi thường xuyên. Quan điểm của Chính phủ?`,
           options: [
-            { label: 'Công khai danh mục ưu tiên chi cho y tế, an sinh, an ninh và cắt giảm các khoản hình thức.', style: 'Minh bạch', pub: 7, ten: -3, pow: -2, gw: 8, trap: false },
-            { label: 'Giải thích cơ cấu thu – chi hiện tại và đề xuất giãn tiến độ một số hạng mục chưa cấp bách.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
-            { label: 'Chờ báo cáo cân đối tài khóa cuối kỳ rồi mới công bố phương án điều chỉnh.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -3, trap: false },
-            { label: 'Gạt bỏ lo ngại cạn ngân sách và khẳng định Chính phủ vẫn dư sức chi tiêu mọi mục tiêu.', style: 'Cứng rắn', pub: -6, ten: 6, pow: 2, gw: -9, trap: true }
+            { label: 'Công khai ưu tiên chi cho y tế, an sinh, an ninh và cắt giảm chi hình thức.', style: 'Minh bạch', pub: 7, ten: -3, pow: -2, gw: 8, trap: false },
+            { label: 'Giải thích cơ cấu thu–chi và đề xuất giãn các hạng mục chưa cấp bách.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
+            { label: 'Chờ báo cáo cân đối tài khóa cuối kỳ rồi mới công bố phương án.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -3, trap: false },
+            { label: 'Gạt bỏ lo ngại cạn ngân sách, khẳng định vẫn dư sức chi mọi mục tiêu.', style: 'Cứng rắn', pub: -6, ten: 6, pow: 2, gw: -9, trap: true }
           ]
         }
       ],
       civil: [
         {
           topic: 'đời sống & dư luận',
-          prompt: `Tỷ lệ ủng hộ Chính phủ đang ở mức ${pub}%. Liệu Nội các có đang mất kết nối với những bức xúc thực tế của người dân?`,
+          prompt: `Tỷ lệ ủng hộ Chính phủ đang ở mức ${pub}%. Liệu Nội các có đang mất kết nối với bức xúc thực tế của người dân?`,
           options: [
-            { label: 'Nhận lỗi vì phản ứng còn chậm, mở kênh đối thoại trực tiếp và báo cáo tiến độ xử lý hằng tuần.', style: 'Minh bạch', pub: 9, ten: -5, pow: -2, gw: 8, trap: false },
-            { label: 'Cam kết đo lường lại mức độ hài lòng đối với từng nhóm dịch vụ công để điều chỉnh kịp thời.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 4, trap: false },
-            { label: 'Cho biết Chính phủ luôn lắng nghe nhưng cần thêm thời gian để các chính sách phát huy hiệu quả.', style: 'Ngoại giao', pub: -1, ten: 1, pow: 0, gw: -2, trap: false },
-            { label: 'Cho rằng dư luận sụt giảm chủ yếu do truyền thông khuếch đại các sự cố nhỏ lẻ.', style: 'Cứng rắn', pub: -7, ten: 7, pow: 1, gw: -10, trap: true }
+            { label: 'Nhận lỗi phản ứng chậm, mở kênh đối thoại trực tiếp và báo cáo hàng tuần.', style: 'Minh bạch', pub: 9, ten: -5, pow: -2, gw: 8, trap: false },
+            { label: 'Cam kết đo lường lại mức hài lòng với từng nhóm dịch vụ công.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 4, trap: false },
+            { label: 'Chính phủ luôn lắng nghe nhưng cần thêm thời gian để chính sách ngấm.', style: 'Ngoại giao', pub: -1, ten: 1, pow: 0, gw: -2, trap: false },
+            { label: 'Cho rằng dư luận giảm chủ yếu do truyền thông khuếch đại sự cố.', style: 'Cứng rắn', pub: -7, ten: 7, pow: 1, gw: -10, trap: true }
           ]
         },
         {
-          topic: 'biểu tình & trật tự xã hội',
+          topic: 'biểu tình & trật tự',
           prompt: 'Nếu tình trạng tụ tập phản đối tiếp tục kéo dài, Chính phủ ưu tiên đối thoại nhượng bộ hay dùng biện pháp cứng rắn giữ trật tự?',
           options: [
-            { label: 'Khẳng định ưu tiên đối thoại công khai, tôn trọng kiến nghị chính đáng của người dân.', style: 'Minh bạch', pub: 8, ten: -5, pow: -2, gw: 7, trap: false },
-            { label: 'Phân loại rõ yêu sách hợp pháp để xử lý, đồng thời giữ trật tự bằng quy định pháp luật hiện hành.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 3, trap: false },
-            { label: 'Tuyên bố sẽ cân nhắc tùy diễn biến thực tế và chưa chốt phương án cụ thể.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -3, trap: false },
-            { label: 'Cảnh báo sẵn sàng huy động lực lượng trấn áp ngay nếu đám đông còn tiếp tục gây sức ép.', style: 'Cứng rắn', pub: -8, ten: 9, pow: 3, gw: -9, trap: false }
+            { label: 'Ưu tiên đối thoại công khai, tôn trọng kiến nghị chính đáng của người dân.', style: 'Minh bạch', pub: 8, ten: -5, pow: -2, gw: 7, trap: false },
+            { label: 'Phân loại rõ yêu sách hợp pháp để xử lý, đồng thời giữ trật tự theo pháp luật.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 3, trap: false },
+            { label: 'Sẽ cân nhắc tùy diễn biến thực tế và chưa chốt phương án cụ thể.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -3, trap: false },
+            { label: 'Cảnh báo sẵn sàng huy động lực lượng trấn áp ngay nếu còn gây sức ép.', style: 'Cứng rắn', pub: -8, ten: 9, pow: 3, gw: -9, trap: false }
           ]
         }
       ],
       neutral: [
         {
           topic: 'tiến độ điều hành',
-          prompt: 'Trong tuần qua có nhiều ý kiến trái chiều về hiệu quả điều hành của Nội các. Ngài đánh giá điểm mạnh và điểm yếu lớn nhất hiện nay là gì?',
+          prompt: 'Có nhiều ý kiến trái chiều về hiệu quả điều hành của Nội các. Ngài đánh giá điểm mạnh và điểm yếu lớn nhất hiện nay là gì?',
           options: [
-            { label: 'Thẳng thắn nêu rõ các mục tiêu còn chậm và gắn trách nhiệm trực tiếp cho từng đầu mối phụ trách.', style: 'Minh bạch', pub: 6, ten: -3, pow: -1, gw: 7, trap: false },
-            { label: 'Tổng hợp các chỉ số đạt được cùng danh sách hạng mục đang được tái phân bổ nguồn lực.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 4, trap: false },
-            { label: 'Nhận định tình hình còn nhiều biến số, sẽ tổng kết đầy đủ vào kỳ họp tới.', style: 'Ngoại giao', pub: 0, ten: 1, pow: 0, gw: -2, trap: false },
-            { label: 'Khẳng định mọi quyết sách đều hoàn toàn đúng đắn, khó khăn chỉ do yếu tố bên ngoài.', style: 'Cứng rắn', pub: -4, ten: 4, pow: 2, gw: -6, trap: true }
+            { label: 'Nêu rõ các mục tiêu còn chậm và gắn trách nhiệm trực tiếp từng đầu mối.', style: 'Minh bạch', pub: 6, ten: -3, pow: -1, gw: 7, trap: false },
+            { label: 'Tổng hợp các chỉ số đạt được cùng hạng mục đang tái phân bổ nguồn lực.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 4, trap: false },
+            { label: 'Tình hình còn nhiều biến số, sẽ tổng kết đầy đủ vào kỳ họp tới.', style: 'Ngoại giao', pub: 0, ten: 1, pow: 0, gw: -2, trap: false },
+            { label: 'Khẳng định mọi quyết sách đều đúng, khó khăn chỉ do yếu tố bên ngoài.', style: 'Cứng rắn', pub: -4, ten: 4, pow: 2, gw: -6, trap: true }
           ]
         },
         {
           topic: 'mâu thuẫn nội bộ',
           prompt: 'Các nhà quan sát nhận thấy sự chia rẽ giữa các phe trong Nội các ngày càng lộ rõ. Điều này có làm tê liệt việc thông qua chính sách không?',
           options: [
-            { label: 'Thừa nhận có khác biệt quan điểm nhưng cam kết công khai quy chế thống nhất và giữ kỷ luật chung.', style: 'Minh bạch', pub: 6, ten: -3, pow: -2, gw: 6, trap: false },
-            { label: 'Giải thích tranh luận giúp hoàn thiện đề án trước khi trình biểu quyết cuối cùng.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
+            { label: 'Thừa nhận có khác biệt nhưng cam kết công khai quy chế thống nhất và giữ kỷ luật chung.', style: 'Minh bạch', pub: 6, ten: -3, pow: -2, gw: 6, trap: false },
+            { label: 'Giải thích tranh luận giúp hoàn thiện đề án trước khi trình biểu quyết cuối.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
             { label: 'Từ chối bình luận về các thảo luận nội bộ chưa được công bố chính thức.', style: 'Ngoại giao', pub: -1, ten: 2, pow: 0, gw: -3, trap: false },
-            { label: 'Bác bỏ thông tin chia rẽ và chỉ trích báo chí tự suy diễn từ tin đồn hành lang.', style: 'Cứng rắn', pub: -5, ten: 5, pow: 2, gw: -8, trap: true }
+            { label: 'Bác bỏ thông tin chia rẽ và chỉ trích báo chí tự suy diễn từ tin đồn.', style: 'Cứng rắn', pub: -5, ten: 5, pow: 2, gw: -8, trap: true }
           ]
         }
       ]
     };
-
     const list = bank[type] || bank.neutral;
     const picked = list[randInt(0, list.length - 1)];
     return { isFollowUp: false, topic: picked.topic, prompt: picked.prompt, options: shuffle(picked.options) };
   }
 
+  // Tính điểm năng lực thực tế của Bộ trưởng (có thưởng đúng chuyên môn)
+  function calcMinisterCompetence(m) {
+    let score = 52;
+    const sup = Number(m?.support);
+    const loy = Number(m?.loyalty);
+    if (!Number.isNaN(sup)) score += (sup - 50) * 0.45;
+    if (!Number.isNaN(loy)) score += (loy - 50) * 0.25;
+    if (m?.scandal) score -= 24;
+    if (m?.role) {
+      if (/tài chính|kinh tế|công thương/i.test(m.role) && Number(S.inflation) >= 12) score += 8;
+      if (/y tế|lao động|giáo dục|văn hóa/i.test(m.role) && Number(S.publicSupport) < 35) score += 8;
+      if (/an ninh|quốc phòng|nội vụ/i.test(m.role) && Number(S.ncbV8SituationStage) >= 3) score += 8;
+    }
+    return clamp(Math.round(score), 15, 92);
+  }
+
   // -----------------------------------------------------------------------
-  // 3. CSS & DOM (tối giản tối màu, full-scale laptop, không cuộn)
+  // 3. CSS & DOM
   // -----------------------------------------------------------------------
   const css = document.createElement('style');
   css.id = 'ncbV10PressCSS';
@@ -2458,37 +2472,29 @@ function syncTopScore() {
     #ncbV10PressModal .p10-shell {
       width: 100%; height: 100%; max-height: calc(100dvh - 12px);
       display: grid; grid-template-rows: 42px minmax(0, 1fr); gap: 6px;
-      background: #171411; border: 2px solid #4d6278; padding: 6px;
+      background: #181410; border: 2px solid #7a623c; padding: 6px;
       box-sizing: border-box; overflow: hidden;
     }
     #ncbV10PressModal .p10-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 0 8px; background: #10151c; border: 1px solid #2f4257;
+      padding: 0 8px; background: #14171c; border: 1px solid #3c4d63;
     }
-    #ncbV10PressModal .p10-title {
-      font: 24px/1 'VT323', monospace; color: #93c5fd; white-space: nowrap;
-    }
-    #ncbV10PressModal .p10-sub {
-      font: 12px/1 Arial, sans-serif; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    #ncbV10PressModal .p10-metrics {
-      display: flex; align-items: center; gap: 6px; font: 16px/1 'VT323', monospace; white-space: nowrap;
-    }
-    #ncbV10PressModal .p10-pill {
-      padding: 3px 7px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
-    }
+    #ncbV10PressModal .p10-title { font: 24px/1 'VT323', monospace; color: #93c5fd; white-space: nowrap; }
+    #ncbV10PressModal .p10-sub { font: 12px/1 Arial, sans-serif; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #ncbV10PressModal .p10-metrics { display: flex; align-items: center; gap: 6px; font: 16px/1 'VT323', monospace; white-space: nowrap; }
+    #ncbV10PressModal .p10-pill { padding: 3px 7px; border: 1px solid #3b4b5e; background: #1e293b; color: #e2e8f0; }
     #ncbV10PressModal .p10-close {
-      background: #232c38; border: 1px solid #475569; color: #e2e8f0;
+      background: #29221a; border: 1px solid #7a623c; color: #f1e5cd;
       padding: 4px 12px; font: 17px/1 'VT323', monospace; cursor: pointer;
     }
-    #ncbV10PressModal .p10-close:hover { background: #334155; }
+    #ncbV10PressModal .p10-close:hover { background: #3b3024; }
     #ncbV10PressModal .p10-main {
       display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 6px;
       min-height: 0; height: 100%; overflow: hidden;
     }
     #ncbV10PressModal .p10-scene-wrap {
       position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #0f1318; border: 1px solid #2f4257; padding: 6px; min-width: 0; min-height: 0; overflow: hidden;
+      background: #12151a; border: 1px solid #3c4d63; padding: 6px; min-width: 0; min-height: 0; overflow: hidden;
     }
     #ncbV10PressCanvas {
       width: 100%; height: calc(100% - 22px); max-width: 100%; max-height: calc(100% - 22px);
@@ -2496,49 +2502,52 @@ function syncTopScore() {
     }
     #ncbV10PressModal .p10-legend {
       height: 20px; display: flex; align-items: center; justify-content: center; gap: 12px;
-      font-size: 11px; color: #94a3b8; white-space: nowrap;
+      font-size: 11px; color: #cbd5e1; white-space: nowrap;
     }
     #ncbV10PressModal .p10-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; vertical-align: middle; }
     #ncbV10PressModal .p10-side {
       display: flex; flex-direction: column; gap: 6px; min-height: 0;
-      background: #10151c; border: 1px solid #2f4257; padding: 6px; overflow: hidden; box-sizing: border-box;
+      background: #14171c; border: 1px solid #3c4d63; padding: 6px; overflow: hidden; box-sizing: border-box;
     }
     #p10Tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: 0 0 auto; }
     #p10Tabs button {
-      border: 1px solid #2f4257; background: #1a222d; color: #94a3b8;
+      border: 1px solid #3c4d63; background: #1e242e; color: #94a3b8;
       font: 17px/1 'VT323', monospace; padding: 6px 4px; cursor: pointer;
     }
-    #p10Tabs button.active { background: #223447; color: #93c5fd; border-color: #60a5fa; }
+    #p10Tabs button.active { background: #263f63; color: #dbeafe; border-color: #60a5fa; }
     #ncbV10PressModal .p10-pane { display: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     #ncbV10PressModal .p10-pane.active { display: block; }
     #ncbV10PressModal .p10-card {
-      padding: 10px; background: #151c25; border: 1px solid #2b3b4e; color: #dbe4ee;
+      padding: 10px; background: #181e27; border: 1px solid #334357; color: #dbe4ee;
     }
     #ncbV10PressModal .p10-card h3 {
       font: 20px/1.1 'VT323', monospace; color: #93c5fd; margin: 0 0 8px;
-      border-bottom: 1px solid #2b3b4e; padding-bottom: 4px;
+      border-bottom: 1px solid #334357; padding-bottom: 4px;
     }
     #ncbV10PressModal .p10-card p { font-size: 12.5px; line-height: 1.45; margin: 5px 0; color: #cbd5e1; }
     #ncbV10PressModal .p10-btn {
       display: block; width: 100%; text-align: left; padding: 8px 9px; margin: 5px 0;
-      background: #1d2836; border: 1px solid #3c526b; color: #e2e8f0;
+      background: #1f2a38; border: 1px solid #3d526b; color: #e2e8f0;
       font-size: 12px; line-height: 1.35; cursor: pointer;
     }
-    #ncbV10PressModal .p10-btn:hover { background: #26364a; border-color: #60a5fa; }
-    #ncbV10PressModal .p10-btn:disabled { opacity: .45; cursor: not-allowed; }
+    #ncbV10PressModal .p10-btn:hover { background: #2a3a4f; border-color: #60a5fa; }
     #ncbV10PressModal .p10-primary {
-      text-align: center; background: #1e3a5f; border-color: #60a5fa; color: #fff;
+      text-align: center; background: #1d4ed8; border-color: #93c5fd; color: #fff;
       font: 19px/1 'VT323', monospace; padding: 9px;
     }
-    #ncbV10PressModal .p10-gw-track {
-      height: 10px; background: #0f172a; border: 1px solid #334155; margin: 6px 0; overflow: hidden;
+    #ncbV10PressModal .p10-danger {
+      text-align: center; background: #5c1d1d; border-color: #f87171; color: #fee2e2;
+      font: 17px/1 'VT323', monospace; padding: 7px; margin-top: 8px;
     }
-    #ncbV10PressModal .p10-gw-fill { height: 100%; transition: width .2s ease; }
+    #ncbV10PressModal .p10-danger:hover { background: #7f1d1d; }
+    #ncbV10PressModal .p10-gw-track { height: 10px; background: #0f172a; border: 1px solid #334155; margin: 6px 0; overflow: hidden; }
+    #ncbV10PressModal .p10-gw-fill { height: 100%; transition: width .25s ease; }
     #ncbV10PressModal .p10-news-item {
-      border-left: 3px solid #60a5fa; background: #1a232e; padding: 6px 8px; margin: 6px 0; font-size: 12px; line-height: 1.4;
+      border-left: 3px solid #60a5fa; background: #1e2632; padding: 6px 8px; margin: 6px 0; font-size: 12px; line-height: 1.4;
     }
+    #ncbV10PressModal .p10-slip { border-left-color: #ef4444 !important; background: #2b1818 !important; color: #fecaca !important; }
     #ncbV10PressBtn.p10-alert {
-      background: linear-gradient(#1d4ed8, #1e3a8a) !important; color: #fff !important;
+      background: linear-gradient(#2563eb, #1e3a8a) !important; color: #fff !important;
       border-color: #93c5fd !important; animation: p10Pulse 1.3s ease-in-out infinite;
     }
     @keyframes p10Pulse { 50% { filter: brightness(1.3); } }
@@ -2549,7 +2558,8 @@ function syncTopScore() {
   `;
   document.head.appendChild(css);
 
-  let modalOpen = false, rafId = 0;
+  let modalOpen = false, rafId = 0, autoTimer = null, finishTimeout = null;
+  let flashEvent = { active: false, camIdx: 0, start: 0, duration: 220 };
 
   function createDOM() {
     if ($('ncbV10PressModal')) return;
@@ -2560,12 +2570,12 @@ function syncTopScore() {
         <div class="p10-head">
           <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
             <div class="p10-title">PHÒNG HỌP BÁO CHÍNH PHỦ</div>
-            <div class="p10-sub" id="p10Sub">GÓC NHÌN TỪ BỤC PHÁT BIỂU</div>
+            <div class="p10-sub" id="p10Sub">16 PHÓNG VIÊN · TỐI ĐA ${MAX_TURNS} CÂU HỎI</div>
           </div>
           <div class="p10-metrics">
             <span class="p10-pill">Dư luận: <b id="p10Pub">0%</b></span>
             <span class="p10-pill">Thiện cảm BC: <b id="p10Gw">50%</b></span>
-            <span class="p10-pill">Lượt: <b id="p10Turn">0/3</b></span>
+            <span class="p10-pill">Lượt: <b id="p10Turn">0/${MAX_TURNS}</b></span>
           </div>
           <button type="button" class="p10-close" id="p10Close">ĐÓNG ✕</button>
         </div>
@@ -2609,154 +2619,168 @@ function syncTopScore() {
   }
 
   // -----------------------------------------------------------------------
-  // 4. Vẽ Canvas 2D Pixel Art — GÓC NHÌN THỨ NHẤT từ sau bục phát biểu
+  // 4. Vẽ NPC kiểu Bộ trưởng (pixel-art)
+  // -----------------------------------------------------------------------
+  function drawMinisterStyleNPC(c, x, y, scale, opt) {
+    c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(scale, scale);
+    const R = (rx, ry, rw, rh, col) => { c.fillStyle = col; c.fillRect(rx, ry, rw, rh); };
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(-13, 18, 26, 5);
+    R(-12, 0, 24, 18, opt.coat || '#2b3544');
+    R(-4, 0, 8, 9, '#f8fafc');
+    if (opt.tie) R(-1, 2, 2, 7, opt.tie);
+    R(-9, -18, 18, 18, opt.skin || '#ecc4a0');
+    R(-10, -21, 20, 7, opt.hair || '#261e19');
+    R(-10, -16, 3, 7, opt.hair || '#261e19');
+    R(7, -16, 3, 7, opt.hair || '#261e19');
+    if (opt.showFace) {
+      R(-5, -10, 2, 3, '#1e293b'); R(3, -10, 2, 3, '#1e293b');
+      R(-3, -4, 6, 2, opt.mouth || '#9f5249');
+    }
+    c.restore();
+  }
+
+  // -----------------------------------------------------------------------
+  // 5. Vẽ Canvas 2D — Màu sắc & bố cục theo ảnh mẫu (Xanh lam / Kem vàng / Thảm đỏ)
   // -----------------------------------------------------------------------
   function drawScene() {
     const c = $('ncbV10PressCanvas')?.getContext('2d');
     if (!c) return;
-    const W = 960, H = 580, t = Date.now() / 1000;
+    const W = 960, H = 580, now = Date.now(), t = now / 1000;
     const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    const T = (txt, x, y, size = 10, col = '#cbd5e1', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
+    const T = (txt, x, y, size = 10, col = '#ffffff', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
+    const P = (pts, col, stroke = null) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); } };
 
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
 
-    // 1. Tường đối diện (xa) — xanh xám tối giản, không cờ, không chữ quốc gia
-    R(0, 0, W, 200, '#18222e');
-    R(0, 0, W, 12, '#223042');
-    R(0, 192, W, 8, '#2b3d52');
-    // Hai cột đá xám hai bên
-    [40, 888].forEach(x => { R(x, 12, 32, 180, '#2a3441'); R(x + 6, 12, 14, 180, '#364354'); R(x - 4, 12, 40, 10, '#475569'); R(x - 4, 182, 40, 10, '#475569'); });
-    // Đèn rọi trần
-    [220, 480, 740].forEach(x => {
-      R(x - 24, 10, 48, 6, '#334155');
-      R(x - 16, 16, 32, 3, '#bae6fd');
-      c.fillStyle = 'rgba(147, 197, 253, 0.04)';
-      c.beginPath(); c.moveTo(x - 18, 19); c.lineTo(x + 18, 19); c.lineTo(x + 95, 220); c.lineTo(x - 95, 220); c.closePath(); c.fill();
+    // 1. Tường kem vàng + phông xanh lam giữa (không cờ)
+    R(0, 0, W, 212, '#efe3bc'); R(0, 0, W, 12, '#d8c48d'); R(0, 204, W, 8, '#c5ab6f');
+    R(205, 0, 550, 212, '#3d72d9'); R(205, 0, 550, 10, '#2e5ab5');
+    for (let gx = 240; gx < 720; gx += 12) {
+      for (let gy = 26; gy < 168; gy += 12) {
+        if ((Math.sin(gx * 0.04) + Math.cos(gy * 0.06)) > 0.25) R(gx, gy, 5, 3, 'rgba(255,255,255,0.18)');
+      }
+    }
+    T('PHÒNG HỌP BÁO CHÍNH PHỦ', 480, 44, 21, '#ffffff');
+    c.fillStyle = '#d4af37'; c.beginPath(); c.ellipse(480, 86, 86, 26, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1e429f'; c.beginPath(); c.ellipse(480, 86, 81, 22, 0, 0, Math.PI * 2); c.fill();
+    R(448, 86, 64, 10, '#e8d089'); R(456, 75, 48, 11, '#f3dfa1');
+    for (let px = 460; px <= 496; px += 9) R(px, 78, 4, 8, '#8a6b2e');
+    R(474, 71, 12, 4, '#f3dfa1');
+
+    function drawCurtain(x, w) {
+      R(x, 0, w, 212, '#e6d59e');
+      for (let fx = x + 6; fx < x + w; fx += 14) { R(fx, 0, 6, 212, '#d5be7b'); R(fx + 6, 0, 3, 212, '#f5eccd'); }
+      R(x - 2, 130, w + 4, 8, '#c2a65f');
+    }
+    drawCurtain(148, 62); drawCurtain(750, 62);
+
+    [72, 888].forEach(sx => {
+      R(sx - 6, 62, 12, 22, '#cbb070'); R(sx - 10, 48, 20, 14, '#fff7dc'); R(sx - 14, 84, 28, 4, '#b89a56');
+      c.fillStyle = 'rgba(255,245,200,0.16)'; c.beginPath(); c.arc(sx, 58, 30, 0, Math.PI * 2); c.fill();
     });
 
-    // Biểu trưng trung lập ở bức tường sau
-    c.strokeStyle = '#3c5570'; c.lineWidth = 2;
-    c.beginPath(); c.ellipse(480, 100, 175, 42, 0, 0, Math.PI * 2); c.stroke();
-    R(310, 76, 340, 48, '#141d28');
-    R(310, 76, 340, 2, '#3c5570'); R(310, 122, 340, 2, '#3c5570');
-    T('PHÒNG HỌP BÁO CHÍNH PHỦ', 480, 104, 19, '#bfdbfe');
-    T('KHU VỰC BÁO CHÍ & TRUYỀN THÔNG', 480, 118, 8, '#64748b');
-
-    // 2. Cửa kính/máy quay cuối phòng
-    R(145, 70, 86, 122, '#0f172a'); R(150, 75, 76, 112, '#1e293b');
-    R(188, 75, 3, 112, '#0f172a');
-    R(729, 70, 86, 122, '#0f172a'); R(734, 75, 76, 112, '#1e293b');
-    R(772, 75, 3, 112, '#0f172a');
-
-    // 3. Sàn khán phòng & thảm lối đi giữa
-    R(0, 200, W, 380, '#141921');
-    for (let y = 220; y < 580; y += 34) R(0, y, W, 1, 'rgba(148,163,184,.08)');
-    c.fillStyle = '#1b2636';
-    c.beginPath(); c.moveTo(435, 200); c.lineTo(525, 200); c.lineTo(590, 580); c.lineTo(370, 580); c.closePath(); c.fill();
-    c.strokeStyle = '#334a66'; c.lineWidth = 2; c.stroke();
-
-    // 4. Vẽ 2 hàng phóng viên quay mặt LÊN bục (đối diện người chơi)
+    // 2. Bục phát biểu & người đứng bục
     const session = S.ncbV10PressSession;
+    R(360, 198, 240, 18, '#6e492e'); R(366, 196, 228, 5, '#8c603e'); R(355, 212, 250, 16, '#8f2222');
+    if (session) {
+      drawMinisterStyleNPC(c, 480, 162, 1.38, {
+        coat: session.isPM ? '#1e293b' : '#2f5e8f', tie: '#b91c1c',
+        skin: session.speakerSkin || '#ecc4a0', hair: session.speakerHair || '#241c17',
+        showFace: true,
+        mouth: session.stage === 'auto' ? (Math.sin(t * 14) > 0 ? '#6b2723' : '#9f5249') : '#8c4c43'
+      });
+    }
+    P([[432, 174], [528, 174], [520, 226], [440, 226]], '#3c68a8', '#70492c');
+    R(430, 169, 100, 7, '#754c2e'); R(448, 185, 64, 16, '#5c91db');
+    T('HỌP BÁO', 480, 196, 7, '#ffffff');
+    R(452, 157, 2, 14, '#1e293b'); R(449, 155, 6, 4, '#0f172a');
+    R(506, 157, 2, 14, '#1e293b'); R(503, 155, 6, 4, '#0f172a');
+
+    // 3. Sàn khán phòng & thảm đỏ giữa
+    R(0, 226, W, 354, '#d9cdb2');
+    for (let y = 232; y < 580; y += 28) R(0, y, W, 1, 'rgba(110,92,60,0.16)');
+    for (let x = 0; x < W; x += 56) R(x, 226, 1, 354, 'rgba(110,92,60,0.12)');
+    R(398, 226, 164, 354, '#8f2222'); R(408, 226, 144, 354, '#a62929');
+    R(413, 226, 3, 354, '#d9b85b'); R(544, 226, 3, 354, '#d9b85b');
+    for (let dy = 248; dy < 570; dy += 34) {
+      [444, 480, 516].forEach(dx => {
+        P([[dx, dy - 7], [dx + 8, dy], [dx, dy + 7], [dx - 8, dy]], '#d9b85b');
+        P([[dx, dy - 3], [dx + 4, dy], [dx, dy + 3], [dx - 4, dy]], '#a62929');
+      });
+    }
+
+    // 4. 16 phóng viên ngồi 2 bên hành lang
     const reporters = session?.reporters || [];
     const activeRepId = session?.selectedReporterId;
-
     SEATS.forEach((seat, i) => {
       const rep = reporters[i];
-      const s = seat.scale;
-      const x = seat.x, y = seat.y;
+      const s = seat.scale, x = seat.x, y = seat.y;
       const info = rep ? REPORTER_TYPES[rep.type] : REPORTER_TYPES.neutral;
 
       c.save(); c.translate(x, y); c.scale(s, s);
-
-      // Ghế khán phòng
-      R(-26, 26, 52, 22, '#1f2937');
-      R(-24, 28, 48, 4, '#334155');
+      R(-30, -28, 60, 14, '#7d5634'); R(-28, -26, 56, 4, '#9c6e44'); R(-18, -25, 14, 8, '#f8fafc');
+      R(-21, -2, 42, 30, '#6e4326'); R(-17, 2, 34, 22, '#e3cfa1'); R(-17, 2, 34, 4, '#c7b079');
+      c.restore();
 
       if (rep) {
-        const isSel = activeRepId === rep.id;
-        const handBob = rep.raisingHand ? Math.sin(t * 5.2 + i * 1.1) * 4 : 0;
+        drawMinisterStyleNPC(c, x, y + 2, s, { coat: rep.coat, skin: rep.skin, hair: rep.hair, showFace: false });
+        R(x - 16 * s, y + 18 * s, 32 * s, 7 * s, info.dark);
+        R(x - 15 * s, y + 19 * s, 30 * s, 5 * s, info.color);
 
-        // Thân áo
-        R(-22, 6, 44, 34, rep.coat);
-        R(-10, 6, 20, 12, '#e2e8f0');
-        // Đầu & tóc
-        R(-14, -22, 28, 28, rep.skin);
-        R(-15, -26, 30, 10, rep.hair);
-        R(-15, -18, 4, 10, rep.hair); R(11, -18, 4, 10, rep.hair);
-        // Mắt & miệng
-        R(-7, -9, 3, 3, '#0f172a'); R(4, -9, 3, 3, '#0f172a');
-        R(-4, -2, 8, 2, isSel ? '#60a5fa' : '#475569');
-
-        // Thẻ báo chí trước ngực
-        R(-16, 16, 10, 12, info.color);
-        R(-14, 18, 6, 3, '#fff');
-
-        // Cánh tay giơ lên xin đặt câu hỏi (vùng người chơi click trực tiếp)
-        if (rep.raisingHand) {
-          c.save(); c.translate(18, -2 + handBob);
-          // Vòng sáng báo hiệu bấm được
+        if (session?.stage === 'pick' && rep.raisingHand) {
+          const bob = Math.sin(t * 5.2 + i) * 3;
           c.strokeStyle = info.color; c.lineWidth = 2;
-          c.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(t * 4 + i));
-          c.beginPath(); c.arc(6, -34, 16, 0, Math.PI * 2); c.stroke();
-          c.globalAlpha = 1;
-
-          // Cánh tay + bàn tay pixel
-          R(0, -32, 11, 42, rep.coat);
-          R(1, -44, 10, 14, rep.skin);
-          R(-1, -49, 3, 6, rep.skin);
-          R(3, -51, 3, 8, rep.skin);
-          R(7, -50, 3, 7, rep.skin);
-          // Viền nhấn nhóm báo
-          R(-1, -34, 13, 4, info.color);
-          c.restore();
-
-          // Nhãn nhỏ tên + nhóm báo phía trên tay
-          R(-34, -50 + handBob * 0.5, 68, 13, info.dark);
-          c.strokeStyle = info.color; c.lineWidth = 1; c.strokeRect(-34, -50 + handBob * 0.5, 68, 13);
-          T(info.tag, 0, -41 + handBob * 0.5, 7, '#fff');
-        } else if (rep.asked) {
-          T('ĐÃ HỎI', 0, -32, 7, '#64748b');
+          c.beginPath(); c.arc(x + 18 * s, y - 24 * s + bob, 11 * s, 0, Math.PI * 2); c.stroke();
+          R(x + 14 * s, y - 30 * s + bob, 8 * s, 14 * s, rep.skin);
+          R(x - 28 * s, y - 42 * s + bob, 56 * s, 12 * s, info.dark);
+          T(info.tag, x, y - 33 * s + bob, 7, '#fff');
         }
-
-        // Hiệu ứng chọn phóng viên hiện tại
-        if (isSel) {
-          c.strokeStyle = '#93c5fd'; c.lineWidth = 2.5;
-          c.strokeRect(-26, -30, 52, 74);
-        }
-
-        // Hiệu ứng đèn flash máy ảnh khi có scandal/rò rỉ
-        if (hasUrgentPressTrigger() && Math.sin(t * 2.3 + i * 2.7) > 0.96) {
-          c.globalAlpha = 0.85; R(-20, -28, 14, 14, '#fff');
-          c.globalAlpha = 0.16; R(-48, -56, 70, 70, '#e0f2fe');
-          c.globalAlpha = 1;
+        if (activeRepId === rep.id) {
+          c.strokeStyle = '#60a5fa'; c.lineWidth = 2.5;
+          c.strokeRect(x - 26 * s, y - 28 * s, 52 * s, 54 * s);
         }
       }
-      c.restore();
     });
 
-    // 5. Tiền cảnh góc nhìn thứ nhất: MÉP BỤC PHÁT BIỂU + 2 MICRO + TÀI LIỆU
-    R(140, 502, 680, 78, '#1b1714');
-    R(125, 492, 710, 18, '#3b2e23');
-    R(125, 490, 710, 4, '#6e5842');
-    // Hai micro vươn lên từ mép bục
-    R(310, 452, 6, 44, '#0f172a'); R(302, 446, 22, 9, '#1e293b'); R(306, 448, 14, 3, '#64748b');
-    R(644, 452, 6, 44, '#0f172a'); R(636, 446, 22, 9, '#1e293b'); R(640, 448, 14, 3, '#64748b');
-    // Tập tài liệu trên bục trước mặt người phát ngôn
-    c.fillStyle = '#e2e8f0';
-    c.beginPath(); c.moveTo(410, 508); c.lineTo(550, 508); c.lineTo(568, 568); c.lineTo(392, 568); c.closePath(); c.fill();
-    for (let ly = 518; ly < 560; ly += 8) R(418, ly, 124, 2, '#94a3b8');
+    // 5. Dãy máy ảnh phía sau & đèn flash chiếu từ sau lên sân khấu
+    if (!flashEvent.active && Math.random() < (hasUrgentPressTrigger() ? 0.055 : 0.018)) {
+      flashEvent = { active: true, camIdx: randInt(0, REAR_CAMERAS.length - 1), start: now, duration: 220 };
+    }
+    REAR_CAMERAS.forEach((cam, ci) => {
+      R(cam.x - 12, cam.y + 8, 24, 5, '#1e293b'); R(cam.x - 3, cam.y - 4, 6, 14, '#0f172a');
+      R(cam.x - 14, cam.y - 16, 28, 15, '#1f2937'); R(cam.x - 5, cam.y - 20, 10, 6, '#64748b');
 
-    const spName = session?.speakerName ? `NGƯỜI PHÁT NGÔN: ${session.speakerName.toUpperCase()}` : 'CHƯA BẮT ĐẦU PHIÊN HỌP BÁO';
-    R(300, 548, 360, 22, '#0f172a');
-    T(spName, 480, 563, 10, '#93c5fd');
+      if (flashEvent.active && flashEvent.camIdx === ci) {
+        const p = (now - flashEvent.start) / flashEvent.duration;
+        if (p >= 1) flashEvent.active = false;
+        else {
+          const alpha = Math.sin(p * Math.PI);
+          c.save();
+          c.globalAlpha = 0.22 * alpha; c.fillStyle = '#ffffff';
+          c.beginPath(); c.moveTo(cam.x, cam.y - 20); c.lineTo(360, 120); c.lineTo(600, 120); c.closePath(); c.fill();
+          c.globalAlpha = 0.9 * alpha; c.beginPath(); c.arc(cam.x, cam.y - 20, 16, 0, Math.PI * 2); c.fill();
+          c.globalAlpha = 0.14 * alpha; R(310, 20, 340, 195, '#e0f2fe');
+          c.restore();
+        }
+      }
+    });
+
+    // 6. Thanh tiến trình khi Bộ trưởng tự họp báo
+    if (session?.stage === 'auto') {
+      const pct = clamp(((now - session.autoStart) / session.autoDuration) * 100);
+      R(160, 12, 640, 32, 'rgba(15,23,42,0.88)');
+      c.strokeStyle = session.lastWasSlip ? '#ef4444' : '#60a5fa'; c.lineWidth = 1.5; c.strokeRect(160, 12, 640, 32);
+      T(session.autoCaption || `${session.speakerName} đang trả lời chất vấn báo chí...`, 480, 30, 10.5, session.lastWasSlip ? '#fecaca' : '#e0f2fe');
+      R(170, 36, 620, 4, '#1e293b');
+      R(170, 36, 6.2 * pct, 4, session.lastWasSlip ? '#ef4444' : '#60a5fa');
+    }
 
     c.restore();
   }
 
-  // Click trực tiếp vào phóng viên / cánh tay đang giơ lên
   function onCanvasClick(e) {
     const s = S.ncbV10PressSession;
-    if (!s || s.stage !== 'pick') return;
+    if (!s || s.stage !== 'pick' || s.autoMode) return;
     const c = $('ncbV10PressCanvas'), r = c.getBoundingClientRect();
     const x = (e.clientX - r.left) * 960 / r.width;
     const y = (e.clientY - r.top) * 580 / r.height;
@@ -2765,16 +2789,11 @@ function syncTopScore() {
     SEATS.forEach((seat, i) => {
       const rep = s.reporters[i];
       if (!rep || !rep.raisingHand) return;
-      const hx = seat.x + 22 * seat.scale;
-      const hy = seat.y - 32 * seat.scale;
-      const d1 = Math.hypot(x - hx, y - hy);
-      const d2 = Math.hypot(x - seat.x, y - seat.y);
-      const d = Math.min(d1, d2);
-      if (d < 52 * seat.scale && d < best) { best = d; hit = rep; }
+      const d = Math.hypot(x - seat.x, y - (seat.y - 10 * seat.scale));
+      if (d < 44 * seat.scale && d < best) { best = d; hit = rep; }
     });
     if (!hit) return;
 
-    // Phạt nhẹ Thiện cảm báo chí nếu né báo Điều tra khi đang giơ tay
     const hadInvest = s.reporters.some(rep => rep.raisingHand && rep.type === 'invest');
     if (hadInvest && hit.type !== 'invest') {
       S.ncbV10PressAvoidStreak = (Number(S.ncbV10PressAvoidStreak) || 0) + 1;
@@ -2786,26 +2805,23 @@ function syncTopScore() {
       S.ncbV10PressAvoidStreak = 0;
     }
 
-    hit.raisingHand = false;
-    hit.asked = true;
+    hit.raisingHand = false; hit.asked = true;
     s.selectedReporterId = hit.id;
     s.currentQuestion = buildQuestion(hit.type, s);
     s.stage = 'answer';
-    renderSidePanels();
-    drawScene();
+    renderSidePanels(); drawScene();
   }
 
   // -----------------------------------------------------------------------
-  // 5. Render 3 tab bên phải: CHẤT VẤN | TIN TUẦN | BÁO CHÍ
+  // 6. Render 3 tab bên phải
   // -----------------------------------------------------------------------
   function renderSidePanels() {
     ensurePressState();
     const s = S.ncbV10PressSession;
     if ($('p10Pub')) $('p10Pub').textContent = `${Math.round(S.publicSupport)}%`;
     if ($('p10Gw')) $('p10Gw').textContent = `${Math.round(S.ncbV10PressGoodwill)}%`;
-    if ($('p10Turn')) $('p10Turn').textContent = s ? `${s.answered}/${s.maxTurns}` : '0/3';
+    if ($('p10Turn')) $('p10Turn').textContent = s ? `${s.answered}/${s.maxTurns}` : `0/${MAX_TURNS}`;
 
-    // TAB 1: CHẤT VẤN
     const qa = $('p10PaneQA');
     if (qa) {
       if (!s) {
@@ -2816,23 +2832,39 @@ function syncTopScore() {
           <div class="p10-card">
             <h3>CHỌN NGƯỜI PHÁT NGÔN</h3>
             ${already
-              ? '<p>Chính phủ đã tổ chức họp báo trong tuần này. Bạn vẫn có thể xem lại mục <b>TIN TUẦN</b> và <b>BÁO CHÍ</b>.</p>'
-              : `<p>${urgent ? '⚠️ <b>Báo chí đang gây sức ép cao!</b> Họp báo khẩn cấp miễn phí quyền lực.' : 'Chủ động họp báo trấn an dư luận (tốn <b>6 quyền lực</b>).'}</p>
-                 <p style="font-size:11.5px;color:#94a3b8">• <b>Thủ tướng:</b> Hiệu ứng dư luận ×1.5 (rủi ro cao hơn).<br>• <b>Bộ trưởng:</b> An toàn hơn cho Thủ tướng.</p>
+              ? '<p>Chính phủ đã tổ chức họp báo trong tuần này. Bạn vẫn có thể xem <b>TIN TUẦN</b> và <b>BÁO CHÍ</b>.</p>'
+              : `<p>${urgent ? '⚠️ <b>Báo chí đang gây sức ép!</b> Họp báo khẩn miễn phí quyền lực.' : 'Chủ động họp báo (tốn <b>6 quyền lực</b>).'}</p>
+                 <p style="font-size:11.5px;color:#94a3b8">• <b>Thủ tướng:</b> Tự chọn phóng viên & trả lời tối đa ${MAX_TURNS} câu (×1.5 tác động).<br>• <b>Bộ trưởng:</b> Tự động trả lời ${MAX_TURNS} câu (~15s), vẫn chạy ngầm nếu đóng bảng.</p>
                  <button type="button" class="p10-btn p10-primary" data-p10-start="pm">THỦ TƯỚNG ĐĂNG ĐÀN</button>
-                 <div style="max-height:220px;overflow-y:auto;margin-top:6px">
-                   ${ministers.map(m => `<button type="button" class="p10-btn" data-p10-start="${m.id}">Bộ trưởng <b>${esc(m.name)}</b> (${esc(m.role)})${m.scandal ? ' <span style="color:#f87171">[SCANDAL]</span>' : ''}</button>`).join('')}
+                 <div style="max-height:230px;overflow-y:auto;margin-top:6px">
+                   ${ministers.map(m => {
+                     const comp = calcMinisterCompetence(m);
+                     return `<button type="button" class="p10-btn" data-p10-start="${m.id}">Bộ trưởng <b>${esc(m.name)}</b> (${esc(m.role)})<br><span style="color:#94a3b8;font-size:11px">Năng lực ứng biến: <b>${comp}%</b></span>${m.scandal ? ' <span style="color:#f87171">[SCANDAL · Dễ lỡ lời]</span>' : ''}</button>`;
+                   }).join('')}
                  </div>`
             }
+          </div>`;
+      } else if (s.stage === 'auto') {
+        const remain = Math.max(0, Math.ceil((s.autoDuration - (Date.now() - s.autoStart)) / 1000));
+        qa.innerHTML = `
+          <div class="p10-card">
+            <h3>BỘ TRƯỞNG ĐANG CHỦ TRÌ</h3>
+            <p><b>${esc(s.speakerName)}</b> đang tự đối đáp (${s.answered}/${s.maxTurns} câu). Đóng cửa sổ vẫn sẽ chạy ngầm và báo kết quả.</p>
+            <p>Năng lực: <b>${s.competence}%</b> · Còn lại: <b style="color:#93c5fd">${remain}s</b></p>
+            <div style="margin-top:6px">
+              ${(s.autoLogs || []).map(item => `<div class="p10-news-item ${item.slip ? 'p10-slip' : ''}">${esc(item.text)}</div>`).join('')}
+            </div>
+            <button type="button" class="p10-btn p10-danger" id="p10CutShortBtn">⏹ NGẮT HỌP BÁO SỚM (-6 Thiện cảm BC)</button>
           </div>`;
       } else if (s.stage === 'pick') {
         qa.innerHTML = `
           <div class="p10-card">
             <h3>CHỌN PHÓNG VIÊN</h3>
-            <p>Người phát ngôn: <b>${esc(s.speakerName)}</b> (${s.isPM ? '×1.5 tác động' : 'Bộ trưởng'}).</p>
-            <p>Lượt <b>${s.answered + 1}/${s.maxTurns}</b>: Hãy <b>nhấn trực tiếp vào cánh tay phóng viên đang giơ lên</b> trên màn hình để mời đặt câu hỏi.</p>
-            ${s.trapPending ? '<p style="color:#fca5a5">⚠️ Cảnh báo: Có thể có câu hỏi truy vấn ngược về phát ngôn trước!</p>' : ''}
+            <p>Người phát ngôn: <b>${esc(s.speakerName)}</b> (×1.5 tác động).</p>
+            <p>Lượt <b>${s.answered + 1}/${s.maxTurns}</b>: Hãy <b>nhấn vào phóng viên đang giơ tay</b> trên màn hình.</p>
+            ${s.trapPending ? '<p style="color:#fca5a5">⚠️ Có thể bị hỏi truy vấn ngược về phát ngôn trước!</p>' : ''}
             ${s.lastFeedback ? `<div class="p10-news-item">${esc(s.lastFeedback)}</div>` : ''}
+            <button type="button" class="p10-btn p10-danger" id="p10CutShortBtn">⏹ NGẮT HỌP BÁO SỚM (-6 Thiện cảm BC)</button>
           </div>`;
       } else if (s.stage === 'answer' && s.currentQuestion) {
         const rep = s.reporters.find(r => r.id === s.selectedReporterId);
@@ -2840,27 +2872,28 @@ function syncTopScore() {
         const q = s.currentQuestion;
         qa.innerHTML = `
           <div class="p10-card">
-            <h3>${q.isFollowUp ? 'TRUY VẤN NGƯỢC' : 'CÂU HỎI TỪ PHÓNG VIÊN'}</h3>
+            <h3>${q.isFollowUp ? 'TRUY VẤN NGƯỢC' : `CÂU HỎI ${s.answered + 1}/${s.maxTurns}`}</h3>
             <p><b style="color:${info.color}">${info.name}</b> (${esc(rep?.name || '')}):</p>
             <p style="color:#f8fafc">${esc(q.prompt)}</p>
             <div style="margin-top:8px">
               ${q.options.map((o, idx) => `<button type="button" class="p10-btn" data-p10-ans="${idx}"><b>[${o.style}]</b> ${esc(o.label)}</button>`).join('')}
             </div>
+            <button type="button" class="p10-btn p10-danger" id="p10CutShortBtn">⏹ NGẮT HỌP BÁO SỚM (-6 Thiện cảm BC)</button>
           </div>`;
       } else if (s.stage === 'done') {
         qa.innerHTML = `
           <div class="p10-card">
-            <h3>KẾT THÚC HỌP BÁO</h3>
-            <p>Tổng kết phiên họp báo tuần <b>${week()}</b> (${esc(s.speakerName)}):</p>
-            <p>Dư luận thay đổi: <b>${s.totalPub >= 0 ? '+' : ''}${s.totalPub}</b><br>
+            <h3>${s.endedEarly ? 'ĐÃ NGẮT HỌP BÁO SỚM' : 'KẾT THÚC HỌP BÁO'}</h3>
+            <p>Tổng kết tuần <b>${week()}</b> (${esc(s.speakerName)}, ${s.answered}/${s.maxTurns} câu):</p>
+            <p>Dư luận: <b>${s.totalPub >= 0 ? '+' : ''}${s.totalPub}</b><br>
                Căng thẳng: <b>${s.totalTen >= 0 ? '+' : ''}${s.totalTen}</b><br>
                Thiện cảm báo chí: <b>${s.totalGw >= 0 ? '+' : ''}${s.totalGw}</b></p>
+            ${(s.autoLogs || []).length ? `<div style="margin:6px 0">${s.autoLogs.map(item => `<div class="p10-news-item ${item.slip ? 'p10-slip' : ''}">${esc(item.text)}</div>`).join('')}</div>` : ''}
             <button type="button" class="p10-btn p10-primary" id="p10FinishBtn">HOÀN TẤT & ĐÓNG</button>
           </div>`;
       }
     }
 
-    // TAB 2: TIN TUẦN
     const news = $('p10PaneNews');
     if (news) {
       const reports = Array.isArray(S.ncbV6WeekReports) ? S.ncbV6WeekReports.slice(-3).reverse() : [];
@@ -2870,7 +2903,6 @@ function syncTopScore() {
       news.innerHTML = `<div class="p10-card"><h3>TIN BÁO CHÍ TRONG TUẦN</h3>${reportHTML || eventHTML ? reportHTML + eventHTML : '<p>Chưa có bản tin báo chí nổi bật nào trong tuần.</p>'}</div>`;
     }
 
-    // TAB 3: THIỆN CẢM BÁO CHÍ
     const press = $('p10PanePress');
     if (press) {
       const gw = Math.round(S.ncbV10PressGoodwill);
@@ -2881,53 +2913,141 @@ function syncTopScore() {
           <h3>THIỆN CẢM BÁO CHÍ</h3>
           <p style="font-size:16px"><b style="color:${gwColor}">${gw}%</b> — ${gwLabel}</p>
           <div class="p10-gw-track"><div class="p10-gw-fill" style="width:${gw}%;background:${gwColor}"></div></div>
-          <p>Thiện cảm cao giúp giảm áp lực bị báo chí vây cổng và hạn chế tin tiêu cực bị thổi phồng. Liên tục né báo Điều tra hoặc phủ nhận vô căn cứ sẽ làm giảm chỉ số này.</p>
-          <p>Trạng thái hiện tại: ${S.ncb2PressActive ? '<b style="color:#f87171">Phóng viên đang vây cổng trụ sở</b>' : '<b style="color:#86efac">Bình thường</b>'}</p>
+          <p>Thiện cảm cao giúp giảm áp lực phóng viên vây cổng và hạn chế tin tiêu cực bị thổi phồng.</p>
+          <p>Trạng thái: ${S.ncb2PressActive ? '<b style="color:#f87171">Phóng viên đang vây cổng trụ sở</b>' : '<b style="color:#86efac">Bình thường</b>'}</p>
         </div>`;
     }
 
-    // Gắn sự kiện click cho các nút vừa render
-    qa?.querySelectorAll('[data-p10-start]').forEach(btn => {
-      btn.onclick = () => startPressSession(btn.dataset.p10Start);
-    });
-    qa?.querySelectorAll('[data-p10-ans]').forEach(btn => {
-      btn.onclick = () => answerQuestion(Number(btn.dataset.p10Ans));
-    });
+    qa?.querySelectorAll('[data-p10-start]').forEach(btn => btn.onclick = () => startPressSession(btn.dataset.p10Start));
+    qa?.querySelectorAll('[data-p10-ans]').forEach(btn => btn.onclick = () => answerQuestion(Number(btn.dataset.p10Ans)));
+    if ($('p10CutShortBtn')) $('p10CutShortBtn').onclick = cutPressShort;
     if ($('p10FinishBtn')) $('p10FinishBtn').onclick = () => { S.ncbV10PressSession = null; closePressRoom(); };
   }
 
+  // -----------------------------------------------------------------------
+  // 7. Khởi động, Tự động chạy ngầm & Ngắt họp báo sớm
+  // -----------------------------------------------------------------------
   function startPressSession(speakerVal) {
     ensurePressState();
     if (Number(S.ncbV10PressLastWeek) === week()) return;
-    const urgent = hasUrgentPressTrigger();
-    if (!urgent) {
+    if (!hasUrgentPressTrigger()) {
       if (Number(S.power) < 6) { toast('Cần 6 quyền lực để chủ động họp báo.', true); return; }
       S.power -= 6;
     }
 
-    let isPM = speakerVal === 'pm', speakerName = 'Thủ tướng', speakerScandal = false;
+    const isPM = speakerVal === 'pm';
+    let speakerName = 'Thủ tướng', speakerScandal = false, competence = 70;
+    let speakerSkin = '#ecc4a0', speakerHair = '#241c17';
     if (!isPM) {
       const m = (S.ministers || []).find(x => x && String(x.id) === String(speakerVal));
       if (!m) return;
       speakerName = `${m.name} (${m.role})`;
       speakerScandal = !!m.scandal;
+      competence = calcMinisterCompetence(m);
+      if (m.skin) speakerSkin = m.skin;
+      if (m.hair) speakerHair = m.hair;
     }
 
     const session = {
-      week: week(), isPM, speakerName, speakerScandal,
+      week: week(), isPM, autoMode: !isPM, speakerName, speakerScandal, competence,
+      speakerSkin, speakerHair,
       reporters: generateReporters(),
       selectedReporterId: null, currentQuestion: null,
-      answered: 0, maxTurns: 3, stage: 'pick',
-      trapPending: false, trapTopic: '',
-      lastFeedback: '', totalPub: 0, totalTen: 0, totalGw: 0
+      answered: 0, maxTurns: MAX_TURNS, stage: isPM ? 'pick' : 'auto',
+      trapPending: false, trapTopic: '', endedEarly: false, lastWasSlip: false,
+      lastFeedback: '', autoLogs: [], autoCaption: '',
+      autoStart: Date.now(), autoDuration: 15000, // ~15s cho 5 câu hỏi
+      totalPub: 0, totalTen: 0, totalGw: 0
     };
-    assignRaisedHands(session);
+
     S.ncbV10PressSession = session;
     S.ncbV10PressLastWeek = week();
-    renderSidePanels();
-    drawScene();
-    window.updateUI?.();
-    persist();
+
+    if (isPM) {
+      assignRaisedHands(session);
+      renderSidePanels(); drawScene();
+    } else {
+      runAutoMinisterBriefing(session);
+    }
+    window.updateUI?.(); persist();
+  }
+
+  function runAutoMinisterBriefing(session) {
+    clearInterval(autoTimer);
+    clearTimeout(finishTimeout);
+    const stepMs = Math.round(session.autoDuration / session.maxTurns);
+    let stepIndex = 0;
+
+    const doAutoTurn = () => {
+      if (!S.ncbV10PressSession || S.ncbV10PressSession !== session || session.stage !== 'auto') {
+        clearInterval(autoTimer); return;
+      }
+      const candidates = session.reporters.filter(r => !r.asked);
+      const rep = candidates[randInt(0, candidates.length - 1)];
+      if (rep) { rep.asked = true; session.selectedReporterId = rep.id; }
+      const qType = rep?.type || 'neutral';
+      const qInfo = REPORTER_TYPES[qType];
+
+      // 18% xác suất "lỡ lời" nếu Bộ trưởng đang dính scandal
+      const slipped = session.speakerScandal && Math.random() < 0.18;
+      session.lastWasSlip = slipped;
+
+      let dPub = 0, dTen = 0, dGw = 0, text = '', outcome = '';
+      if (slipped) {
+        outcome = 'LỠ LỜI!'; dPub = -4; dTen = 4; dGw = -5;
+        text = `Lượt ${session.answered + 1} (${qInfo.tag}): LỠ LỜI tiết lộ thêm chi tiết bất lợi về scandal (-4 DL, +4 căng thẳng, -5 thiện cảm)!`;
+        log(`⚠️ <strong>HỌP BÁO SỰ CỐ:</strong> ${session.speakerName} lỡ lời trước ${qInfo.name.toLowerCase()}, làm tăng áp lực scandal.`, 'text-rose-300');
+      } else {
+        const roll = Math.random() * 100;
+        const comp = session.competence;
+        if (roll < comp * 0.65) {
+          outcome = 'Tốt'; dPub = randInt(2, 5); dTen = -randInt(1, 2); dGw = randInt(2, 4);
+          text = `Lượt ${session.answered + 1} (${qInfo.tag}): Trả lời sắc bén câu hỏi ${qInfo.name.toLowerCase()} (+${dPub} DL).`;
+        } else if (roll < comp + 16) {
+          outcome = 'An toàn'; dPub = randInt(0, 1); dTen = randInt(-1, 1); dGw = randInt(0, 1);
+          text = `Lượt ${session.answered + 1} (${qInfo.tag}): Đối đáp chừng mực với ${qInfo.name.toLowerCase()} (+${dPub} DL).`;
+        } else {
+          outcome = 'Lúng túng'; dPub = -randInt(2, 5); dTen = randInt(2, 4); dGw = -randInt(2, 4);
+          text = `Lượt ${session.answered + 1} (${qInfo.tag}): Bị ${qInfo.name.toLowerCase()} xoáy sâu, trả lời ấp úng (${dPub} DL).`;
+        }
+      }
+
+      session.answered++;
+      session.totalPub += dPub; session.totalTen += dTen; session.totalGw += dGw;
+      session.autoCaption = `Lượt ${session.answered}/${session.maxTurns} · ${qInfo.name} → ${outcome}`;
+      session.autoLogs.push({ text, slip: slipped });
+
+      if (modalOpen) renderSidePanels();
+      stepIndex++;
+      if (stepIndex >= session.maxTurns) {
+        clearInterval(autoTimer);
+        finishTimeout = setTimeout(() => {
+          if (session.stage === 'auto') finalizeSession(session, false);
+        }, Math.max(700, session.autoDuration - (Date.now() - session.autoStart)));
+      }
+    };
+
+    session.autoCaption = `${session.speakerName} bước lên bục, phóng viên bắt đầu chất vấn...`;
+    renderSidePanels(); drawScene();
+    setTimeout(doAutoTurn, 1000);
+    autoTimer = setInterval(doAutoTurn, stepMs);
+  }
+
+  function cutPressShort() {
+    const s = S.ncbV10PressSession;
+    if (!s || (s.stage !== 'auto' && s.stage !== 'pick' && s.stage !== 'answer')) return;
+    clearInterval(autoTimer);
+    clearTimeout(finishTimeout);
+
+    // Trừ 6 điểm thiện cảm báo chí vì ngắt họp báo sớm
+    const penaltyGw = -6;
+    S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill + penaltyGw);
+    s.totalGw += penaltyGw;
+    s.endedEarly = true;
+
+    log(`⏹ <strong>NGẮT HỌP BÁO SỚM (${s.speakerName}):</strong> Phiên dừng ở câu ${s.answered}/${s.maxTurns} (Thiện cảm báo chí -6).`, 'text-amber-300');
+    toast(`Đã ngắt họp báo sớm (${s.answered}/${s.maxTurns} câu).`, true);
+    finalizeSession(s, s.isPM);
   }
 
   function answerQuestion(optIndex) {
@@ -2936,66 +3056,74 @@ function syncTopScore() {
     const opt = s.currentQuestion.options[optIndex];
     if (!opt) return;
 
-    const mult = s.isPM ? 1.5 : 1;
-    let dPub = Math.round(opt.pub * mult);
-    let dTen = Math.round(opt.ten * mult);
-    let dPow = opt.pow;
-    let dGw = opt.gw;
-
-    if (s.speakerScandal && opt.style === 'Cứng rắn') {
-      dPub -= 4; dTen += 4; dGw -= 4;
-    }
+    const dPub = Math.round(opt.pub * 1.5);
+    const dTen = Math.round(opt.ten * 1.5);
+    const dPow = opt.pow;
+    const dGw = opt.gw;
 
     S.publicSupport = clamp(S.publicSupport + dPub);
     S.tension = clamp(S.tension + dTen);
     S.power = Math.max(0, Number(S.power || 0) + dPow);
     S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill + dGw);
-
     s.totalPub += dPub; s.totalTen += dTen; s.totalGw += dGw;
     s.answered++;
-    s.lastFeedback = `Vừa trả lời theo hướng [${opt.style}]: Dư luận ${dPub >= 0 ? '+' : ''}${dPub}, Căng thẳng ${dTen >= 0 ? '+' : ''}${dTen}, Thiện cảm ${dGw >= 0 ? '+' : ''}${dGw}.`;
+    s.lastFeedback = `Vừa trả lời [${opt.style}]: Dư luận ${dPub >= 0 ? '+' : ''}${dPub}, Căng thẳng ${dTen >= 0 ? '+' : ''}${dTen}, Thiện cảm ${dGw >= 0 ? '+' : ''}${dGw}.`;
 
-    // 40% kích hoạt câu hỏi truy vấn ngược ở lượt kế tiếp nếu phủ nhận/cứng rắn
     if (opt.trap && s.answered < s.maxTurns && Math.random() < 0.4) {
-      s.trapPending = true;
-      s.trapTopic = s.currentQuestion.topic;
+      s.trapPending = true; s.trapTopic = s.currentQuestion.topic;
     }
 
-    s.selectedReporterId = null;
-    s.currentQuestion = null;
-
+    s.selectedReporterId = null; s.currentQuestion = null;
     if (s.answered >= s.maxTurns) {
-      s.stage = 'done';
-      if (s.totalGw > 0 && S.ncb2PressUntil > week()) {
-        S.ncb2PressUntil = Math.max(week(), Number(S.ncb2PressUntil) - 1);
-      }
-      log(`📰 <strong>HỌP BÁO CHÍNH PHỦ (${s.speakerName}):</strong> Dư luận ${s.totalPub >= 0 ? '+' : ''}${s.totalPub}, căng thẳng ${s.totalTen >= 0 ? '+' : ''}${s.totalTen}, thiện cảm báo chí ${s.totalGw >= 0 ? '+' : ''}${s.totalGw}.`, s.totalPub >= 0 ? 'text-emerald-300' : 'text-rose-300');
-      toast(`Kết thúc họp báo: Dư luận ${s.totalPub >= 0 ? '+' : ''}${s.totalPub}.`, s.totalPub < 0);
+      finalizeSession(s, true);
     } else {
-      assignRaisedHands(s);
-      s.stage = 'pick';
+      assignRaisedHands(s); s.stage = 'pick';
+      renderSidePanels(); drawScene(); window.updateUI?.(); persist();
     }
+  }
 
-    renderSidePanels();
-    drawScene();
-    window.updateUI?.();
-    persist();
+  function finalizeSession(s, alreadyApplied = false) {
+    clearInterval(autoTimer);
+    clearTimeout(finishTimeout);
+    if (!alreadyApplied) {
+      S.publicSupport = clamp(S.publicSupport + s.totalPub);
+      S.tension = clamp(S.tension + s.totalTen);
+      S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill + s.totalGw);
+    }
+    s.stage = 'done'; s.selectedReporterId = null;
+    if (s.totalGw > 0 && S.ncb2PressUntil > week()) {
+      S.ncb2PressUntil = Math.max(week(), Number(S.ncb2PressUntil) - 1);
+    }
+    if (!s.endedEarly) {
+      log(`📰 <strong>HỌP BÁO CHÍNH PHỦ (${s.speakerName}):</strong> Dư luận ${s.totalPub >= 0 ? '+' : ''}${s.totalPub}, căng thẳng ${s.totalTen >= 0 ? '+' : ''}${s.totalTen}, thiện cảm báo chí ${s.totalGw >= 0 ? '+' : ''}${s.totalGw}.`, s.totalPub >= 0 ? 'text-emerald-300' : 'text-rose-300');
+      toast(`Kết thúc họp báo (${s.speakerName}): Dư luận ${s.totalPub >= 0 ? '+' : ''}${s.totalPub}.`, s.totalPub < 0);
+    }
+    if (modalOpen) { renderSidePanels(); drawScene(); }
+    window.updateUI?.(); persist();
   }
 
   function openPressRoom() {
-    createDOM();
-    ensurePressState();
+    createDOM(); ensurePressState();
     $('ncbV10PressModal').classList.add('open');
     modalOpen = true;
-    renderSidePanels();
-    drawScene();
+    renderSidePanels(); drawScene();
     cancelAnimationFrame(rafId);
-    const loop = () => { if (!modalOpen) return; drawScene(); rafId = requestAnimationFrame(loop); };
+    let lastUiTick = 0;
+    const loop = () => {
+      if (!modalOpen) return;
+      drawScene();
+      if (S.ncbV10PressSession?.stage === 'auto' && Date.now() - lastUiTick > 400) {
+        lastUiTick = Date.now();
+        renderSidePanels();
+      }
+      rafId = requestAnimationFrame(loop);
+    };
     rafId = requestAnimationFrame(loop);
   }
   function closePressRoom() {
     modalOpen = false;
     cancelAnimationFrame(rafId);
+    // Không xóa autoTimer để phiên Bộ trưởng vẫn tiếp tục chạy ngầm nếu đang diễn ra
     $('ncbV10PressModal')?.classList.remove('open');
     refreshNavButton();
   }
@@ -3005,35 +3133,32 @@ function syncTopScore() {
     if (!nav || $('ncbV10PressBtn')) return;
     nav.style.gridTemplateColumns = 'repeat(6, minmax(0, 1fr))';
     const b = document.createElement('button');
-    b.id = 'ncbV10PressBtn';
-    b.type = 'button';
-    b.textContent = '📰 HỌP BÁO';
+    b.id = 'ncbV10PressBtn'; b.type = 'button'; b.textContent = '📰 HỌP BÁO';
     b.addEventListener('click', openPressRoom);
     nav.appendChild(b);
     refreshNavButton();
   }
   function refreshNavButton() {
-    const b = $('ncbV10PressBtn');
-    if (!b) return;
+    const b = $('ncbV10PressBtn'); if (!b) return;
     const urgent = hasUrgentPressTrigger() && Number(S.ncbV10PressLastWeek) !== week();
-    b.classList.toggle('p10-alert', urgent);
-    b.title = urgent ? 'Báo chí đang yêu cầu họp báo giải trình!' : 'Mở Phòng Họp Báo Chính Phủ';
+    const bgRunning = S.ncbV10PressSession?.stage === 'auto';
+    b.textContent = bgRunning ? `📰 HỌP BÁO (${S.ncbV10PressSession.answered}/${MAX_TURNS})` : '📰 HỌP BÁO';
+    b.classList.toggle('p10-alert', urgent || bgRunning);
   }
 
   const oldUpdate = window.updateUI;
-  if (typeof oldUpdate === 'function' && !oldUpdate.__ncbV10Press) {
+  if (typeof oldUpdate === 'function' && !oldUpdate.__ncbV102Press) {
     const wrap = function () {
       const r = oldUpdate.apply(this, arguments);
-      mountNavButton();
-      refreshNavButton();
+      mountNavButton(); refreshNavButton();
       return r;
     };
-    wrap.__ncbV10Press = true;
+    wrap.__ncbV102Press = true;
     window.updateUI = wrap;
   }
 
   mountNavButton();
   window.addEventListener('load', () => { mountNavButton(); refreshNavButton(); }, { once: true });
-  window.NCBV10Press = { version: '10.0', status: 'loaded', openPressRoom, closePressRoom };
-  console.info('[NCB V10.0] First-person Press Briefing Room loaded.');
+  window.NCBV10Press = { version: '10.2', status: 'loaded', openPressRoom, closePressRoom };
+  console.info('[NCB V10.2] Press Briefing Room (5 turns + Early Cut + Slip + Background Run) loaded.');
 })();
