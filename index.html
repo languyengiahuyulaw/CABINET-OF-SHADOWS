@@ -4595,30 +4595,29 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
   }
 })();
 </script>
-<!-- ==================== NCB V12.0 — AUDIO MANAGER (NON-CONFLICTING) ==================== -->
-<style>
-  #ncb-v12-audio-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px 8px;
-    margin-left: 6px;
-    border: 1px solid #6b5344;
-    background: #1b1512;
-    color: #e8c99b;
-    font-family: monospace;
-    font-size: 12px;
-    cursor: pointer;
-    border-radius: 2px;
-    user-select: none;
-  }
-  #ncb-v12-audio-btn:hover { border-color: #d9a15b; background: #2b211b; }
-  #ncb-v12-audio-btn.muted { opacity: 0.55; color: #9c8a7a; }
-</style>
-
+<!-- ==================== NCB V12.0 — AUDIO MANAGER (SINGLE BUTTON, ZERO OVERLAP) ==================== -->
 <script>
 (function () {
-  if (window.NCBV12Audio && window.NCBV12Audio.__loaded) return;
+  if (window.NCBV12Audio && window.NCBV12Audio.__v2Loaded) return;
+
+  // 1. Bắt toàn bộ mọi instance new Audio(...) của game cũ dù không gắn vào DOM
+  const oldAudios = new Set();
+  const origAudioPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this.tagName === 'AUDIO' && !this.dataset.ncbV12) {
+      oldAudios.add(this);
+      // Nếu V12 đang phát thì chặn nhạc cũ không cho đè tiếng
+      if (activeEventLock || (currentAudio && !currentAudio.paused)) {
+        this.pause();
+        return Promise.resolve();
+      }
+    }
+    return origAudioPlay.apply(this, arguments);
+  };
+
+  // 2. Xóa nút loa V12 bị thừa (nếu có) để chỉ dùng 1 nút loa gốc của game
+  const oldV12Btn = document.getElementById('ncb-v12-audio-btn');
+  if (oldV12Btn) oldV12Btn.remove();
 
   const BASE = 'audio/v12/';
   const TRACKS = {
@@ -4634,9 +4633,8 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
   let currentAudio = null;
   let fadeTimer = null;
   let activeEventLock = false;
-  let savedOldBgm = new Map(); // Lưu trạng thái gốc của nhạc nền cũ
+  let savedOldState = new Map();
 
-  // Tạo sẵn thẻ audio ẩn gắn cờ data-ncb-v12 để tự phân biệt với nhạc cũ của game
   const pool = {};
   Object.entries(TRACKS).forEach(([key, cfg]) => {
     const a = new Audio(BASE + cfg.file);
@@ -4647,16 +4645,13 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     pool[key] = a;
   });
 
-  function isOldGameAudio(el) {
-    return el && el.tagName === 'AUDIO' && !el.dataset.ncbV12;
-  }
-
-  // Tạm dừng / hạ tiếng nhạc nền cũ sẵn có trong game mà không phá logic cũ
   function suspendOldBgm() {
     document.querySelectorAll('audio').forEach(el => {
-      if (!isOldGameAudio(el)) return;
-      if (!savedOldBgm.has(el)) {
-        savedOldBgm.set(el, {
+      if (!el.dataset.ncbV12) oldAudios.add(el);
+    });
+    oldAudios.forEach(el => {
+      if (!savedOldState.has(el)) {
+        savedOldState.set(el, {
           volume: el.volume,
           wasPlaying: !el.paused && !el.ended
         });
@@ -4667,17 +4662,16 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     });
   }
 
-  // Khôi phục lại nhạc nền cũ đúng trạng thái & âm lượng ban đầu
   function restoreOldBgm() {
-    savedOldBgm.forEach((info, el) => {
+    savedOldState.forEach((info, el) => {
       try {
         el.volume = info.volume;
         if (info.wasPlaying && !muted) {
-          el.play().catch(() => {});
+          origAudioPlay.call(el).catch(() => {});
         }
       } catch (_) {}
     });
-    savedOldBgm.clear();
+    savedOldState.clear();
   }
 
   function clearFade() {
@@ -4697,8 +4691,7 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
 
     fadeTimer = setInterval(() => {
       count++;
-      const next = startVol + (diff * count) / steps;
-      audio.volume = Math.max(0, Math.min(1, next));
+      audio.volume = Math.max(0, Math.min(1, startVol + (diff * count) / steps));
       if (count >= steps) {
         clearFade();
         audio.volume = Math.max(0, Math.min(1, targetVol));
@@ -4715,7 +4708,6 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
 
     if (options.isEvent) activeEventLock = true;
     if (currentKey === key && currentAudio && !currentAudio.paused) return;
-
     if (muted) {
       currentKey = key;
       return;
@@ -4729,11 +4721,10 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
       nextAudio.currentTime = 0;
       nextAudio.volume = 0;
       nextAudio.loop = cfg.loop;
-      nextAudio.play().then(() => {
+      origAudioPlay.call(nextAudio).then(() => {
         fadeVolume(nextAudio, cfg.vol, options.fast ? 250 : 700);
       }).catch(() => {});
 
-      // Nếu là bản one-shot (Queen of the Night), phát xong tự trả lại nhạc phù hợp
       if (!cfg.loop) {
         nextAudio.onended = () => {
           if (currentKey === key) {
@@ -4764,7 +4755,7 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     currentAudio = null;
 
     if (prev && !prev.paused) {
-      fadeVolume(prev, 0, 450, () => {
+      fadeVolume(prev, 0, 400, () => {
         prev.pause();
         prev.currentTime = 0;
         if (restoreOld) restoreOldBgm();
@@ -4774,7 +4765,6 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     }
   }
 
-  // Chọn nhạc nền tự động theo mốc Nguy cơ (không cướp tiếng nếu đang có popup biến cố)
   function syncWithThreatHeat() {
     if (activeEventLock || muted || !unlocked) return;
     const h = window.NCBV12 && typeof window.NCBV12.getThreat === 'function'
@@ -4786,61 +4776,53 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     } else if (h >= 30) {
       playTrack('storm');
     } else {
-      // Ở mức 0–29: chỉ phát Waltz nếu chưa có nhạc nền cũ của game đang chạy
-      const oldPlaying = Array.from(document.querySelectorAll('audio'))
-        .some(el => isOldGameAudio(el) && !el.paused && !el.ended);
+      // Mức 0–29: nếu nhạc cũ đang tắt thì mới phát Waltz
+      const oldPlaying = Array.from(oldAudios).some(el => !el.paused && !el.ended);
       if (!oldPlaying) playTrack('waltz');
     }
   }
 
-  function toggleMute() {
-    muted = !muted;
-    const btn = document.getElementById('ncb-v12-audio-btn');
-    if (btn) {
-      btn.textContent = muted ? '🔇' : '🔊';
-      btn.classList.toggle('muted', muted);
-      btn.title = muted ? 'Bật nhạc V12' : 'Tắt nhạc V12';
-    }
-    if (muted) {
-      if (currentAudio && !currentAudio.paused) {
-        currentAudio.pause();
-      }
-      restoreOldBgm();
-    } else {
-      unlocked = true;
-      syncWithThreatHeat();
+  function handleEventAudio(eventKey) {
+    if (eventKey === 'press_attack') playTrack('queen', { isEvent: true, fast: true });
+    else if (eventKey === 'hq_fire') playTrack('cathedral', { isEvent: true, fast: true });
+    else if (eventKey === 'secret_warning' || eventKey === 'riot_stones' || eventKey === 'car_paint') {
+      playTrack('storm', { isEvent: true });
     }
   }
 
-  function mountButton() {
-    if (document.getElementById('ncb-v12-audio-btn')) return;
-    const badge = document.getElementById('ncb-v12-threat-badge');
-    if (!badge || !badge.parentElement) return;
-    const btn = document.createElement('button');
-    btn.id = 'ncb-v12-audio-btn';
-    btn.type = 'button';
-    btn.textContent = '🔊';
-    btn.title = 'Tắt/bật nhạc V12';
-    btn.onclick = toggleMute;
-    badge.insertAdjacentElement('afterend', btn);
-  }
-
-  // Mở khóa audio ở lần tương tác đầu tiên của người chơi
-  const unlockOnce = () => {
-    if (unlocked) return;
+  // Đồng bộ theo đúng nút loa gốc của game (không vẽ nút thứ 2 nữa)
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
     unlocked = true;
-    document.removeEventListener('click', unlockOnce);
-    document.removeEventListener('keydown', unlockOnce);
-    mountButton();
-  };
-  document.addEventListener('click', unlockOnce);
-  document.addEventListener('keydown', unlockOnce);
+    const txt = (btn.textContent || '') + (btn.title || '') + (btn.getAttribute('aria-label') || '');
+    const isOldMuteBtn =
+      btn.id.toLowerCase().includes('mute') ||
+      btn.id.toLowerCase().includes('audio') ||
+      btn.id.toLowerCase().includes('sound') ||
+      /🔊|🔇|🔈|🔉|âm thanh|nhạc|mute|sound/i.test(txt);
 
-  // Tự động gắn vào các hàm của NCBV12 mà không sửa ruột code cũ
+    if (isOldMuteBtn) {
+      // Chờ 1 nhịp để game gốc tự xử lý rồi kiểm tra đồng bộ
+      setTimeout(() => {
+        const anyOldPlaying = Array.from(oldAudios).some(el => !el.paused && !el.ended);
+        if (anyOldPlaying) {
+          // Người chơi vừa bật tiếng ở nút gốc -> tắt V12 tạm thời nếu không có biến cố
+          if (!activeEventLock) stopV12(false);
+          else suspendOldBgm();
+        } else {
+          // Người chơi vừa tắt tiếng ở nút gốc -> tắt luôn cả V12
+          if (currentAudio && !currentAudio.paused) currentAudio.pause();
+        }
+      }, 120);
+    }
+  }, true);
+
+  // Móc vào vòng lặp NCBV12
   if (window.NCBV12) {
     const origTest = window.NCBV12.testEvent;
     if (typeof origTest === 'function') {
-      window.NCBV12.testEvent = function (key, targetType, milestone) {
+      window.NCBV12.testEvent = function (key) {
         unlocked = true;
         handleEventAudio(key);
         return origTest.apply(this, arguments);
@@ -4851,13 +4833,9 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
     if (typeof origRoll === 'function') {
       window.NCBV12.rollWeeklyEvent = function () {
         const res = origRoll.apply(this, arguments);
-        if (typeof res === 'string' && res.startsWith('warning_')) {
-          playTrack('storm', { isEvent: true });
-        } else if (res) {
-          handleEventAudio(res);
-        } else {
-          syncWithThreatHeat();
-        }
+        if (typeof res === 'string' && res.startsWith('warning_')) playTrack('storm', { isEvent: true });
+        else if (res) handleEventAudio(res);
+        else syncWithThreatHeat();
         return res;
       };
     }
@@ -4867,39 +4845,28 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
       window.NCBV12.closePopup = function () {
         const out = origClose.apply(this, arguments);
         activeEventLock = false;
-        // Tắt nhạc biến cố, trả lại nhạc cũ hoặc chuyển về nhạc nền theo mức Nguy cơ
         stopV12(true);
         return out;
       };
     }
   }
 
-  function handleEventAudio(eventKey) {
-    if (eventKey === 'press_attack') {
-      playTrack('queen', { isEvent: true, fast: true });
-    } else if (eventKey === 'hq_fire') {
-      playTrack('cathedral', { isEvent: true, fast: true });
-    } else if (eventKey === 'secret_warning') {
-      playTrack('storm', { isEvent: true });
-    } else if (eventKey === 'riot_stones' || eventKey === 'car_paint') {
-      playTrack('storm', { isEvent: true });
-    }
-  }
-
-  // API công khai để test nhanh trên Console
   window.NCBV12Audio = {
-    __loaded: true,
+    __v2Loaded: true,
     play: (key) => { unlocked = true; playTrack(key, { isEvent: true }); },
     stop: () => stopV12(true),
     sync: syncWithThreatHeat,
-    toggleMute
+    toggleMute: () => {
+      muted = !muted;
+      if (muted) {
+        if (currentAudio) currentAudio.pause();
+        suspendOldBgm();
+      } else {
+        unlocked = true;
+        syncWithThreatHeat();
+      }
+    }
   };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountButton);
-  } else {
-    mountButton();
-  }
 })();
 </script>
 </body>
