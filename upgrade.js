@@ -5561,3 +5561,310 @@ function syncTopScore() {
   }
 })();
 </script>
+<!-- ==================== NCB V12.0 — AUDIO MANAGER (NON-CONFLICTING) ==================== -->
+<style>
+  #ncb-v12-audio-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    margin-left: 6px;
+    border: 1px solid #6b5344;
+    background: #1b1512;
+    color: #e8c99b;
+    font-family: monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 2px;
+    user-select: none;
+  }
+  #ncb-v12-audio-btn:hover { border-color: #d9a15b; background: #2b211b; }
+  #ncb-v12-audio-btn.muted { opacity: 0.55; color: #9c8a7a; }
+</style>
+
+<script>
+(function () {
+  if (window.NCBV12Audio && window.NCBV12Audio.__loaded) return;
+
+  const BASE = 'audio/v12/';
+  const TRACKS = {
+    queen:     { file: 'queen_of_the_night.mp3', vol: 0.72, loop: false },
+    waltz:     { file: 'waltz_no2.mp3',          vol: 0.38, loop: true  },
+    cathedral: { file: 'the_cathedral.mp3',      vol: 0.65, loop: true  },
+    storm:     { file: 'the_storm.mp3',          vol: 0.50, loop: true  }
+  };
+
+  let muted = false;
+  let unlocked = false;
+  let currentKey = null;
+  let currentAudio = null;
+  let fadeTimer = null;
+  let activeEventLock = false;
+  let savedOldBgm = new Map(); // Lưu trạng thái gốc của nhạc nền cũ
+
+  // Tạo sẵn thẻ audio ẩn gắn cờ data-ncb-v12 để tự phân biệt với nhạc cũ của game
+  const pool = {};
+  Object.entries(TRACKS).forEach(([key, cfg]) => {
+    const a = new Audio(BASE + cfg.file);
+    a.loop = cfg.loop;
+    a.volume = 0;
+    a.preload = 'metadata';
+    a.dataset.ncbV12 = '1';
+    pool[key] = a;
+  });
+
+  function isOldGameAudio(el) {
+    return el && el.tagName === 'AUDIO' && !el.dataset.ncbV12;
+  }
+
+  // Tạm dừng / hạ tiếng nhạc nền cũ sẵn có trong game mà không phá logic cũ
+  function suspendOldBgm() {
+    document.querySelectorAll('audio').forEach(el => {
+      if (!isOldGameAudio(el)) return;
+      if (!savedOldBgm.has(el)) {
+        savedOldBgm.set(el, {
+          volume: el.volume,
+          wasPlaying: !el.paused && !el.ended
+        });
+      }
+      if (!el.paused) {
+        try { el.pause(); } catch (_) {}
+      }
+    });
+  }
+
+  // Khôi phục lại nhạc nền cũ đúng trạng thái & âm lượng ban đầu
+  function restoreOldBgm() {
+    savedOldBgm.forEach((info, el) => {
+      try {
+        el.volume = info.volume;
+        if (info.wasPlaying && !muted) {
+          el.play().catch(() => {});
+        }
+      } catch (_) {}
+    });
+    savedOldBgm.clear();
+  }
+
+  function clearFade() {
+    if (fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+  }
+
+  function fadeVolume(audio, targetVol, ms, onDone) {
+    clearFade();
+    const steps = 16;
+    const interval = Math.max(20, Math.round(ms / steps));
+    const startVol = audio.volume;
+    const diff = targetVol - startVol;
+    let count = 0;
+
+    fadeTimer = setInterval(() => {
+      count++;
+      const next = startVol + (diff * count) / steps;
+      audio.volume = Math.max(0, Math.min(1, next));
+      if (count >= steps) {
+        clearFade();
+        audio.volume = Math.max(0, Math.min(1, targetVol));
+        if (typeof onDone === 'function') onDone();
+      }
+    }, interval);
+  }
+
+  function playTrack(key, options) {
+    options = options || {};
+    const cfg = TRACKS[key];
+    const nextAudio = pool[key];
+    if (!cfg || !nextAudio) return;
+
+    if (options.isEvent) activeEventLock = true;
+    if (currentKey === key && currentAudio && !currentAudio.paused) return;
+
+    if (muted) {
+      currentKey = key;
+      return;
+    }
+
+    suspendOldBgm();
+
+    const startNext = () => {
+      currentKey = key;
+      currentAudio = nextAudio;
+      nextAudio.currentTime = 0;
+      nextAudio.volume = 0;
+      nextAudio.loop = cfg.loop;
+      nextAudio.play().then(() => {
+        fadeVolume(nextAudio, cfg.vol, options.fast ? 250 : 700);
+      }).catch(() => {});
+
+      // Nếu là bản one-shot (Queen of the Night), phát xong tự trả lại nhạc phù hợp
+      if (!cfg.loop) {
+        nextAudio.onended = () => {
+          if (currentKey === key) {
+            currentKey = null;
+            currentAudio = null;
+            activeEventLock = false;
+            syncWithThreatHeat();
+          }
+        };
+      }
+    };
+
+    if (currentAudio && currentAudio !== nextAudio && !currentAudio.paused) {
+      const prev = currentAudio;
+      fadeVolume(prev, 0, options.fast ? 200 : 500, () => {
+        prev.pause();
+        startNext();
+      });
+    } else {
+      startNext();
+    }
+  }
+
+  function stopV12(restoreOld = true) {
+    activeEventLock = false;
+    const prev = currentAudio;
+    currentKey = null;
+    currentAudio = null;
+
+    if (prev && !prev.paused) {
+      fadeVolume(prev, 0, 450, () => {
+        prev.pause();
+        prev.currentTime = 0;
+        if (restoreOld) restoreOldBgm();
+      });
+    } else if (restoreOld) {
+      restoreOldBgm();
+    }
+  }
+
+  // Chọn nhạc nền tự động theo mốc Nguy cơ (không cướp tiếng nếu đang có popup biến cố)
+  function syncWithThreatHeat() {
+    if (activeEventLock || muted || !unlocked) return;
+    const h = window.NCBV12 && typeof window.NCBV12.getThreat === 'function'
+      ? window.NCBV12.getThreat()
+      : 0;
+
+    if (h >= 85) {
+      playTrack('cathedral');
+    } else if (h >= 30) {
+      playTrack('storm');
+    } else {
+      // Ở mức 0–29: chỉ phát Waltz nếu chưa có nhạc nền cũ của game đang chạy
+      const oldPlaying = Array.from(document.querySelectorAll('audio'))
+        .some(el => isOldGameAudio(el) && !el.paused && !el.ended);
+      if (!oldPlaying) playTrack('waltz');
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    const btn = document.getElementById('ncb-v12-audio-btn');
+    if (btn) {
+      btn.textContent = muted ? '🔇' : '🔊';
+      btn.classList.toggle('muted', muted);
+      btn.title = muted ? 'Bật nhạc V12' : 'Tắt nhạc V12';
+    }
+    if (muted) {
+      if (currentAudio && !currentAudio.paused) {
+        currentAudio.pause();
+      }
+      restoreOldBgm();
+    } else {
+      unlocked = true;
+      syncWithThreatHeat();
+    }
+  }
+
+  function mountButton() {
+    if (document.getElementById('ncb-v12-audio-btn')) return;
+    const badge = document.getElementById('ncb-v12-threat-badge');
+    if (!badge || !badge.parentElement) return;
+    const btn = document.createElement('button');
+    btn.id = 'ncb-v12-audio-btn';
+    btn.type = 'button';
+    btn.textContent = '🔊';
+    btn.title = 'Tắt/bật nhạc V12';
+    btn.onclick = toggleMute;
+    badge.insertAdjacentElement('afterend', btn);
+  }
+
+  // Mở khóa audio ở lần tương tác đầu tiên của người chơi
+  const unlockOnce = () => {
+    if (unlocked) return;
+    unlocked = true;
+    document.removeEventListener('click', unlockOnce);
+    document.removeEventListener('keydown', unlockOnce);
+    mountButton();
+  };
+  document.addEventListener('click', unlockOnce);
+  document.addEventListener('keydown', unlockOnce);
+
+  // Tự động gắn vào các hàm của NCBV12 mà không sửa ruột code cũ
+  if (window.NCBV12) {
+    const origTest = window.NCBV12.testEvent;
+    if (typeof origTest === 'function') {
+      window.NCBV12.testEvent = function (key, targetType, milestone) {
+        unlocked = true;
+        handleEventAudio(key);
+        return origTest.apply(this, arguments);
+      };
+    }
+
+    const origRoll = window.NCBV12.rollWeeklyEvent;
+    if (typeof origRoll === 'function') {
+      window.NCBV12.rollWeeklyEvent = function () {
+        const res = origRoll.apply(this, arguments);
+        if (typeof res === 'string' && res.startsWith('warning_')) {
+          playTrack('storm', { isEvent: true });
+        } else if (res) {
+          handleEventAudio(res);
+        } else {
+          syncWithThreatHeat();
+        }
+        return res;
+      };
+    }
+
+    const origClose = window.NCBV12.closePopup;
+    if (typeof origClose === 'function') {
+      window.NCBV12.closePopup = function () {
+        const out = origClose.apply(this, arguments);
+        activeEventLock = false;
+        // Tắt nhạc biến cố, trả lại nhạc cũ hoặc chuyển về nhạc nền theo mức Nguy cơ
+        stopV12(true);
+        return out;
+      };
+    }
+  }
+
+  function handleEventAudio(eventKey) {
+    if (eventKey === 'press_attack') {
+      playTrack('queen', { isEvent: true, fast: true });
+    } else if (eventKey === 'hq_fire') {
+      playTrack('cathedral', { isEvent: true, fast: true });
+    } else if (eventKey === 'secret_warning') {
+      playTrack('storm', { isEvent: true });
+    } else if (eventKey === 'riot_stones' || eventKey === 'car_paint') {
+      playTrack('storm', { isEvent: true });
+    }
+  }
+
+  // API công khai để test nhanh trên Console
+  window.NCBV12Audio = {
+    __loaded: true,
+    play: (key) => { unlocked = true; playTrack(key, { isEvent: true }); },
+    stop: () => stopV12(true),
+    sync: syncWithThreatHeat,
+    toggleMute
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountButton);
+  } else {
+    mountButton();
+  }
+})();
+</script>
