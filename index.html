@@ -4050,6 +4050,858 @@ window.NCBV51={resources,renderTop,resolveScandal,endEconomyRound,cost};
 
 </script>
 <script src="./upgrade.js"></script>
+<!-- ==================== NCB V12.0 — THREAT HEAT & SECURITY EVENTS ==================== -->
+<style>
+  /* Nhãn Nguy cơ cạnh thanh menu V12 */
+  #ncb-v12-threat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    margin-left: 8px;
+    border: 1px solid #6b5344;
+    background: #1b1512;
+    color: #e8c99b;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    border-radius: 2px;
+    user-select: none;
+  }
+  #ncb-v12-threat-badge.lvl-mid { border-color: #c78b36; color: #f6c46d; }
+  #ncb-v12-threat-badge.lvl-high { border-color: #c9463d; color: #ff7b72; }
+  #ncb-v12-threat-badge.lvl-crit {
+    border-color: #ff3b30;
+    background: #331010;
+    color: #ffb4ae;
+    animation: ncbV12Pulse 1s infinite alternate;
+  }
+
+  /* Overlay & Popup 16:9 */
+  #ncb-v12-event-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    background: rgba(8, 6, 5, 0.84);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: monospace;
+  }
+  #ncb-v12-event-card {
+    width: min(760px, 96vw);
+    background: #16110f;
+    border: 2px solid #7d5f47;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+    color: #f0e6d8;
+    overflow: hidden;
+  }
+  #ncb-v12-event-card.urgent {
+    border-color: #e03e36;
+    animation: ncbV12Shake 0.45s ease-in-out, ncbV12RedFlash 0.8s ease-out;
+  }
+  .ncb-v12-img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0b0807;
+    overflow: hidden;
+    border-bottom: 2px solid #4a382c;
+  }
+  .ncb-v12-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+  }
+  .ncb-v12-caption-bar {
+    padding: 12px 16px 8px;
+    background: #1e1714;
+    border-bottom: 1px solid #3c2e25;
+  }
+  .ncb-v12-title {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #f2be6b;
+    letter-spacing: 0.6px;
+  }
+  #ncb-v12-event-card.urgent .ncb-v12-title { color: #ff6b61; }
+  .ncb-v12-desc {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #e6dac8;
+  }
+  .ncb-v12-impact {
+    display: inline-block;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: #ffd38c;
+    background: #2b2019;
+    border: 1px solid #6b4f3a;
+  }
+  .ncb-v12-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px 14px;
+    background: #140f0d;
+  }
+  .ncb-v12-btn {
+    flex: 1 1 200px;
+    padding: 10px 12px;
+    background: #2a201b;
+    border: 1px solid #8a6a50;
+    color: #f4e8d6;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ncb-v12-btn:hover { background: #3b2c24; border-color: #d9a15b; }
+  .ncb-v12-btn.danger { background: #3a1919; border-color: #c9463d; color: #ffbdb8; }
+  .ncb-v12-btn.danger:hover { background: #4f2020; border-color: #ff6b61; }
+  .ncb-v12-btn.primary { background: #213022; border-color: #5c9160; color: #c8f0cb; }
+  .ncb-v12-btn.primary:hover { background: #2b422d; border-color: #82c987; }
+
+  @keyframes ncbV12Pulse {
+    from { box-shadow: 0 0 0 rgba(255, 59, 48, 0.2); }
+    to { box-shadow: 0 0 10px rgba(255, 59, 48, 0.75); }
+  }
+  @keyframes ncbV12Shake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-6px, 3px); }
+    30% { transform: translate(6px, -4px); }
+    45% { transform: translate(-5px, -2px); }
+    60% { transform: translate(5px, 3px); }
+    75% { transform: translate(-3px, 1px); }
+  }
+  @keyframes ncbV12RedFlash {
+    0% { box-shadow: 0 0 0 6px rgba(255, 45, 32, 0.9), 0 20px 60px rgba(0,0,0,0.85); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 45, 32, 0), 0 20px 60px rgba(0,0,0,0.85); }
+  }
+</style>
+
+<script>
+(function () {
+  if (window.NCBV12 && window.NCBV12.__threatPatchLoaded) return;
+
+  const IMG_BASE = 'assets/events/';
+  const EVENTS = {
+    riot_stones: {
+      img: 'riot_stones.png',
+      title: 'ĐỤNG ĐỘ TRƯỚC TRỤ SỞ',
+      desc: 'Đám đông quá khích tụ tập ném đá, chai lọ qua hàng rào nhằm vào {target}. Lực lượng an ninh đã dựng khiên cản phá nhưng hình ảnh chính phủ bị ảnh hưởng.',
+      impact: 'Uy tín giảm · Nguy cơ -20 · Cooldown 2 tuần',
+      urgent: false,
+      heatDrop: 20,
+      cooldownKey: 'minor',
+      cooldownWeeks: 2
+    },
+    car_paint: {
+      img: 'car_paint.png',
+      title: 'PHỤC KÍCH XE CÔNG VỤ',
+      desc: 'Xe chở {target} bị đám đông vây chặn và tạt sơn giữa phố đêm. Vệ sĩ đã kịp bảo vệ an toàn, nhưng hoạt động của Bộ sẽ đình trệ nhẹ.',
+      impact: 'Hiệu suất Bộ giảm {weeks} tuần · Trung thành giảm nhẹ · Nguy cơ -20',
+      urgent: false,
+      heatDrop: 20,
+      cooldownKey: 'minor',
+      cooldownWeeks: 2
+    },
+    press_attack: {
+      img: 'press_attack.png',
+      title: 'KHẨN CẤP: TẤN CÔNG CÁ NHÂN',
+      desc: 'Một kẻ quá khích lao vào tấn công {target} ngay giữa buổi họp báo. Vệ sĩ đã khống chế thủ phạm và đưa nạn nhân rời hiện trường cấp cứu.',
+      impact: '{severity} · Nguy cơ -45 · Cooldown 6 tuần',
+      urgent: true,
+      heatDrop: 45,
+      cooldownKey: 'major',
+      cooldownWeeks: 6
+    },
+    hq_fire: {
+      img: 'hq_fire.png',
+      title: 'THẢM HỌA: CHÁY TRỤ SỞ',
+      desc: 'Đám cháy lớn bùng phát tại {building} trong đêm. Lực lượng cứu hỏa đã được huy động tối đa; toàn bộ chính quyền chuyển sang trạng thái khẩn cấp.',
+      impact: 'Uy tín & Ngân sách giảm mạnh · Nguy cơ -55 · Cooldown 6 tuần',
+      urgent: true,
+      heatDrop: 55,
+      cooldownKey: 'major',
+      cooldownWeeks: 6
+    },
+    secret_warning: {
+      img: 'secret_warning.png',
+      title: 'BÁO CÁO AN NINH MẬT (MỐC {milestone})',
+      descByMilestone: {
+        30: 'Dư luận bắt đầu kích động, xuất hiện các nhóm tụ tập tự phát quanh khu vực chính phủ.',
+        60: 'Tình báo ghi nhận nguy cơ tấn công cá nhân nhằm vào Thủ tướng hoặc Bộ trưởng.',
+        85: 'Báo động đặc biệt: Nguy cơ bạo loạn đốt phá và ám sát rất cao trong tuần tới.'
+      },
+      impact: 'Cảnh báo sớm · Chỉ hiện 1 lần mỗi mốc',
+      urgent: false
+    }
+  };
+
+  function getState() {
+    if (typeof window.state === 'object' && window.state) return window.state;
+    if (typeof state === 'object' && state) return state;
+    window.__ncbFallbackState = window.__ncbFallbackState || {};
+    return window.__ncbFallbackState;
+  }
+
+  function ensureFields() {
+    const s = getState();
+    if (typeof s.ncbV12ThreatHeat !== 'number') s.ncbV12ThreatHeat = 0;
+    if (!s.ncbV12Cooldowns) s.ncbV12Cooldowns = { minor: 0, major: 0 };
+    if (!s.ncbV12WarnedMilestones) s.ncbV12WarnedMilestones = { 30: false, 60: false, 85: false };
+    if (!s.ncbV12MinisterStatus) s.ncbV12MinisterStatus = {};
+    if (typeof s.ncbV12HospitalAlert !== 'boolean') s.ncbV12HospitalAlert = false;
+    return s;
+  }
+
+  function clamp(n, min, max) {
+    return Math.max(min, Math.min(max, Math.round(n)));
+  }
+
+  function getApproval() {
+    const s = getState();
+    if (typeof s.approval === 'number') return s.approval;
+    if (typeof s.trust === 'number') return s.trust;
+    if (typeof s.popularity === 'number') return s.popularity;
+    return 50;
+  }
+
+  function applyStatDelta(delta) {
+    const s = getState();
+    if (delta.approval) {
+      if (typeof s.approval === 'number') s.approval = clamp(s.approval + delta.approval, 0, 100);
+      else if (typeof s.trust === 'number') s.trust = clamp(s.trust + delta.approval, 0, 100);
+    }
+    if (delta.budget && typeof s.budget === 'number') {
+      s.budget = Math.max(0, Math.round(s.budget + delta.budget));
+    }
+    if (delta.loyalty && Array.isArray(s.ministers)) {
+      s.ministers.forEach(m => {
+        if (typeof m.loyalty === 'number') m.loyalty = clamp(m.loyalty + delta.loyalty, 0, 100);
+      });
+    }
+    if (delta.heat) addThreat(delta.heat);
+    if (typeof window.render === 'function') {
+      try { window.render(); } catch (_) {}
+    }
+    updateBadge();
+  }
+
+  function pickMinisterTarget(hotspotHint) {
+    const s = getState();
+    const list = Array.isArray(s.ministers) && s.ministers.length ? s.ministers : [
+      { id: 'finance', name: 'Bộ trưởng Tài chính', role: 'Tài chính' },
+      { id: 'interior', name: 'Bộ trưởng Nội vụ', role: 'Nội vụ' },
+      { id: 'economy', name: 'Bộ trưởng Kinh tế', role: 'Kinh tế' },
+      { id: 'justice', name: 'Bộ trưởng Tư pháp', role: 'Tư pháp' }
+    ];
+    if (hotspotHint) {
+      const matched = list.find(m =>
+        (m.role || '').toLowerCase().includes(hotspotHint) ||
+        (m.name || '').toLowerCase().includes(hotspotHint)
+      );
+      if (matched) return matched;
+    }
+    const scandal = list.find(m => m.hasScandal || m.scandal);
+    if (scandal && Math.random() < 0.65) return scandal;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function addThreat(delta) {
+    const s = ensureFields();
+    const prev = s.ncbV12ThreatHeat;
+    s.ncbV12ThreatHeat = clamp(prev + delta, 0, 100);
+    updateBadge();
+    return s.ncbV12ThreatHeat;
+  }
+
+  function setThreat(n) {
+    const s = ensureFields();
+    s.ncbV12ThreatHeat = clamp(Number(n) || 0, 0, 100);
+    updateBadge();
+    return s.ncbV12ThreatHeat;
+  }
+
+  function getThreat() {
+    return ensureFields().ncbV12ThreatHeat;
+  }
+
+  function updateBadge() {
+    const s = ensureFields();
+    let badge = document.getElementById('ncb-v12-threat-badge');
+    if (!badge) {
+      const anchor =
+        document.querySelector('#ncb-v12-nav, .ncb-v12-toolbar, .ncb-nav, nav, header') ||
+        document.body;
+      badge = document.createElement('span');
+      badge.id = 'ncb-v12-threat-badge';
+      anchor.appendChild(badge);
+    }
+    const h = s.ncbV12ThreatHeat;
+    badge.className = '';
+    if (h >= 85) badge.classList.add('lvl-crit');
+    else if (h >= 60) badge.classList.add('lvl-high');
+    else if (h >= 30) badge.classList.add('lvl-mid');
+    badge.textContent = `Nguy cơ: ${h}/100`;
+  }
+
+  function setNextWeekLocked(locked) {
+    const selectors = [
+      '#next-week', '#btn-next-week', '.btn-next-week',
+      'button[data-action="next-week"]'
+    ];
+    document.querySelectorAll(selectors.join(',')).forEach(btn => {
+      btn.disabled = locked;
+      btn.style.opacity = locked ? '0.45' : '';
+    });
+  }
+
+  function closePopup() {
+    const old = document.getElementById('ncb-v12-event-overlay');
+    if (old) old.remove();
+    setNextWeekLocked(false);
+  }
+
+  function showPopup(eventKey, opts) {
+    opts = opts || {};
+    const s = ensureFields();
+    const def = EVENTS[eventKey];
+    if (!def) return;
+
+    closePopup();
+    setNextWeekLocked(true);
+
+    const isPM = opts.targetType !== 'minister';
+    const targetObj = isPM ? { name: 'Thủ tướng' } : (opts.minister || pickMinisterTarget(opts.hotspotHint));
+    const targetName = isPM ? 'Thủ tướng' : (targetObj.name || targetObj.role || 'Bộ trưởng');
+    const weeks = opts.weeks || (1 + Math.floor(Math.random() * 2));
+    const severityText = opts.severity || (isPM ? 'Nhập viện khẩn cấp' : 'Nguy kịch / xem xét từ chức');
+    const building = isPM ? 'Phủ Thủ tướng' : `Trụ sở ${targetObj.role || 'Bộ chủ quản'}`;
+    const milestone = opts.milestone || 30;
+
+    let title = def.title.replace('{milestone}', milestone);
+    let desc = def.descByMilestone
+      ? def.descByMilestone[milestone]
+      : def.desc
+          .replace('{target}', targetName)
+          .replace('{building}', building);
+    let impact = def.impact
+      .replace('{weeks}', weeks)
+      .replace('{severity}', severityText);
+
+    const overlay = document.createElement('div');
+    overlay.id = 'ncb-v12-event-overlay';
+
+    const card = document.createElement('div');
+    card.id = 'ncb-v12-event-card';
+    if (def.urgent) card.classList.add('urgent');
+
+    card.innerHTML = `
+      <div class="ncb-v12-img-wrap">
+        <img src="${IMG_BASE + def.img}" alt="${title}">
+      </div>
+      <div class="ncb-v12-caption-bar">
+        <h3 class="ncb-v12-title">${title}</h3>
+        <p class="ncb-v12-desc">${desc}</p>
+        <span class="ncb-v12-impact">${impact}</span>
+      </div>
+      <div class="ncb-v12-actions" id="ncb-v12-action-row"></div>
+    `;
+
+    const actionRow = card.querySelector('#ncb-v12-action-row');
+
+    if (eventKey === 'secret_warning') {
+      const btnOk = document.createElement('button');
+      btnOk.className = 'ncb-v12-btn primary';
+      btnOk.textContent = 'Đã nắm tình hình';
+      btnOk.onclick = closePopup;
+      actionRow.appendChild(btnOk);
+    } else {
+      // Trừ heat & đặt cooldown khi nổ biến cố thật
+      if (def.heatDrop) addThreat(-def.heatDrop);
+      if (def.cooldownKey) s.ncbV12Cooldowns[def.cooldownKey] = def.cooldownWeeks;
+
+      if (!isPM && targetObj.id) {
+        s.ncbV12MinisterStatus[targetObj.id] = {
+          state: eventKey === 'press_attack' ? 'critical' : 'impaired',
+          weeksLeft: eventKey === 'press_attack' ? 3 : weeks
+        };
+      }
+      if (eventKey === 'hq_fire') {
+        applyStatDelta({ approval: -8, budget: -120 });
+      } else if (eventKey === 'riot_stones') {
+        applyStatDelta({ approval: -4 });
+      } else if (eventKey === 'car_paint') {
+        applyStatDelta({ approval: -2, loyalty: -3 });
+      }
+
+      // 3 nút xử lý
+      const btn1 = document.createElement('button');
+      btn1.className = 'ncb-v12-btn primary';
+      btn1.textContent = '1. Vào viện thăm & tăng an ninh';
+      btn1.onclick = () => {
+        applyStatDelta({ budget: -50, loyalty: 6, heat: -10 });
+        if (eventKey === 'press_attack' && isPM) enableHospitalAlert();
+        closePopup();
+      };
+
+      const btn2 = document.createElement('button');
+      btn2.className = 'ncb-v12-btn danger';
+      btn2.textContent = '2. Họp báo cứng rắn / truy quét';
+      btn2.onclick = () => {
+        applyStatDelta({ approval: 3, heat: 6 });
+        if (eventKey === 'press_attack' && window.NCBV11 && typeof window.NCBV11.triggerAttackInPress === 'function') {
+          try { window.NCBV11.triggerAttackInPress(); } catch (_) {}
+        }
+        if (eventKey === 'press_attack' && isPM) enableHospitalAlert();
+        closePopup();
+      };
+
+      const btn3 = document.createElement('button');
+      btn3.className = 'ncb-v12-btn';
+      btn3.textContent = '3. Tạm quyền / chấp nhận từ chức';
+      btn3.onclick = () => {
+        applyStatDelta({ approval: -3, heat: -6 });
+        if (!isPM && targetObj.id) {
+          s.ncbV12MinisterStatus[targetObj.id] = { state: 'vacant', weeksLeft: 0 };
+        }
+        closePopup();
+      };
+
+      actionRow.append(btn1, btn2, btn3);
+    }
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  function enableHospitalAlert() {
+    const s = ensureFields();
+    s.ncbV12HospitalAlert = true;
+    const hospBtn = document.querySelector('#btn-hospital, [data-tab="hospital"]');
+    if (hospBtn) {
+      hospBtn.style.borderColor = '#ff3b30';
+      hospBtn.style.color = '#ffb4ae';
+      if (!hospBtn.textContent.includes('🏥')) hospBtn.textContent = '🏥 BỆNH VIỆN';
+    }
+  }
+
+  function rollWeeklyEvent(ctx) {
+    ctx = ctx || {};
+    const s = ensureFields();
+
+    // Giảm cooldown
+    if (s.ncbV12Cooldowns.minor > 0) s.ncbV12Cooldowns.minor--;
+    if (s.ncbV12Cooldowns.major > 0) s.ncbV12Cooldowns.major--;
+
+    // Cập nhật điểm threatHeat theo tuần
+    const approval = getApproval();
+    if (approval < 40) addThreat(6 + Math.floor(Math.random() * 5));
+    else if (approval >= 60 && !ctx.highTension) addThreat(-8);
+    if (ctx.highTension) addThreat(8);
+
+    const h = s.ncbV12ThreatHeat;
+    const minorReady = s.ncbV12Cooldowns.minor === 0;
+    const majorReady = s.ncbV12Cooldowns.major === 0;
+    const pressBonus = ctx.inPressBriefing ? 0.10 : 0;
+
+    let triggeredKey = null;
+    let targetType = 'pm';
+
+    const chooseTarget = (ministerChance) => (Math.random() < ministerChance ? 'minister' : 'pm');
+
+    if (h >= 100 && majorReady) {
+      triggeredKey = Math.random() < 0.5 ? 'hq_fire' : 'press_attack';
+      targetType = chooseTarget(0.35);
+    } else if (h >= 85) {
+      if (majorReady && Math.random() < 0.25) {
+        triggeredKey = 'hq_fire';
+        targetType = chooseTarget(0.35);
+      } else if (majorReady && Math.random() < 0.20) {
+        triggeredKey = 'press_attack';
+        targetType = chooseTarget(0.35);
+      }
+    } else if (h >= 60) {
+      if (majorReady && Math.random() < 0.20) {
+        triggeredKey = 'press_attack';
+        targetType = chooseTarget(0.45);
+      } else if (minorReady && Math.random() < 0.35) {
+        targetType = chooseTarget(0.45);
+        triggeredKey = targetType === 'minister' ? 'car_paint' : 'riot_stones';
+      }
+    } else if (h >= 30) {
+      if (minorReady && Math.random() < (0.25 + pressBonus)) {
+        targetType = chooseTarget(0.60);
+        triggeredKey = targetType === 'minister' ? 'car_paint' : 'riot_stones';
+      }
+    }
+
+    // Mỗi tuần tối đa 1 popup: ưu tiên biến cố thật hơn điềm báo
+    if (triggeredKey) {
+      showPopup(triggeredKey, { targetType, hotspotHint: ctx.hotspotHint });
+      return triggeredKey;
+    }
+
+    // Kiểm tra điềm báo mốc 85 / 60 / 30 (chỉ hiện 1 lần mỗi mốc)
+    for (const m of [85, 60, 30]) {
+      if (h >= m && !s.ncbV12WarnedMilestones[m]) {
+        s.ncbV12WarnedMilestones[m] = true;
+        showPopup('secret_warning', { milestone: m });
+        return `warning_${m}`;
+      }
+    }
+    return null;
+  }
+
+  // Hook tự động khi hối lộ thất bại nếu hàm gốc tồn tại
+  if (typeof window.scheduleCourtForFailedBribe === 'function') {
+    const origBribe = window.scheduleCourtForFailedBribe;
+    window.scheduleCourtForFailedBribe = function () {
+      addThreat(25);
+      return origBribe.apply(this, arguments);
+    };
+  }
+
+  // Xuất API công khai & helper test nhanh qua Console
+  window.NCBV12 = Object.assign(window.NCBV12 || {}, {
+    __threatPatchLoaded: true,
+    getThreat,
+    setThreat,
+    addThreat,
+    rollWeeklyEvent,
+    onHarshDecision: () => addThreat(12),
+    onConcessionSuccess: () => addThreat(-12),
+    onScandalExposed: () => addThreat(25),
+    testEvent: (key, targetType = 'minister', milestone = 60) => {
+      showPopup(key, { targetType, milestone });
+    },
+    closePopup
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updateBadge);
+  } else {
+    updateBadge();
+  }
+})();
+</script>
+<!-- ==================== NCB V12.0 — AUDIO MANAGER (NON-CONFLICTING) ==================== -->
+<style>
+  #ncb-v12-audio-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    margin-left: 6px;
+    border: 1px solid #6b5344;
+    background: #1b1512;
+    color: #e8c99b;
+    font-family: monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 2px;
+    user-select: none;
+  }
+  #ncb-v12-audio-btn:hover { border-color: #d9a15b; background: #2b211b; }
+  #ncb-v12-audio-btn.muted { opacity: 0.55; color: #9c8a7a; }
+</style>
+
+<script>
+(function () {
+  if (window.NCBV12Audio && window.NCBV12Audio.__loaded) return;
+
+  const BASE = 'audio/v12/';
+  const TRACKS = {
+    queen:     { file: 'queen_of_the_night.mp3', vol: 0.72, loop: false },
+    waltz:     { file: 'waltz_no2.mp3',          vol: 0.38, loop: true  },
+    cathedral: { file: 'the_cathedral.mp3',      vol: 0.65, loop: true  },
+    storm:     { file: 'the_storm.mp3',          vol: 0.50, loop: true  }
+  };
+
+  let muted = false;
+  let unlocked = false;
+  let currentKey = null;
+  let currentAudio = null;
+  let fadeTimer = null;
+  let activeEventLock = false;
+  let savedOldBgm = new Map(); // Lưu trạng thái gốc của nhạc nền cũ
+
+  // Tạo sẵn thẻ audio ẩn gắn cờ data-ncb-v12 để tự phân biệt với nhạc cũ của game
+  const pool = {};
+  Object.entries(TRACKS).forEach(([key, cfg]) => {
+    const a = new Audio(BASE + cfg.file);
+    a.loop = cfg.loop;
+    a.volume = 0;
+    a.preload = 'metadata';
+    a.dataset.ncbV12 = '1';
+    pool[key] = a;
+  });
+
+  function isOldGameAudio(el) {
+    return el && el.tagName === 'AUDIO' && !el.dataset.ncbV12;
+  }
+
+  // Tạm dừng / hạ tiếng nhạc nền cũ sẵn có trong game mà không phá logic cũ
+  function suspendOldBgm() {
+    document.querySelectorAll('audio').forEach(el => {
+      if (!isOldGameAudio(el)) return;
+      if (!savedOldBgm.has(el)) {
+        savedOldBgm.set(el, {
+          volume: el.volume,
+          wasPlaying: !el.paused && !el.ended
+        });
+      }
+      if (!el.paused) {
+        try { el.pause(); } catch (_) {}
+      }
+    });
+  }
+
+  // Khôi phục lại nhạc nền cũ đúng trạng thái & âm lượng ban đầu
+  function restoreOldBgm() {
+    savedOldBgm.forEach((info, el) => {
+      try {
+        el.volume = info.volume;
+        if (info.wasPlaying && !muted) {
+          el.play().catch(() => {});
+        }
+      } catch (_) {}
+    });
+    savedOldBgm.clear();
+  }
+
+  function clearFade() {
+    if (fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+  }
+
+  function fadeVolume(audio, targetVol, ms, onDone) {
+    clearFade();
+    const steps = 16;
+    const interval = Math.max(20, Math.round(ms / steps));
+    const startVol = audio.volume;
+    const diff = targetVol - startVol;
+    let count = 0;
+
+    fadeTimer = setInterval(() => {
+      count++;
+      const next = startVol + (diff * count) / steps;
+      audio.volume = Math.max(0, Math.min(1, next));
+      if (count >= steps) {
+        clearFade();
+        audio.volume = Math.max(0, Math.min(1, targetVol));
+        if (typeof onDone === 'function') onDone();
+      }
+    }, interval);
+  }
+
+  function playTrack(key, options) {
+    options = options || {};
+    const cfg = TRACKS[key];
+    const nextAudio = pool[key];
+    if (!cfg || !nextAudio) return;
+
+    if (options.isEvent) activeEventLock = true;
+    if (currentKey === key && currentAudio && !currentAudio.paused) return;
+
+    if (muted) {
+      currentKey = key;
+      return;
+    }
+
+    suspendOldBgm();
+
+    const startNext = () => {
+      currentKey = key;
+      currentAudio = nextAudio;
+      nextAudio.currentTime = 0;
+      nextAudio.volume = 0;
+      nextAudio.loop = cfg.loop;
+      nextAudio.play().then(() => {
+        fadeVolume(nextAudio, cfg.vol, options.fast ? 250 : 700);
+      }).catch(() => {});
+
+      // Nếu là bản one-shot (Queen of the Night), phát xong tự trả lại nhạc phù hợp
+      if (!cfg.loop) {
+        nextAudio.onended = () => {
+          if (currentKey === key) {
+            currentKey = null;
+            currentAudio = null;
+            activeEventLock = false;
+            syncWithThreatHeat();
+          }
+        };
+      }
+    };
+
+    if (currentAudio && currentAudio !== nextAudio && !currentAudio.paused) {
+      const prev = currentAudio;
+      fadeVolume(prev, 0, options.fast ? 200 : 500, () => {
+        prev.pause();
+        startNext();
+      });
+    } else {
+      startNext();
+    }
+  }
+
+  function stopV12(restoreOld = true) {
+    activeEventLock = false;
+    const prev = currentAudio;
+    currentKey = null;
+    currentAudio = null;
+
+    if (prev && !prev.paused) {
+      fadeVolume(prev, 0, 450, () => {
+        prev.pause();
+        prev.currentTime = 0;
+        if (restoreOld) restoreOldBgm();
+      });
+    } else if (restoreOld) {
+      restoreOldBgm();
+    }
+  }
+
+  // Chọn nhạc nền tự động theo mốc Nguy cơ (không cướp tiếng nếu đang có popup biến cố)
+  function syncWithThreatHeat() {
+    if (activeEventLock || muted || !unlocked) return;
+    const h = window.NCBV12 && typeof window.NCBV12.getThreat === 'function'
+      ? window.NCBV12.getThreat()
+      : 0;
+
+    if (h >= 85) {
+      playTrack('cathedral');
+    } else if (h >= 30) {
+      playTrack('storm');
+    } else {
+      // Ở mức 0–29: chỉ phát Waltz nếu chưa có nhạc nền cũ của game đang chạy
+      const oldPlaying = Array.from(document.querySelectorAll('audio'))
+        .some(el => isOldGameAudio(el) && !el.paused && !el.ended);
+      if (!oldPlaying) playTrack('waltz');
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    const btn = document.getElementById('ncb-v12-audio-btn');
+    if (btn) {
+      btn.textContent = muted ? '🔇' : '🔊';
+      btn.classList.toggle('muted', muted);
+      btn.title = muted ? 'Bật nhạc V12' : 'Tắt nhạc V12';
+    }
+    if (muted) {
+      if (currentAudio && !currentAudio.paused) {
+        currentAudio.pause();
+      }
+      restoreOldBgm();
+    } else {
+      unlocked = true;
+      syncWithThreatHeat();
+    }
+  }
+
+  function mountButton() {
+    if (document.getElementById('ncb-v12-audio-btn')) return;
+    const badge = document.getElementById('ncb-v12-threat-badge');
+    if (!badge || !badge.parentElement) return;
+    const btn = document.createElement('button');
+    btn.id = 'ncb-v12-audio-btn';
+    btn.type = 'button';
+    btn.textContent = '🔊';
+    btn.title = 'Tắt/bật nhạc V12';
+    btn.onclick = toggleMute;
+    badge.insertAdjacentElement('afterend', btn);
+  }
+
+  // Mở khóa audio ở lần tương tác đầu tiên của người chơi
+  const unlockOnce = () => {
+    if (unlocked) return;
+    unlocked = true;
+    document.removeEventListener('click', unlockOnce);
+    document.removeEventListener('keydown', unlockOnce);
+    mountButton();
+  };
+  document.addEventListener('click', unlockOnce);
+  document.addEventListener('keydown', unlockOnce);
+
+  // Tự động gắn vào các hàm của NCBV12 mà không sửa ruột code cũ
+  if (window.NCBV12) {
+    const origTest = window.NCBV12.testEvent;
+    if (typeof origTest === 'function') {
+      window.NCBV12.testEvent = function (key, targetType, milestone) {
+        unlocked = true;
+        handleEventAudio(key);
+        return origTest.apply(this, arguments);
+      };
+    }
+
+    const origRoll = window.NCBV12.rollWeeklyEvent;
+    if (typeof origRoll === 'function') {
+      window.NCBV12.rollWeeklyEvent = function () {
+        const res = origRoll.apply(this, arguments);
+        if (typeof res === 'string' && res.startsWith('warning_')) {
+          playTrack('storm', { isEvent: true });
+        } else if (res) {
+          handleEventAudio(res);
+        } else {
+          syncWithThreatHeat();
+        }
+        return res;
+      };
+    }
+
+    const origClose = window.NCBV12.closePopup;
+    if (typeof origClose === 'function') {
+      window.NCBV12.closePopup = function () {
+        const out = origClose.apply(this, arguments);
+        activeEventLock = false;
+        // Tắt nhạc biến cố, trả lại nhạc cũ hoặc chuyển về nhạc nền theo mức Nguy cơ
+        stopV12(true);
+        return out;
+      };
+    }
+  }
+
+  function handleEventAudio(eventKey) {
+    if (eventKey === 'press_attack') {
+      playTrack('queen', { isEvent: true, fast: true });
+    } else if (eventKey === 'hq_fire') {
+      playTrack('cathedral', { isEvent: true, fast: true });
+    } else if (eventKey === 'secret_warning') {
+      playTrack('storm', { isEvent: true });
+    } else if (eventKey === 'riot_stones' || eventKey === 'car_paint') {
+      playTrack('storm', { isEvent: true });
+    }
+  }
+
+  // API công khai để test nhanh trên Console
+  window.NCBV12Audio = {
+    __loaded: true,
+    play: (key) => { unlocked = true; playTrack(key, { isEvent: true }); },
+    stop: () => stopV12(true),
+    sync: syncWithThreatHeat,
+    toggleMute
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountButton);
+  } else {
+    mountButton();
+  }
+})();
+</script>
 </body>
 </html>
 </body>
