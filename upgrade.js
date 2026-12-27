@@ -5017,3 +5017,558 @@ function syncTopScore() {
   }, 1200);
 })();
 
+/* ==================== NCB V12.0 — PURE JS MODULE (FOR upgrade.js) ==================== */
+(function () {
+  if (window.NCBV12 && window.NCBV12.__pureJsLoaded) return;
+
+  // 1. Tự chèn CSS bằng JS (không dùng thẻ <style> nên không lỗi Unexpected token '<')
+  if (!document.getElementById('ncb-v12-style')) {
+    const style = document.createElement('style');
+    style.id = 'ncb-v12-style';
+    style.textContent = `
+      #ncb-v12-threat-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 10px; margin-left: 8px;
+        border: 1px solid #6b5344; background: #1b1512; color: #e8c99b;
+        font-family: monospace; font-size: 12px; font-weight: 700;
+        letter-spacing: 0.4px; border-radius: 2px; user-select: none;
+      }
+      #ncb-v12-threat-badge.lvl-mid { border-color: #c78b36; color: #f6c46d; }
+      #ncb-v12-threat-badge.lvl-high { border-color: #c9463d; color: #ff7b72; }
+      #ncb-v12-threat-badge.lvl-crit {
+        border-color: #ff3b30; background: #331010; color: #ffb4ae;
+        animation: ncbV12Pulse 1s infinite alternate;
+      }
+      #ncb-v12-court-btn {
+        margin-left: 6px; padding: 4px 8px;
+        border: 1px solid #8a6a50; background: #1b1512; color: #f2be6b;
+        font-family: monospace; font-size: 12px; font-weight: 700;
+        cursor: pointer; border-radius: 2px;
+      }
+      #ncb-v12-court-btn:hover { background: #2b211b; border-color: #f2be6b; }
+      #ncb-v12-event-overlay {
+        position: fixed; inset: 0; z-index: 99990;
+        background: rgba(8, 6, 5, 0.84);
+        display: flex; align-items: center; justify-content: center;
+        padding: 16px; font-family: monospace;
+      }
+      #ncb-v12-event-card {
+        width: min(760px, 96vw); background: #16110f;
+        border: 2px solid #7d5f47; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+        color: #f0e6d8; overflow: hidden;
+      }
+      #ncb-v12-event-card.urgent {
+        border-color: #e03e36;
+        animation: ncbV12Shake 0.45s ease-in-out, ncbV12RedFlash 0.8s ease-out;
+      }
+      .ncb-v12-img-wrap {
+        position: relative; width: 100%; aspect-ratio: 16 / 9;
+        background: #0b0807; overflow: hidden; border-bottom: 2px solid #4a382c;
+      }
+      .ncb-v12-img-wrap img {
+        width: 100%; height: 100%; object-fit: cover;
+        image-rendering: pixelated; display: block;
+      }
+      .ncb-v12-caption-bar {
+        padding: 12px 16px 8px; background: #1e1714; border-bottom: 1px solid #3c2e25;
+      }
+      .ncb-v12-title {
+        margin: 0 0 6px; font-size: 16px; font-weight: 700;
+        color: #f2be6b; letter-spacing: 0.6px;
+      }
+      #ncb-v12-event-card.urgent .ncb-v12-title { color: #ff6b61; }
+      .ncb-v12-desc { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #e6dac8; }
+      .ncb-v12-impact {
+        display: inline-block; padding: 3px 8px; font-size: 11px;
+        color: #ffd38c; background: #2b2019; border: 1px solid #6b4f3a;
+      }
+      .ncb-v12-actions {
+        display: flex; flex-wrap: wrap; gap: 8px;
+        padding: 12px 16px 14px; background: #140f0d;
+      }
+      .ncb-v12-btn {
+        flex: 1 1 200px; padding: 10px 12px;
+        background: #2a201b; border: 1px solid #8a6a50; color: #f4e8d6;
+        font-family: monospace; font-size: 12px; font-weight: 700;
+        cursor: pointer; text-align: center;
+      }
+      .ncb-v12-btn:hover { background: #3b2c24; border-color: #d9a15b; }
+      .ncb-v12-btn.danger { background: #3a1919; border-color: #c9463d; color: #ffbdb8; }
+      .ncb-v12-btn.danger:hover { background: #4f2020; border-color: #ff6b61; }
+      .ncb-v12-btn.primary { background: #213022; border-color: #5c9160; color: #c8f0cb; }
+      .ncb-v12-btn.primary:hover { background: #2b422d; border-color: #82c987; }
+      @keyframes ncbV12Pulse {
+        from { box-shadow: 0 0 0 rgba(255, 59, 48, 0.2); }
+        to { box-shadow: 0 0 10px rgba(255, 59, 48, 0.75); }
+      }
+      @keyframes ncbV12Shake {
+        0%, 100% { transform: translate(0, 0); }
+        15% { transform: translate(-6px, 3px); }
+        30% { transform: translate(6px, -4px); }
+        45% { transform: translate(-5px, -2px); }
+        60% { transform: translate(5px, 3px); }
+        75% { transform: translate(-3px, 1px); }
+      }
+      @keyframes ncbV12RedFlash {
+        0% { box-shadow: 0 0 0 6px rgba(255, 45, 32, 0.9), 0 20px 60px rgba(0,0,0,0.85); }
+        100% { box-shadow: 0 0 0 0 rgba(255, 45, 32, 0), 0 20px 60px rgba(0,0,0,0.85); }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // 2. Cấu hình 5 sự kiện an ninh
+  const IMG_BASE = 'assets/events/';
+  const EVENTS = {
+    riot_stones: {
+      img: 'riot_stones.png',
+      title: 'ĐỤNG ĐỘ TRƯỚC TRỤ SỞ',
+      desc: 'Đám đông quá khích tụ tập ném đá, chai lọ qua hàng rào nhằm vào {target}. Lực lượng an ninh đã dựng khiên cản phá nhưng hình ảnh chính phủ bị ảnh hưởng.',
+      impact: 'Uy tín giảm · Nguy cơ -20 · Cooldown 2 tuần',
+      urgent: false, heatDrop: 20, cooldownKey: 'minor', cooldownWeeks: 2
+    },
+    car_paint: {
+      img: 'car_paint.png',
+      title: 'PHỤC KÍCH XE CÔNG VỤ',
+      desc: 'Xe chở {target} bị đám đông vây chặn và tạt sơn giữa phố đêm. Vệ sĩ đã kịp bảo vệ an toàn, nhưng hoạt động của Bộ sẽ đình trệ nhẹ.',
+      impact: 'Hiệu suất Bộ giảm {weeks} tuần · Trung thành giảm nhẹ · Nguy cơ -20',
+      urgent: false, heatDrop: 20, cooldownKey: 'minor', cooldownWeeks: 2
+    },
+    press_attack: {
+      img: 'press_attack.png',
+      title: 'KHẨN CẤP: TẤN CÔNG CÁ NHÂN',
+      desc: 'Một kẻ quá khích lao vào tấn công {target} ngay giữa buổi họp báo. Vệ sĩ đã khống chế thủ phạm và đưa nạn nhân rời hiện trường cấp cứu.',
+      impact: '{severity} · Nguy cơ -45 · Cooldown 6 tuần',
+      urgent: true, heatDrop: 45, cooldownKey: 'major', cooldownWeeks: 6
+    },
+    hq_fire: {
+      img: 'hq_fire.png',
+      title: 'THẢM HỌA: CHÁY TRỤ SỞ',
+      desc: 'Đám cháy lớn bùng phát tại {building} trong đêm. Lực lượng cứu hỏa đã được huy động tối đa; toàn bộ chính quyền chuyển sang trạng thái khẩn cấp.',
+      impact: 'Uy tín & Ngân sách giảm mạnh · Nguy cơ -55 · Cooldown 6 tuần',
+      urgent: true, heatDrop: 55, cooldownKey: 'major', cooldownWeeks: 6
+    },
+    secret_warning: {
+      img: 'secret_warning.png',
+      title: 'BÁO CÁO AN NINH MẬT (MỐC {milestone})',
+      descByMilestone: {
+        30: 'Dư luận bắt đầu kích động, xuất hiện các nhóm tụ tập tự phát quanh khu vực chính phủ.',
+        60: 'Tình báo ghi nhận nguy cơ tấn công cá nhân nhằm vào Thủ tướng hoặc Bộ trưởng.',
+        85: 'Báo động đặc biệt: Nguy cơ bạo loạn đốt phá và ám sát rất cao trong tuần tới.'
+      },
+      impact: 'Cảnh báo sớm · Chỉ hiện 1 lần mỗi mốc',
+      urgent: false
+    }
+  };
+
+  // 3. State helpers
+  function getState() {
+    if (typeof window.state === 'object' && window.state) return window.state;
+    if (typeof state === 'object' && state) return state;
+    window.__ncbFallbackState = window.__ncbFallbackState || {};
+    return window.__ncbFallbackState;
+  }
+
+  function ensureFields() {
+    const s = getState();
+    if (typeof s.ncbV12ThreatHeat !== 'number') s.ncbV12ThreatHeat = 0;
+    if (!s.ncbV12Cooldowns) s.ncbV12Cooldowns = { minor: 0, major: 0 };
+    if (!s.ncbV12WarnedMilestones) s.ncbV12WarnedMilestones = { 30: false, 60: false, 85: false };
+    if (!s.ncbV12MinisterStatus) s.ncbV12MinisterStatus = {};
+    if (typeof s.ncbV12HospitalAlert !== 'boolean') s.ncbV12HospitalAlert = false;
+    return s;
+  }
+
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)));
+
+  function getApproval() {
+    const s = getState();
+    if (typeof s.publicSupport === 'number') return s.publicSupport;
+    if (typeof s.approval === 'number') return s.approval;
+    if (typeof s.trust === 'number') return s.trust;
+    return 50;
+  }
+
+  function applyStatDelta(delta) {
+    const s = getState();
+    if (delta.approval) {
+      if (typeof s.publicSupport === 'number') s.publicSupport = clamp(s.publicSupport + delta.approval, 0, 100);
+      else if (typeof s.approval === 'number') s.approval = clamp(s.approval + delta.approval, 0, 100);
+      else if (typeof s.trust === 'number') s.trust = clamp(s.trust + delta.approval, 0, 100);
+    }
+    if (delta.budget && typeof s.budget === 'number') s.budget = Math.max(0, Math.round(s.budget + delta.budget));
+    if (delta.loyalty && Array.isArray(s.ministers)) {
+      s.ministers.forEach(m => {
+        if (typeof m.loyalty === 'number') m.loyalty = clamp(m.loyalty + delta.loyalty, 0, 100);
+      });
+    }
+    if (delta.heat) addThreat(delta.heat);
+    if (typeof window.render === 'function') { try { window.render(); } catch (_) {} }
+    updateBadge();
+  }
+
+  function addThreat(delta) {
+    const s = ensureFields();
+    s.ncbV12ThreatHeat = clamp(s.ncbV12ThreatHeat + delta, 0, 100);
+    updateBadge();
+    return s.ncbV12ThreatHeat;
+  }
+
+  function setThreat(n) {
+    const s = ensureFields();
+    s.ncbV12ThreatHeat = clamp(Number(n) || 0, 0, 100);
+    updateBadge();
+    return s.ncbV12ThreatHeat;
+  }
+
+  function getThreat() {
+    return ensureFields().ncbV12ThreatHeat;
+  }
+
+  function updateBadge() {
+    const s = ensureFields();
+    let badge = document.getElementById('ncb-v12-threat-badge');
+    if (!badge) {
+      const anchor = document.querySelector('#ncb-v12-nav, .ncb-v12-toolbar, .ncb-nav, nav, header') || document.body;
+      badge = document.createElement('span');
+      badge.id = 'ncb-v12-threat-badge';
+      anchor.appendChild(badge);
+    }
+    const h = s.ncbV12ThreatHeat;
+    badge.className = h >= 85 ? 'lvl-crit' : h >= 60 ? 'lvl-high' : h >= 30 ? 'lvl-mid' : '';
+    badge.textContent = `Nguy cơ: ${h}/100`;
+
+    // Gắn nút ⚖️ PHIÊN TÒA cạnh nhãn Nguy cơ nếu NCBV11 có sẵn openCourtRoom
+    if (!document.getElementById('ncb-v12-court-btn') && window.NCBV11 && typeof window.NCBV11.openCourtRoom === 'function') {
+      const btn = document.createElement('button');
+      btn.id = 'ncb-v12-court-btn';
+      btn.type = 'button';
+      btn.textContent = '⚖️ PHIÊN TÒA';
+      btn.onclick = () => window.NCBV11.openCourtRoom();
+      badge.insertAdjacentElement('afterend', btn);
+    }
+  }
+
+  function pickMinisterTarget(hotspotHint) {
+    const s = getState();
+    const list = Array.isArray(s.ministers) && s.ministers.length ? s.ministers : [
+      { id: 'finance', name: 'Bộ trưởng Tài chính', role: 'Tài chính' },
+      { id: 'interior', name: 'Bộ trưởng Nội vụ', role: 'Nội vụ' },
+      { id: 'economy', name: 'Bộ trưởng Kinh tế', role: 'Kinh tế' },
+      { id: 'justice', name: 'Bộ trưởng Tư pháp', role: 'Tư pháp' }
+    ];
+    if (hotspotHint) {
+      const m = list.find(x => (x.role || '').toLowerCase().includes(hotspotHint) || (x.name || '').toLowerCase().includes(hotspotHint));
+      if (m) return m;
+    }
+    const scandal = list.find(x => x.hasScandal || x.scandal);
+    if (scandal && Math.random() < 0.65) return scandal;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function setNextWeekLocked(locked) {
+    document.querySelectorAll('#next-week, #btn-next-week, .btn-next-week, button[data-action="next-week"]').forEach(btn => {
+      btn.disabled = locked;
+      btn.style.opacity = locked ? '0.45' : '';
+    });
+  }
+
+  function closePopup() {
+    const old = document.getElementById('ncb-v12-event-overlay');
+    if (old) old.remove();
+    setNextWeekLocked(false);
+    if (window.NCBV12Audio) window.NCBV12Audio.stop();
+  }
+
+  function showPopup(eventKey, opts) {
+    opts = opts || {};
+    const s = ensureFields();
+    const def = EVENTS[eventKey];
+    if (!def) return;
+
+    closePopup();
+    setNextWeekLocked(true);
+
+    const isPM = opts.targetType !== 'minister';
+    const targetObj = isPM ? { name: 'Thủ tướng' } : (opts.minister || pickMinisterTarget(opts.hotspotHint));
+    const targetName = isPM ? 'Thủ tướng' : (targetObj.name || targetObj.role || 'Bộ trưởng');
+    const weeks = opts.weeks || (1 + Math.floor(Math.random() * 2));
+    const severityText = opts.severity || (isPM ? 'Nhập viện khẩn cấp' : 'Nguy kịch / xem xét từ chức');
+    const building = isPM ? 'Phủ Thủ tướng' : `Trụ sở ${targetObj.role || 'Bộ chủ quản'}`;
+    const milestone = opts.milestone || 30;
+
+    const title = def.title.replace('{milestone}', milestone);
+    const desc = def.descByMilestone
+      ? def.descByMilestone[milestone]
+      : def.desc.replace('{target}', targetName).replace('{building}', building);
+    const impact = def.impact.replace('{weeks}', weeks).replace('{severity}', severityText);
+
+    const overlay = document.createElement('div');
+    overlay.id = 'ncb-v12-event-overlay';
+
+    const card = document.createElement('div');
+    card.id = 'ncb-v12-event-card';
+    if (def.urgent) card.classList.add('urgent');
+
+    card.innerHTML = `
+      <div class="ncb-v12-img-wrap">
+        <img src="${IMG_BASE + def.img}" alt="${title}">
+      </div>
+      <div class="ncb-v12-caption-bar">
+        <h3 class="ncb-v12-title">${title}</h3>
+        <p class="ncb-v12-desc">${desc}</p>
+        <span class="ncb-v12-impact">${impact}</span>
+      </div>
+      <div class="ncb-v12-actions" id="ncb-v12-action-row"></div>
+    `;
+
+    const actionRow = card.querySelector('#ncb-v12-action-row');
+    if (eventKey === 'secret_warning') {
+      const btnOk = document.createElement('button');
+      btnOk.className = 'ncb-v12-btn primary';
+      btnOk.textContent = 'Đã nắm tình hình';
+      btnOk.onclick = closePopup;
+      actionRow.appendChild(btnOk);
+    } else {
+      if (def.heatDrop) addThreat(-def.heatDrop);
+      if (def.cooldownKey) s.ncbV12Cooldowns[def.cooldownKey] = def.cooldownWeeks;
+      if (eventKey === 'hq_fire') applyStatDelta({ approval: -8, budget: -120 });
+      else if (eventKey === 'riot_stones') applyStatDelta({ approval: -4 });
+      else if (eventKey === 'car_paint') applyStatDelta({ approval: -2, loyalty: -3 });
+
+      const btn1 = document.createElement('button');
+      btn1.className = 'ncb-v12-btn primary';
+      btn1.textContent = '1. Vào viện thăm & tăng an ninh';
+      btn1.onclick = () => {
+        applyStatDelta({ budget: -50, loyalty: 6, heat: -10 });
+        closePopup();
+      };
+
+      const btn2 = document.createElement('button');
+      btn2.className = 'ncb-v12-btn danger';
+      btn2.textContent = '2. Họp báo cứng rắn / truy quét';
+      btn2.onclick = () => {
+        applyStatDelta({ approval: 3, heat: 6 });
+        if (eventKey === 'press_attack' && window.NCBV11 && typeof window.NCBV11.triggerAttackInPress === 'function') {
+          try { window.NCBV11.triggerAttackInPress(); } catch (_) {}
+        }
+        closePopup();
+      };
+
+      const btn3 = document.createElement('button');
+      btn3.className = 'ncb-v12-btn';
+      btn3.textContent = '3. Tạm quyền / chấp nhận từ chức';
+      btn3.onclick = () => {
+        applyStatDelta({ approval: -3, heat: -6 });
+        closePopup();
+      };
+
+      actionRow.append(btn1, btn2, btn3);
+    }
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    if (window.NCBV12Audio) {
+      if (eventKey === 'press_attack') window.NCBV12Audio.play('queen');
+      else if (eventKey === 'hq_fire') window.NCBV12Audio.play('cathedral');
+      else window.NCBV12Audio.play('storm');
+    }
+  }
+
+  function showSummonsPopup(latestCase) {
+    if (document.getElementById('ncb-v12-event-overlay')) return;
+    const ministerName =
+      (latestCase && (latestCase.ministerName || latestCase.name || latestCase.target)) ||
+      'Bộ trưởng liên quan';
+
+    const overlay = document.createElement('div');
+    overlay.id = 'ncb-v12-event-overlay';
+    overlay.innerHTML = `
+      <div id="ncb-v12-event-card" class="urgent">
+        <div class="ncb-v12-caption-bar">
+          <h3 class="ncb-v12-title">⚖️ TRÁT HẦU TÒA KHẨN CẤP</h3>
+          <p class="ncb-v12-desc">
+            Tòa án vừa gửi trát yêu cầu <b>Thủ tướng</b> trực tiếp có mặt để hỏi đáp liên quan đến vụ chạy án bất thành của <b>${ministerName}</b>.
+          </p>
+          <span class="ncb-v12-impact">Phiên tòa bắt buộc · Có thể ảnh hưởng trực tiếp tới uy tín Nội các</span>
+        </div>
+        <div class="ncb-v12-actions">
+          <button class="ncb-v12-btn danger" id="ncb-go-court-now">Vào phòng xử án ngay</button>
+          <button class="ncb-v12-btn" id="ncb-go-court-later">Đọc sau (giữ trát)</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    document.getElementById('ncb-go-court-now').onclick = () => {
+      overlay.remove();
+      if (window.NCBV11 && typeof window.NCBV11.openCourtRoom === 'function') window.NCBV11.openCourtRoom();
+    };
+    document.getElementById('ncb-go-court-later').onclick = () => overlay.remove();
+  }
+
+  function rollWeeklyEvent(ctx) {
+    ctx = ctx || {};
+    const s = ensureFields();
+    if (s.ncbV12Cooldowns.minor > 0) s.ncbV12Cooldowns.minor--;
+    if (s.ncbV12Cooldowns.major > 0) s.ncbV12Cooldowns.major--;
+
+    const approval = getApproval();
+    if (approval < 40) addThreat(6 + Math.floor(Math.random() * 5));
+    else if (approval >= 60 && !ctx.highTension) addThreat(-8);
+    if (ctx.highTension) addThreat(8);
+
+    const h = s.ncbV12ThreatHeat;
+    const minorReady = s.ncbV12Cooldowns.minor === 0;
+    const majorReady = s.ncbV12Cooldowns.major === 0;
+    const chooseTarget = (mc) => (Math.random() < mc ? 'minister' : 'pm');
+    let triggeredKey = null, targetType = 'pm';
+
+    if (h >= 100 && majorReady) {
+      triggeredKey = Math.random() < 0.5 ? 'hq_fire' : 'press_attack';
+      targetType = chooseTarget(0.35);
+    } else if (h >= 85) {
+      if (majorReady && Math.random() < 0.25) { triggeredKey = 'hq_fire'; targetType = chooseTarget(0.35); }
+      else if (majorReady && Math.random() < 0.20) { triggeredKey = 'press_attack'; targetType = chooseTarget(0.35); }
+    } else if (h >= 60) {
+      if (majorReady && Math.random() < 0.20) { triggeredKey = 'press_attack'; targetType = chooseTarget(0.45); }
+      else if (minorReady && Math.random() < 0.35) { targetType = chooseTarget(0.45); triggeredKey = targetType === 'minister' ? 'car_paint' : 'riot_stones'; }
+    } else if (h >= 30 && minorReady && Math.random() < (0.25 + (ctx.inPressBriefing ? 0.10 : 0))) {
+      targetType = chooseTarget(0.60);
+      triggeredKey = targetType === 'minister' ? 'car_paint' : 'riot_stones';
+    }
+
+    if (triggeredKey) {
+      showPopup(triggeredKey, { targetType, hotspotHint: ctx.hotspotHint });
+      return triggeredKey;
+    }
+    for (const m of [85, 60, 30]) {
+      if (h >= m && !s.ncbV12WarnedMilestones[m]) {
+        s.ncbV12WarnedMilestones[m] = true;
+        showPopup('secret_warning', { milestone: m });
+        return `warning_${m}`;
+      }
+    }
+    return null;
+  }
+
+  // 4. Audio Manager V12 (1 nút duy nhất, tự bắt & tạm dừng mọi new Audio() cũ)
+  const oldAudios = new Set();
+  const origPlay = HTMLMediaElement.prototype.play;
+  let currentKey = null, currentAudio = null, fadeTimer = null, activeEventLock = false;
+  const savedOldState = new Map();
+
+  HTMLMediaElement.prototype.play = function () {
+    if (this.tagName === 'AUDIO' && !this.dataset.ncbV12) {
+      oldAudios.add(this);
+      if (activeEventLock || (currentAudio && !currentAudio.paused)) {
+        this.pause();
+        return Promise.resolve();
+      }
+    }
+    return origPlay.apply(this, arguments);
+  };
+
+  const TRACKS = {
+    queen:     { file: 'queen_of_the_night.mp3', vol: 0.72, loop: false },
+    waltz:     { file: 'waltz_no2.mp3',          vol: 0.38, loop: true  },
+    cathedral: { file: 'the_cathedral.mp3',      vol: 0.65, loop: true  },
+    storm:     { file: 'the_storm.mp3',          vol: 0.50, loop: true  }
+  };
+  const pool = {};
+  Object.entries(TRACKS).forEach(([k, cfg]) => {
+    const a = new Audio('audio/v12/' + cfg.file);
+    a.loop = cfg.loop; a.volume = 0; a.preload = 'metadata'; a.dataset.ncbV12 = '1';
+    pool[k] = a;
+  });
+
+  function suspendOld() {
+    document.querySelectorAll('audio').forEach(el => { if (!el.dataset.ncbV12) oldAudios.add(el); });
+    oldAudios.forEach(el => {
+      if (!savedOldState.has(el)) savedOldState.set(el, { volume: el.volume, wasPlaying: !el.paused && !el.ended });
+      if (!el.paused) { try { el.pause(); } catch (_) {} }
+    });
+  }
+  function restoreOld() {
+    savedOldState.forEach((info, el) => {
+      try {
+        el.volume = info.volume;
+        if (info.wasPlaying) origPlay.call(el).catch(() => {});
+      } catch (_) {}
+    });
+    savedOldState.clear();
+  }
+  function fadeVol(audio, target, ms, done) {
+    if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+    const steps = 14, start = audio.volume, diff = target - start;
+    let i = 0;
+    fadeTimer = setInterval(() => {
+      i++;
+      audio.volume = Math.max(0, Math.min(1, start + (diff * i) / steps));
+      if (i >= steps) { clearInterval(fadeTimer); fadeTimer = null; if (done) done(); }
+    }, Math.max(20, Math.round(ms / steps)));
+  }
+
+  window.NCBV12Audio = {
+    play: (key) => {
+      const cfg = TRACKS[key], next = pool[key];
+      if (!cfg || !next) return;
+      activeEventLock = true;
+      suspendOld();
+      const startNext = () => {
+        currentKey = key; currentAudio = next;
+        next.currentTime = 0; next.volume = 0;
+        origPlay.call(next).then(() => fadeVol(next, cfg.vol, 450)).catch(() => {});
+        if (!cfg.loop) {
+          next.onended = () => { if (currentKey === key) { window.NCBV12Audio.stop(); } };
+        }
+      };
+      if (currentAudio && currentAudio !== next && !currentAudio.paused) {
+        const prev = currentAudio;
+        fadeVol(prev, 0, 300, () => { prev.pause(); startNext(); });
+      } else {
+        startNext();
+      }
+    },
+    stop: () => {
+      activeEventLock = false;
+      const prev = currentAudio;
+      currentKey = null; currentAudio = null;
+      if (prev && !prev.paused) fadeVol(prev, 0, 350, () => { prev.pause(); prev.currentTime = 0; restoreOld(); });
+      else restoreOld();
+    }
+  };
+
+  // 5. Tự theo dõi hàng đợi tòa án để bật popup TRÁT HẦU TÒA
+  let lastCourtCount = -1;
+  setInterval(() => {
+    try {
+      const s = (typeof window.state === 'object' && window.state)
+        || JSON.parse(localStorage.getItem('noi_cac_bong_dem_save_v1') || '{}');
+      const q = Array.isArray(s.ncbV11CourtQueue) ? s.ncbV11CourtQueue : [];
+      if (lastCourtCount === -1) { lastCourtCount = q.length; return; }
+      if (q.length > lastCourtCount) {
+        showSummonsPopup(q[q.length - 1]);
+        addThreat(25);
+      }
+      lastCourtCount = q.length;
+    } catch (_) {}
+  }, 1500);
+
+  // Xuất API
+  window.NCBV12 = {
+    __pureJsLoaded: true,
+    getThreat, setThreat, addThreat, rollWeeklyEvent, closePopup,
+    onHarshDecision: () => addThreat(12),
+    onConcessionSuccess: () => addThreat(-12),
+    onScandalExposed: () => addThreat(25),
+    testEvent: (key, targetType = 'minister', milestone = 60) => showPopup(key, { targetType, milestone }),
+    testSummons: (name = 'Bộ trưởng Tư pháp') => showSummonsPopup({ ministerName: name })
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', updateBadge);
+  else updateBadge();
+
+  console.log('[NCB V12.0] Pure JS Threat Heat, Audio Manager & Court Summons loaded.');
+})();
