@@ -1676,8 +1676,8 @@
   const gameCanvas = document.getElementById('gameCanvas');
   const wrapper = document.getElementById('canvasWrapper');
   if (!S || !gameCanvas || !wrapper || window.NCBCabinet3D?.initialized || window.NCBCabinet3D?.status === 'loading') return;
-  window.NCBCabinet3D = { status: 'loading', version: '1.0' };
-  if (window.NCBV9Patch) window.NCBV9Patch.version = '9.3.1';
+  window.NCBCabinet3D = { status: 'loading', version: '1.1' };
+  if (window.NCBV9Patch) window.NCBV9Patch.version = '9.4';
 
   const FACTION = {
     economy: { name: 'Kinh tế', color: 0xe6b84f, css: '#e6b84f' },
@@ -1712,16 +1712,27 @@
     #ncbCabinet3DStage{position:absolute;inset:0;z-index:4;overflow:hidden;background:#160d08;display:none;touch-action:none}
     #ncbCabinet3DStage.ncb3d-active{display:block}#ncbCabinet3DStage::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 48% 44%,transparent 52%,rgba(8,4,2,.22) 100%)}
     #ncbCabinet3DStage canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
-    #ncbCabinet3DControls{position:absolute;right:12px;top:12px;z-index:18;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 24px);pointer-events:none}
+    #ncbCabinet3DControls{position:absolute;right:8px;top:8px;z-index:18;display:flex;flex-wrap:nowrap;gap:4px;align-items:center;max-width:calc(100% - 16px);padding:4px;background:rgba(19,12,8,.82);border:1px solid rgba(178,135,72,.56);border-radius:6px;backdrop-filter:blur(3px);pointer-events:none}
     #ncbCabinet3DControls button,#ncbCabinet3DControls span{pointer-events:auto}
-    #ncbCabinet3DControls button{border:1px solid rgba(232,190,120,.7);background:rgba(31,20,13,.84);color:#f8e7c9;padding:6px 9px;border-radius:5px;font:12px 'Chakra Petch',Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 3px 10px #0005}
-    #ncbCabinet3DControls button.active{background:linear-gradient(#a87436,#67401e);border-color:#ffe0a3;color:#fff7e8}
-    #ncbCabinet3DControls .ncb3d-help{font:11px Arial,sans-serif;color:#f4e3c8;background:rgba(25,16,10,.72);padding:6px 8px;border-radius:4px}
+    #ncbCabinet3DControls button{border:1px solid rgba(174,133,78,.58);background:rgba(35,24,16,.92);color:#ead8b9;padding:5px 8px;border-radius:4px;font:11px 'Chakra Petch',Arial,sans-serif;letter-spacing:.025em;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px #0006}
+    #ncbCabinet3DControls button.active{background:linear-gradient(#81582d,#49301c);border-color:#cba76c;color:#fff0d5}
+    #ncbCabinet3DControls .ncb3d-help{font:10px Arial,sans-serif;color:#ddc9a5;background:rgba(16,11,8,.82);padding:5px 7px;border-radius:4px;white-space:nowrap}
     #ncbCabinet3DLoadError{position:absolute;inset:auto 12px 12px 12px;z-index:25;background:#3d2418;color:#ffe5c2;border:1px solid #d6a45c;padding:8px 10px;font:12px Arial,sans-serif;display:none}
     #gameCanvas.ncb3d-hidden{opacity:0!important;pointer-events:none!important}
-    @media(max-width:700px){#ncbCabinet3DControls{right:6px;top:6px;gap:4px}#ncbCabinet3DControls button{font-size:10px;padding:5px 6px}#ncbCabinet3DControls .ncb3d-help{display:none}}
+    @media(max-width:700px){#ncbCabinet3DControls{right:5px;top:5px;gap:3px;padding:3px}#ncbCabinet3DControls button{font-size:9px;padding:4px 5px}#ncbCabinet3DControls .ncb3d-help{display:none}}
   `;
   document.head.appendChild(css);
+  const cabinetUiStyle=document.createElement('style');
+  cabinetUiStyle.id='ncbCabinet3DUiPolish';
+  cabinetUiStyle.textContent=`
+    #btnAntiCorruption{display:none!important}
+    #actionBarMobile{display:flex!important;justify-content:center!important;align-items:center!important;flex-wrap:wrap!important;gap:7px!important;margin:7px auto!important;padding:0 8px!important;width:100%!important}
+    #actionBarMobile button{flex:0 1 auto!important;min-height:38px!important;padding:6px 11px!important;font-size:clamp(11px,1.05vw,15px)!important;line-height:1.15!important;white-space:nowrap!important;letter-spacing:.025em!important;box-shadow:0 3px 8px rgba(0,0,0,.28)!important}
+    @media(max-width:700px){#actionBarMobile{gap:5px!important}#actionBarMobile button{flex:1 1 calc(50% - 6px)!important;min-height:35px!important;padding:6px 7px!important;font-size:11px!important;white-space:normal!important}}
+  `;
+  document.head.appendChild(cabinetUiStyle);
+
+
 
   const stage = document.createElement('div');
   stage.id = 'ncbCabinet3DStage';
@@ -1770,19 +1781,19 @@
     THREE_REF = THREE;
     const T = THREE;
     renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.matchMedia('(max-width: 700px)').matches ? 1.15 : 1.45));
     renderer.setSize(wrapper.clientWidth || 960, wrapper.clientHeight || 540);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 0.94;
     if ('outputEncoding' in renderer) renderer.outputEncoding = T.sRGBEncoding;
     renderer.domElement.setAttribute('aria-label', 'Phòng họp Nội các 3D');
     stage.insertBefore(renderer.domElement, stage.firstChild);
 
     scene = new T.Scene();
     scene.background = new T.Color(0x120b07);
-    scene.fog = new T.FogExp2(0x1b1009, 0.011);
+    scene.fog = new T.FogExp2(0x1b1009, 0.015);
     camera = new T.PerspectiveCamera(50, 1, 0.08, 100);
     raycaster = new T.Raycaster();
     target = new T.Vector3(0, 1.05, -1.15);
@@ -1791,12 +1802,15 @@
 
     const mat = (color, roughness = .62, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness, flatShading: true });
     const M = {
-      darkWood: mat(0x2b190f, .78), wood: mat(0x56311f, .58), woodLight: mat(0x87502f, .5), trim: mat(0xb8924a, .48, .18),
-      wall: mat(0x76583f, .92), wallLight: mat(0xb18e69, .92), ceiling: mat(0x302116, .9), floor: mat(0x765035, .58),
-      carpet: mat(0x172942, .96), carpetGold: mat(0xb8924a, .56, .18), brass: mat(0xb8924a, .38, .55),
-      black: mat(0x151515, .5), metal: mat(0x9a9fa5, .4, .55), cream: mat(0xd8cbb6, .84), glass: new T.MeshStandardMaterial({ color: 0x638d9a, emissive: 0x102630, transparent: true, opacity: .42, roughness: .22, metalness: .08 }),
-      screen: new T.MeshStandardMaterial({ color: 0x05080c, emissive: 0x0b1c30, emissiveIntensity: .42, roughness: .38 }),
-      plant: mat(0x356b43, .95), plantLight: mat(0x57945a, .9)
+      darkWood: mat(0x29170f, .78), wood: mat(0x56331f, .48),
+      woodLight: new T.MeshPhysicalMaterial({ color: 0x875633, roughness: .36, metalness: .055, clearcoat: .28, clearcoatRoughness: .34, flatShading: true }),
+      trim: mat(0xa78043, .32, .34), wall: mat(0x6e5037, .94), wallLight: mat(0x967654, .9),
+      ceiling: mat(0x261910, .94), floor: mat(0x5e412c, .56),
+      carpet: mat(0x172942, .94), carpetGold: mat(0xa98247, .42, .25), brass: mat(0xa98247, .3, .68),
+      black: mat(0x12100e, .5), metal: mat(0x898681, .36, .62), cream: mat(0xc9b895, .86),
+      glass: new T.MeshStandardMaterial({ color: 0x4f707b, emissive: 0x091a20, transparent: true, opacity: .46, roughness: .24, metalness: .1 }),
+      screen: new T.MeshStandardMaterial({ color: 0x05080c, emissive: 0x0b1c30, emissiveIntensity: .35, roughness: .38 }),
+      plant: mat(0x2e5b39, .96), plantLight: mat(0x4c7d4b, .92)
     };
     const box = (p, w, h, d, material, x, y, z, cast = true) => {
       const o = new T.Mesh(new T.BoxGeometry(w, h, d), material);
@@ -1814,17 +1828,17 @@
 
     function makeWoodTexture() {
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-      const g = c.getContext('2d'); g.fillStyle = '#68442e'; g.fillRect(0,0,512,512);
+      const g = c.getContext('2d'); g.fillStyle = '#513321'; g.fillRect(0,0,512,512);
       for (let row=0; row<8; row++) {
-        const y=row*64; g.fillStyle = row%2 ? '#704a31' : '#765036'; g.fillRect(0,y,512,62);
-        g.strokeStyle='rgba(30,15,8,.42)';g.lineWidth=2;g.strokeRect(0,y,512,62);
-        for(let x=(row%2)*64;x<512;x+=128){g.strokeStyle='rgba(25,12,5,.32)';g.lineWidth=1;g.strokeRect(x,y,126,62);}
-        for(let k=0;k<28;k++){const x=Math.random()*512,yy=y+Math.random()*62;g.fillStyle=`rgba(210,155,100,${Math.random()*.12})`;g.fillRect(x,yy,20+Math.random()*70,1+Math.random()*2);}
+        const y=row*64; g.fillStyle = row%2 ? '#5d3c27' : '#68452d'; g.fillRect(0,y,512,62);
+        g.strokeStyle='rgba(15,7,3,.55)';g.lineWidth=2;g.strokeRect(0,y,512,62);
+        for(let x=(row%2)*64;x<512;x+=128){g.strokeStyle='rgba(15,7,3,.42)';g.lineWidth=1;g.strokeRect(x,y,126,62);}
+        for(let k=0;k<28;k++){const x=Math.random()*512,yy=y+Math.random()*62;g.fillStyle=`rgba(210,155,100,${Math.random()*.10})`;g.fillRect(x,yy,20+Math.random()*70,1+Math.random()*2);}
       }
       const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,5);tex.anisotropy=4;if('encoding'in tex)tex.encoding=T.sRGBEncoding;return tex;
     }
     const woodTex = makeWoodTexture();
-    const floorMat = new T.MeshStandardMaterial({ map: woodTex, color: 0xb09080, roughness: .62, metalness: .015 });
+    const floorMat = new T.MeshPhysicalMaterial({ map: woodTex, color: 0x94785e, roughness: .46, metalness: .045, clearcoat: .16, clearcoatRoughness: .46 });
 
     // Sàn, trần và các phào kiến trúc.
     const floor = new T.Mesh(new T.PlaneGeometry(18, 22), floorMat); floor.rotation.x = -Math.PI/2; floor.position.set(0,0,.3); floor.receiveShadow=true; roomRoot.add(floor);
@@ -1885,8 +1899,8 @@
       box(g,.09,3.1,.12,M.woodLight,-.92,0,.2,false);box(g,.09,3.1,.12,M.woodLight,.92,0,.2,false);
       box(g,.07,3.1,.12,M.woodLight,0,0,.21,false);box(g,1.86,.07,.12,M.woodLight,0,-.18,.21,false);
       // Mảng trời sáng, mây và hàng cây ngoài cửa.
-      const sky=new T.Mesh(new T.PlaneGeometry(1.82,3.05),new T.MeshBasicMaterial({color:0x91d3ec}));sky.position.set(0,0,.11);g.add(sky);
-      const cloudMat=new T.MeshBasicMaterial({color:0xf7f2da});[-.48,.3].forEach((cx,i)=>box(g,.48,.1,.015,cloudMat,cx,.72-i*.25,.16,false));
+      const sky=new T.Mesh(new T.PlaneGeometry(1.82,3.05),new T.MeshBasicMaterial({color:0x7baabd}));sky.position.set(0,0,.11);g.add(sky);
+      const cloudMat=new T.MeshBasicMaterial({color:0xe3d7bf});[-.48,.3].forEach((cx,i)=>box(g,.48,.1,.015,cloudMat,cx,.72-i*.25,.16,false));
       const treeMat=mat(0x4a8d5b,.95),treeLight=mat(0x6eaa62,.95);
       for(let i=0;i<5;i++){box(g,.36,.65,.06,treeMat,-.8+i*.4,-1.18,.17,false);sphere(g,.24,treeLight,-.8+i*.4,-.8,.18,7,5);}
       box(g,2.12,.12,.2,M.woodLight,0,1.78,.12,false);
@@ -1907,7 +1921,7 @@
       const g=group(roomRoot,side*8.42,3.65,z);
       box(g,.12,.55,.12,M.brass,0,0,0,false);box(g,.22,.08,.22,M.trim,0,.32,0,false);
       const lamp=sphere(g,.13,mat(0xffe5a5,.25,.05),0,.12,.12,8,6);
-      const light=new T.PointLight(0xffd18a,.6,5,2);light.position.set(-side*.15,.12,.28);g.add(light);
+      const light=new T.PointLight(0xffc878,.34,5,2);light.position.set(-side*.15,.12,.28);g.add(light);
     }
     [-7.9,-3.2,2.1,7.4].forEach(z=>{sconce(-1,z);sconce(1,z);});
 
@@ -1957,24 +1971,82 @@
     // Bảng tên trên bàn chủ tọa.
     function textSprite(text, accent, w=512, h=112) {
       const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
-      g.fillStyle='rgba(20,13,9,.92)';g.fillRect(4,4,w-8,h-8);g.strokeStyle=accent;g.lineWidth=6;g.strokeRect(7,7,w-14,h-14);
-      g.font='bold 38px Arial';g.fillStyle='#fff4df';g.textAlign='center';g.textBaseline='middle';g.fillText(String(text||'').slice(0,36),w/2,h/2);
+      g.fillStyle='rgba(14,10,7,.94)';g.fillRect(4,4,w-8,h-8);g.strokeStyle=accent;g.lineWidth=5;g.strokeRect(7,7,w-14,h-14);
+      let label=String(text||'').slice(0,34),font=38;g.font=`bold ${font}px Arial`;
+      while(g.measureText(label).width>w-34&&font>18){font-=2;g.font=`bold ${font}px Arial`;}
+      g.fillStyle='#f6e7cf';g.textAlign='center';g.textBaseline='middle';g.fillText(label,w/2,h/2);
       const tex=new T.CanvasTexture(c);if('encoding'in tex)tex.encoding=T.sRGBEncoding;
-      const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sp.scale.set(w/h*.42,.42,1);sp.renderOrder=10;return sp;
+      const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));sp.scale.set(w/h*.42,.42,1);sp.renderOrder=10;return sp;
+    }
+    function ministerNameTag(text,accent){
+      const c=document.createElement('canvas');c.width=512;c.height=76;const g=c.getContext('2d');
+      g.fillStyle='rgba(12,8,6,.94)';g.fillRect(3,3,506,70);g.strokeStyle=accent;g.lineWidth=5;g.strokeRect(6,6,500,64);
+      let label=String(text||'BỘ TRƯỞNG').trim().toUpperCase().slice(0,26),font=31;g.font=`bold ${font}px Arial`;
+      while(g.measureText(label).width>472&&font>17){font-=1;g.font=`bold ${font}px Arial`;}
+      g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f7ead4';g.fillText(label,256,39);
+      const tex=new T.CanvasTexture(c);if('encoding'in tex)tex.encoding=T.sRGBEncoding;
+      const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false}));sp.scale.set(1.02,.152,1);sp.renderOrder=10;return sp;
     }
     const pmSign=textSprite('THỦ TƯỚNG','#e5bd6b',512,100);pmSign.position.set(0,1.5,6.18);roomRoot.add(pmSign);
 
-    // Ánh sáng ban ngày, đèn chiếu và vùng sáng dịu như file tham chiếu.
-    scene.add(new T.HemisphereLight(0xffd9b0,0x2a160a,.55));scene.add(new T.AmbientLight(0x3a2214,.5));
-    const sun=new T.DirectionalLight(0xffdcae,3.0);sun.position.set(-5,10,5);sun.target.position.set(0,0,-1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.bias=-.0004;scene.add(sun,sun.target);
-    [-5,0,5].forEach(x=>{const sp=new T.SpotLight(0xffd49a,.38,16,.75,.6,1.2);sp.position.set(x,6.6,-1.8);sp.target.position.set(x*.7,0,-1);scene.add(sp,sp.target);});
+    // Ánh sáng điện ảnh: nguồn nắng chính từ cửa sổ bên phải, vùng tối ấm và tương phản rõ.
+    scene.add(new T.HemisphereLight(0xffd9b0,0x24150b,.44));
+    scene.add(new T.AmbientLight(0x3a2214,.30));
+    const sunDirection=new T.Vector3(-16,-9,-3).normalize();
+    const sun=new T.DirectionalLight(0xffd6a0,2.75);
+    sun.position.copy(new T.Vector3(0,0,-1).addScaledVector(sunDirection,-32));sun.target.position.set(0,.15,-1.2);sun.castShadow=true;
+    const shadowRes=window.matchMedia('(max-width: 700px)').matches?1024:2048;
+    sun.shadow.mapSize.set(shadowRes,shadowRes);
+    sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;
+    sun.shadow.camera.near=.5;sun.shadow.camera.far=42;sun.shadow.bias=-.00045;sun.shadow.normalBias=.018;
+    scene.add(sun,sun.target);
+    [-5,0,5].forEach(x=>{const sp=new T.SpotLight(0xffd39a,.18,15,.78,.72,1.4);sp.position.set(x,6.4,-1.8);sp.target.position.set(x*.65,.15,-1.4);sp.castShadow=false;scene.add(sp,sp.target);});
 
-    // Hạt bụi nhỏ trong vùng nắng.
-    const dustCount=240, positions=new Float32Array(dustCount*3);
-    for(let i=0;i<dustCount;i++){positions[i*3]=(Math.random()-.5)*14;positions[i*3+1]=Math.random()*5.8+.2;positions[i*3+2]=(Math.random()-.5)*16;}
-    const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(positions,3));
-    const dm=new T.PointsMaterial({color:0xd9aa70,size:.028,transparent:true,opacity:.28,depthWrite:false});dust=new T.Points(dg,dm);roomRoot.add(dust);
+    // Tia nắng có hướng đi qua cửa sổ bên phải, dựng bằng geometry + gradient màu.
+    const beamWindows=[-6.4,-1.2,4.0];
+    const sunBeams=new T.Group();roomRoot.add(sunBeams);
+    beamWindows.forEach(zc=>{
+      const half=.82,yTop=5.12,yBottom=1.95,xWindow=8.2;
+      const windowCorners=[new T.Vector3(xWindow,yBottom,zc-half),new T.Vector3(xWindow,yBottom,zc+half),new T.Vector3(xWindow,yTop,zc+half),new T.Vector3(xWindow,yTop,zc-half)];
+      const floorCorners=windowCorners.map(p=>{const t=(.035-p.y)/sunDirection.y;return p.clone().addScaledVector(sunDirection,t);});
+      const vertices=[],colors=[],indices=[];
+      windowCorners.forEach(p=>{vertices.push(p.x,p.y,p.z);colors.push(.15,.112,.068);});
+      floorCorners.forEach(p=>{vertices.push(p.x,p.y,p.z);colors.push(.018,.012,.007);});
+      for(let i=0;i<4;i++){const j=(i+1)%4;indices.push(i,j,j+4,i,j+4,i+4);}
+      const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));geom.setIndex(indices);geom.computeVertexNormals();
+      const shaft=new T.Mesh(geom,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));shaft.renderOrder=1;sunBeams.add(shaft);
+    });
 
+    // Vệt phản chiếu mềm; bề mặt gỗ dùng clearcoat và vệt sáng đổi nhẹ theo góc camera.
+    const reflectCanvas=document.createElement('canvas');reflectCanvas.width=256;reflectCanvas.height=256;
+    const rg=reflectCanvas.getContext('2d'),grad=rg.createRadialGradient(128,128,8,128,128,126);
+    grad.addColorStop(0,'rgba(255,216,155,.34)');grad.addColorStop(.42,'rgba(255,194,120,.16)');grad.addColorStop(1,'rgba(255,180,95,0)');
+    rg.fillStyle=grad;rg.fillRect(0,0,256,256);const reflectTex=new T.CanvasTexture(reflectCanvas);if('encoding'in reflectTex)reflectTex.encoding=T.sRGBEncoding;
+    const reflectionPlanes=[];
+    function addReflection(x,z,w,d,opacity,rotation=0,y=.025){
+      const material=new T.MeshBasicMaterial({map:reflectTex,color:0xffd9a2,transparent:true,opacity,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
+      const p=new T.Mesh(new T.PlaneGeometry(w,d),material);p.rotation.x=-Math.PI/2;p.rotation.z=rotation;p.position.set(x,y,z);p.renderOrder=2;roomRoot.add(p);reflectionPlanes.push({mesh:p,base:opacity,phase:Math.random()*6.28});return p;
+    }
+    addReflection(-2.6,-2.0,4.4,5.6,.13,-.16,.026);
+    addReflection(-3.75,1.1,1.45,4.3,.075,-.24,.026);
+    addReflection(-.4,-3.9,5.2,.82,.065,-.04,1.012);
+    addReflection(-4.02,-.45,.82,4.6,.055,-.02,1.012);
+    addReflection(4.02,-.35,.82,4.2,.045,.025,1.012);
+
+    // Hạt bụi dùng shader: chỉ hiện rõ khi nằm trong vùng tia nắng.
+    const dustCount=window.matchMedia('(max-width: 700px)').matches?420:1100;
+    const dustPositions=new Float32Array(dustCount*3),dustSeeds=new Float32Array(dustCount);
+    for(let i=0;i<dustCount;i++){dustPositions.set([Math.random()*14-7,.25+Math.random()*5,-8.8+Math.random()*17.6],i*3);dustSeeds[i]=Math.random();}
+    const dustGeometry=new T.BufferGeometry();dustGeometry.setAttribute('position',new T.BufferAttribute(dustPositions,3));dustGeometry.setAttribute('seed',new T.BufferAttribute(dustSeeds,1));
+    const dustMaterial=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      uniforms:{uT:{value:0},uS:{value:renderer.domElement.height/1.04},uD:{value:sunDirection},uW:{value:beamWindows}},
+      vertexShader:`uniform float uT,uS;uniform vec3 uD;uniform float uW[3];attribute float seed;varying float vA;
+        void main(){vec3 p=position;float t=uT;p.y=mod(p.y-t*(.025+seed*.045),5.25);p.x+=sin(t*.25+seed*40.)*.28+sin(t*.6+seed*9.)*.10;p.z+=cos(t*.21+seed*25.)*.24;p.y+=sin(t*.5+seed*13.)*.07;
+        float k=(8.18-p.x)/uD.x;vec3 h=p+uD*k;float hm=step(1.85,h.y)*step(h.y,5.15),wm=0.;for(int i=0;i<3;i++){wm=max(wm,1.-smoothstep(.54,.94,abs(h.z-uW[i])));}float bm=hm*wm*step(p.x,8.18);
+        vA=bm*(.34+.48*(.5+.5*sin(t*1.7+seed*60.)));vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=max(1.25,uS*(.009+seed*.015)*(1.+bm*.5)/(-mv.z));gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=1.-smoothstep(.12,.5,d);gl_FragColor=vec4(1.,.84,.61,a*a*vA);}`
+    });
+    dust=new T.Points(dustGeometry,dustMaterial);dust.frustumCulled=false;roomRoot.add(dust);let lightTime=0;
     // Bố trí 14 ghế: 6 ghế cạnh đáy chữ U, 4 ghế mỗi cánh.
     const seatDefs=[];
     [-3.35,-2.0,-.67,.67,2.0,3.35].forEach((x,i)=>seatDefs.push({x,z:-5.18,yaw:0,side:'back',slot:i}));
@@ -2007,8 +2079,9 @@
     function buildNPC(m,index,seat) {
       const f=FACTION[m.faction]||FACTION.economy;
       const root=group(ministersRoot,seat.x,0,seat.z,seat.yaw);
+      root.scale.set(1.045,1.045,1.045);
       root.userData.ministerIndex=index;
-      const accent=mat(f.color,.42,.18), skin=mat(hex(m.skin)||0xf0c8a0,.78), suit=mat(hex(m.suit)||0x334155,.72), hair=mat(hex(m.hair)||0x1c1916,.9), shirt=mat(0xf5f1e8,.65), tie=mat(f.color,.5);
+      const accent=mat(f.color,.34,.28), skin=mat(hex(m.skin)||0xe0b58f,.82), suit=mat(hex(m.suit)||0x334155,.8), hair=mat(hex(m.hair)||0x17120f,.92), shirt=mat(0xe4ddcf,.76), tie=mat(f.color,.38,.08);
       const body=group(root,0,0,0);
       // Chân, thân và tay tựa trên bàn.
       box(body,.48,.17,.34,mat(0x23252b,.84),0,.58,.03);
@@ -2031,9 +2104,8 @@
       sphere(body,.045,accent,.19,1.12,.19,8,6);
       // Hồ sơ mini trên mặt bàn và thẻ chức vụ.
       box(root,.32,.025,.24,M.cream,0,.99,.85,false);box(root,.3,.01,.02,mat(0x9a8063),0,1.01,.78,false);
-      const name=String(m.name||'BỘ TRƯỞNG');const role=String(m.role||'');
-      const label=textSprite(role.toUpperCase(),f.css,512,100);label.position.set(0,2.38,.0);root.add(label);
-      const nameLabel=textSprite(name,f.css,512,100);nameLabel.position.set(0,2.72,.0);nameLabel.scale.set(1.55,.30,1);root.add(nameLabel);
+      const name=String(m.name||'BỘ TRƯỞNG');const role=String(m.role||'BỘ TRƯỞNG');
+      const label=ministerNameTag(role,f.css);label.position.set(0,2.17,.02);root.add(label);
       // Huy hiệu trạng thái biểu quyết trên cạnh bàn.
       const voteMat=new T.MeshStandardMaterial({color:0x7c858e,emissive:0x111111,emissiveIntensity:.1,roughness:.35});
       const voteLed=box(root,.22,.12,.045,voteMat,0,1.08,1.05,false);
@@ -2049,7 +2121,7 @@
     function addEmptySeat(index,seat,labelText,minister,reason) {
       // Ghế trống/đang vắng mặt vẫn giữ nguyên vị trí và có vùng chọn riêng.
       const g=group(ministersRoot,seat.x,0,seat.z,seat.yaw);
-      const f=textSprite(labelText,'#b78d52',512,100);f.position.set(0,1.55,.0);f.scale.set(1.6,.34,1);g.add(f);
+      const f=ministerNameTag(reason==='hearing'?'ĐIỀU TRẦN':(labelText||'GHẾ TRỐNG'),'#b78d52');f.position.set(0,1.92,.0);g.add(f);
       const pick=sphere(g,.58,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),0,1.15,.08,10,8);
       pick.userData.ministerIndex=index;clickable.push(pick);
       return {root:g,empty:true,reason,ministerId:minister?.id??null,index};
@@ -2078,9 +2150,9 @@
 
     // Ba góc camera; mặc định là người chơi đang ngồi ở đầu phòng, nhìn thẳng vào các Bộ trưởng.
     const views={
-      pm:{target:new T.Vector3(0,1.05,-1.15),yaw:0,pitch:.12,distance:11.2},
-      wide:{target:new T.Vector3(0,.8,-.45),yaw:0,pitch:.48,distance:17.8},
-      front:{target:new T.Vector3(0,1.1,-1.4),yaw:Math.PI,pitch:.12,distance:11.2}
+      pm:{target:new T.Vector3(0,1.0,-.65),yaw:0,pitch:.16,distance:13.0},
+      wide:{target:new T.Vector3(0,.85,-.55),yaw:0,pitch:.46,distance:18.4},
+      front:{target:new T.Vector3(0,1.05,-1.35),yaw:Math.PI,pitch:.16,distance:13.0}
     };
     function setView(key){const v=views[key]||views.pm;cameraGoal={target:v.target.clone(),yaw:v.yaw,pitch:v.pitch,distance:v.distance};document.querySelectorAll('#ncbCabinet3DControls [data-ncb3d-view]').forEach(b=>b.classList.toggle('active',b.dataset.ncb3dView===key));}
     stage.querySelectorAll('[data-ncb3d-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.ncb3dView)));
@@ -2150,14 +2222,20 @@
       if(!active)return;
       if(cameraGoal){const k=.075;target.lerp(cameraGoal.target,k);yaw+=(cameraGoal.yaw-yaw)*k;pitch+=(cameraGoal.pitch-pitch)*k;distance+=(cameraGoal.distance-distance)*k;if(target.distanceTo(cameraGoal.target)<.015&&Math.abs(yaw-cameraGoal.yaw)<.005&&Math.abs(pitch-cameraGoal.pitch)<.005&&Math.abs(distance-cameraGoal.distance)<.03)cameraGoal=null;}
       applyCamera();syncMinisterModels();
-      if(dust){const a=dust.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-.0025;if(y<.3)y=5.8;a.setY(i,y);}a.needsUpdate=true;}
+      lightTime += .012;
+      if(dust?.material?.uniforms?.uT){dust.material.uniforms.uT.value=lightTime;}
+      if(reflectionPlanes.length){
+        const viewBias=clamp(.72+Math.abs(camera.position.x)*.018-Math.abs(camera.position.z)*.004,.52,1.0);
+        reflectionPlanes.forEach(r=>{r.mesh.material.opacity=r.base*viewBias*(.96+.04*Math.sin(lightTime*.55+r.phase));});
+      }
+      if(sunBeams.children.length){sunBeams.children.forEach((b,i)=>{if(b.material)b.material.opacity=.58*(.985+.015*Math.sin(lightTime*.28+i));});}
       renderer.render(scene,camera);
     }
-    window.NCBCabinet3D={initialized:true,status:'loaded',version:'1.0',renderer,scene,camera,open:()=>setActive(true),close:()=>setActive(false),setView};
-    if(window.NCBV9Patch)window.NCBV9Patch.version='9.3.1';
-    if(window.NCBV9Patch)window.NCBV9Patch.version='9.3.1';
+    window.NCBCabinet3D={initialized:true,status:'loaded',version:'1.1',renderer,scene,camera,open:()=>setActive(true),close:()=>setActive(false),setView,materials:M,reflectionPlanes,sunBeams,dust};
+    if(window.NCBV9Patch)window.NCBV9Patch.version='9.4';
+    if(window.NCBV9Patch)window.NCBV9Patch.version='9.4';
     loop();
-    console.info('[NCB Cabinet 3D] Phòng Nội các 3D đã khởi tạo; bàn chữ U và 14 NPC đồng bộ với state.');
+    console.info('[NCB Cabinet 3D V9.4] Đã khởi tạo bảng màu nâu gỗ–be trầm–đồng vàng, tia nắng, bụi, phản chiếu và nhãn NPC gọn.');
   }
 
   loadThree().then(init).catch(showLoadError);
