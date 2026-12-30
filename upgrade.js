@@ -783,7 +783,7 @@
   // A. Phòng Quốc hội 2D Pixel Art dựng hoàn toàn bằng Canvas; không dùng ảnh nền raster.
   //    Kiến trúc, bàn ghế, bảng điện tử và NPC đều là các lớp vẽ độc lập.
   // -----------------------------------------------------------------------
-  const ROOM_W=960, ROOM_H=580;
+  const ROOM_W=960, ROOM_H=540;
   let roomRAF=0, roomOpen=false, selectedMP=null;
   let mpPositions=[];
   function getPositions(){
@@ -913,13 +913,12 @@
       c.fillStyle='#78350f';c.fillRect(-4,0,8,2);
     }
 
-// Huy hiệu phe ở vai và đèn trạng thái biểu quyết ở cạnh đầu.
+    // Huy hiệu phe ở vai và đèn trạng thái biểu quyết ở cạnh đầu.
     c.fillStyle=f.dark;c.fillRect(-14,9,5,6);c.fillStyle=f.color;c.fillRect(-13,10,3,4);
-    const voteColor=mp.vote==='yes'?'#dc4444':mp.vote==='no'?'#25a66b':mp.vote==='abstain'?'#94a3b8':'#e8c66d';
+    const voteColor=mp.vote==='yes'?'#dc4444':mp.vote==='no'?'#25a66b':'#e8c66d';
     c.fillStyle='#3c2c1a';c.fillRect(13,-23,11,12);c.fillStyle=voteColor;c.fillRect(15,-21,7,8);
-    if(mp.vote==='yes'||mp.vote==='no'||mp.vote==='abstain'){
-      const mark=mp.vote==='yes'?'T':mp.vote==='no'?'C':'-';
-      c.fillStyle='#fff';c.font='bold 7px monospace';c.textAlign='center';c.fillText(mark,18.5,-15);
+    if(mp.vote==='yes'||mp.vote==='no'){
+      c.fillStyle='#fff';c.font='bold 7px monospace';c.textAlign='center';c.fillText(mp.vote==='yes'?'T':'C',18.5,-15);
     }else{c.fillStyle='#6c5322';c.fillRect(17,-18,3,2);}
 
     // Biểu tượng cảm xúc nhỏ, tương tự hiệu ứng cảm xúc của NPC Bộ trưởng.
@@ -935,159 +934,146 @@
     c.restore();
   }
 
-function voteTotals(){
+  function voteTotals(){
     const mps=Array.isArray(S.ncbV9MPs)?S.ncbV9MPs:[];
-    const totals={yes:0,no:0,abstain:0,pending:0,all:mps.length,factions:{}};
-    FACTION_KEYS.forEach(k=>totals.factions[k]={all:0,yes:0,no:0,abstain:0,pending:0,government:0,opposition:0});
+    const totals={yes:0,no:0,pending:0,all:mps.length,factions:{}};
+    FACTION_KEYS.forEach(k=>totals.factions[k]={all:0,yes:0,no:0,pending:0,government:0,opposition:0});
     mps.forEach(mp=>{
       const f=totals.factions[mp.faction]||totals.factions.economy;f.all++;
       if(mp.stance==='government')f.government++;else f.opposition++;
-      if(mp.vote==='yes'){totals.yes++;f.yes++;}
-      else if(mp.vote==='no'){totals.no++;f.no++;}
-      else if(mp.vote==='abstain'){totals.abstain++;f.abstain++;}
-      else{totals.pending++;f.pending++;}
+      if(mp.vote==='yes'){totals.yes++;f.yes++;}else if(mp.vote==='no'){totals.no++;f.no++;}else{totals.pending++;f.pending++;}
     });
     return totals;
   }
   function updateBoardHTML(){
     const box=$('ncbV9BoardHTML');if(!box)return;
     const t=voteTotals(),h=S.ncbV9PMHearing,active=h&&h.status==='active';
-    const cast=t.yes+t.no+t.abstain,valid=t.yes+t.no;
-    const pctValid=n=>valid?Math.round(n/valid*100):0;
+    const cast=t.yes+t.no,percent=n=>cast?Math.round(n/cast*100):0;
     const resultLabel=active?(h.stage==='voting'?'ĐANG TIẾN HÀNH BỎ PHIẾU':`ĐANG GIẢI TRÌNH · CÂU ${h.index+1}/5`):h?.status==='survived'?'THỦ TƯỚNG VƯỢT QUA BỎ PHIẾU':h?.status==='failed'?'NGHỊ QUYẾT BẤT TÍN NHIỆM ĐƯỢC THÔNG QUA':'CHƯA CÓ CUỘC BỎ PHIẾU';
     const factionRows=FACTION_KEYS.map(k=>{
       const f=t.factions[k],color=FACTIONS[k].color;
-      return `<div class="ncb9-faction-row"><b><span style="display:inline-block;width:9px;height:9px;background:${color};margin-right:5px"></span>${FACTIONS[k].name}</b><span>${f.all} nghị sĩ</span><div class="ncb9-track"><span style="width:${f.all?f.yes/f.all*100:0}%;background:#cf4545"></span><span style="width:${f.all?f.no/f.all*100:0}%;background:#2aa669"></span><span style="width:${f.all?f.abstain/f.all*100:0}%;background:#94a3b8"></span><span style="flex:1;background:#3a3228"></span></div><span style="grid-column:1/-1;color:#a89b82">T:${f.yes} · C:${f.no} · Trắng:${f.abstain} · Chưa:${f.pending}</span></div>`;
+      return `<div class="ncb9-faction-row"><b><span style="display:inline-block;width:9px;height:9px;background:${color};margin-right:5px"></span>${FACTIONS[k].name}</b><span>${f.all} nghị sĩ</span><div class="ncb9-track"><span style="width:${f.all?f.yes/f.all*100:0}%;background:#d84a4a"></span><span style="width:${f.all?f.no/f.all*100:0}%;background:#259b68"></span><span style="flex:1;background:#d8c8a2"></span></div><span style="grid-column:1/-1;color:#73572e">Thuận ${f.yes} · Chống ${f.no} · Chưa bỏ ${f.pending} · Ủng hộ Chính phủ ${f.government}</span></div>`;
     }).join('');
-    box.innerHTML=`<h3>BẢNG ĐIỆN TỬ BIỂU QUYẾT</h3><p><b>${resultLabel}</b></p>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin:6px 0">
-        <div style="background:#3d1a1a;padding:5px 2px;border:1px solid #8a3636"><b style="font-size:17px;color:#f5a3a3">${t.yes}</b><br><small style="font-size:10px">THUẬN</small></div>
-        <div style="background:#163828;padding:5px 2px;border:1px solid #2e6e4e"><b style="font-size:17px;color:#9ee6be">${t.no}</b><br><small style="font-size:10px">CHỐNG</small></div>
-        <div style="background:#262f3a;padding:5px 2px;border:1px solid #64748b"><b style="font-size:17px;color:#cbd5e1">${t.abstain}</b><br><small style="font-size:10px">TRẮNG</small></div>
-        <div style="background:#26211b;padding:5px 2px;border:1px solid #524638"><b style="font-size:17px;color:#d6cbb8">${t.pending}</b><br><small style="font-size:10px">CHƯA</small></div>
-      </div>
-      <p>Đã bỏ: <b>${cast}/${t.all}</b> · Phiếu hợp lệ (T/C): <b>${valid}</b> (T ${pctValid(t.yes)}% / C ${pctValid(t.no)}%)</p>
-      <p style="font-size:11px;color:#9e9078">Thuận = đồng ý bất tín nhiệm; Chống = phản đối; Trắng = không tính vào tỷ lệ quá bán.</p>
-      <div style="height:10px;display:flex;border:1px solid #4a3f30;background:#26211b;margin:6px 0">
-        <span style="width:${t.all?t.yes/t.all*100:0}%;background:#cf4545"></span>
-        <span style="width:${t.all?t.no/t.all*100:0}%;background:#2aa669"></span>
-        <span style="width:${t.all?t.abstain/t.all*100:0}%;background:#94a3b8"></span>
-      </div>
-      <h3>TƯƠNG QUAN TỪNG PHE</h3>${factionRows}`;
+    box.innerHTML=`<h3>BẢNG ĐIỆN TỬ BIỂU QUYẾT</h3><p><b>${resultLabel}</b></p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center"><div style="background:#f5d5d1;padding:7px;border:1px solid #d16b65"><b style="font-size:20px;color:#a52828">${t.yes}</b><br><small>THUẬN ${percent(t.yes)}%</small></div><div style="background:#d7efdf;padding:7px;border:1px solid #4a9e6b"><b style="font-size:20px;color:#17633c">${t.no}</b><br><small>CHỐNG ${percent(t.no)}%</small></div><div style="background:#eee5cf;padding:7px;border:1px solid #bba67b"><b style="font-size:20px">${t.pending}</b><br><small>CHƯA BỎ</small></div></div><p>Toàn thể: <b>${t.all} nghị sĩ</b> · Đã bỏ ${cast}/${t.all}. Tỷ lệ Thuận/Chống tính trên số phiếu đã bỏ; thanh theo phe thể hiện tỷ lệ trên tổng số ghế của phe.</p><p>Thuận = đồng ý bất tín nhiệm; Chống = phản đối.</p><div style="height:12px;display:flex;border:1px solid #8f7141;background:#ded4bb;margin:7px 0"><span style="width:${percent(t.yes)}%;background:#d84a4a"></span><span style="width:${percent(t.no)}%;background:#259b68"></span></div><h3>TƯƠNG QUAN TỪNG PHE</h3>${factionRows}`;
   }
 
-function drawParliamentScene(){
+  function drawParliamentScene(){
     const c=$('ncbV9ParliamentCanvas')?.getContext('2d');if(!c)return;
     const W=ROOM_W,H=ROOM_H,time=Date.now()/1000;
     c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
     const R=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
     const L=(x1,y1,x2,y2,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
-    const T=(txt,x,y,size=10,col='#e7dcc6',align='center')=>{c.fillStyle=col;c.font=`bold ${size}px monospace`;c.textAlign=align;c.fillText(txt,x,y);};
+    const T=(txt,x,y,size=10,col='#4c351c',align='center')=>{c.fillStyle=col;c.font=`bold ${size}px monospace`;c.textAlign=align;c.fillText(txt,x,y);};
     const P=(pts,col,stroke=null)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}};
     const hearingActive=!!(S.ncbV9PMHearing&&S.ncbV9PMHearing.status==='active');
     const votingActive=hearingActive&&S.ncbV9PMHearing.stage==='voting';
 
-    // 1. TƯỜNG ĐẠI SẢNH: tông đá xám ấm tối giản, dịu mắt
-    R(0,0,W,H,'#221e19');R(0,0,W,225,'#2f2a24');R(0,0,W,10,'#3b342c');R(0,10,W,4,'#7a633d');
-    for(let x=14;x<W;x+=48){R(x,18,2,205,'rgba(0,0,0,.18)');R(x+3,18,1,205,'rgba(255,245,220,.04)');}
-    R(0,213,W,12,'#6e5633');R(0,225,W,5,'#3c352c');R(0,230,W,8,'#544024');
-    // Chân tường ốp gỗ trầm
-    R(0,238,W,112,'#28221c');
-    for(let x=16;x<W;x+=96){R(x,248,72,82,'#322b23');R(x+5,253,62,72,'#251f19');R(x+9,257,54,64,'#2d261f');}
-    R(0,344,W,7,'#5c482c');
+    // 1. TƯỜNG ĐẠI SẢNH: kem sáng, đường phào vàng và các ô ốp đá dạng pixel.
+    R(0,0,W,H,'#ead8ae');R(0,0,W,225,'#f5e9cc');R(0,0,W,12,'#fff4d9');R(0,12,W,5,'#d8b56f');
+    for(let x=14;x<W;x+=48){R(x,18,3,205,'rgba(177,135,62,.12)');R(x+5,18,1,205,'rgba(255,255,255,.22)');}
+    R(0,213,W,12,'#b88a3e');R(0,225,W,5,'#f9edcf');R(0,230,W,8,'#a97834');
+    // Chân tường ốp gỗ và các tấm panel hình chữ nhật.
+    R(0,238,W,112,'#dfc99a');
+    for(let x=16;x<W;x+=96){R(x,248,72,82,'#ead9b4');R(x+5,253,62,72,'#d8c092');R(x+9,257,54,64,'#e8d7b1');}
+    R(0,344,W,7,'#b68a44');
 
-    // 2. CỬA SỔ VÒM: ánh sáng chiều dịu (slate blue), không chói
+    // 2. CỬA SỔ VÒM BAN NGÀY – vòm, khung chia ô, mây và hàng cây bên ngoài.
     function archedWindow(x,y,w,h){
       c.save();
-      R(x-7,y+15,w+14,h-8,'#4a3826');
-      c.fillStyle='#4a3826';c.beginPath();c.arc(x+w/2,y+16,w/2+7,Math.PI,0);c.lineTo(x+w+7,y+h);c.lineTo(x-7,y+h);c.closePath();c.fill();
+      R(x-7,y+15,w+14,h-8,'#8b5b2a');
+      c.fillStyle='#8b5b2a';c.beginPath();c.arc(x+w/2,y+16,w/2+7,Math.PI,0);c.lineTo(x+w+7,y+h);c.lineTo(x-7,y+h);c.closePath();c.fill();
       c.beginPath();c.arc(x+w/2,y+16,w/2,Math.PI,0);c.lineTo(x+w,y+h-2);c.lineTo(x,y+h-2);c.closePath();c.clip();
-      R(x,y,w,h,'#223040');R(x,y+8,w,35,'#2d3f52');R(x+14,y+25,26,5,'#485c70');R(x+66,y+44,32,4,'#485c70');
-      R(x,y+h-38,w,38,'#26382f');
-      for(let tx=x-5;tx<x+w+5;tx+=18){R(tx,y+h-48,16,22,'#1e3328');R(tx+3,y+h-54,10,12,'#264032');}
-      R(x+16,y+h-69,20,30,'#32424d');R(x+44,y+h-82,23,43,'#2a3842');R(x+76,y+h-62,17,23,'#354550');
+      R(x,y,w,h,'#77c9e9');R(x,y+8,w,25,'#9eddf1');R(x+12,y+23,29,6,'#fff7da');R(x+19,y+18,18,5,'#fff7da');R(x+66,y+42,34,5,'#fff7da');R(x+72,y+37,19,5,'#fff7da');
+      R(x,y+h-38,w,38,'#a5d18d');
+      for(let tx=x-5;tx<x+w+5;tx+=18){R(tx,y+h-48,16,22,'#4b9862');R(tx+3,y+h-55,10,13,'#68b779');R(tx+5,y+h-59,6,6,'#83c786');}
+      R(x+16,y+h-69,20,30,'#aac5bd');R(x+44,y+h-82,23,43,'#9db9b0');R(x+76,y+h-62,17,23,'#b7cbc0');
       c.restore();
-      R(x+w/2-3,y+3,6,h-3,'#523d28');R(x,y+63,w,5,'#523d28');
-      R(x-2,y+13,4,h-13,'#6b5134');R(x+w-2,y+13,4,h-13,'#6b5134');
-      c.strokeStyle='#6b5134';c.lineWidth=4;c.beginPath();c.arc(x+w/2,y+16,w/2+2,Math.PI,0);c.stroke();
-      R(x-8,y+h,w+16,8,'#3f2f20');R(x-4,y+h+8,w+8,4,'#695033');
+      R(x+w/2-3,y+3,6,h-3,'#a47737');R(x,y+63,w,5,'#a47737');
+      R(x-2,y+13,4,h-13,'#d6ad63');R(x+w-2,y+13,4,h-13,'#d6ad63');
+      c.strokeStyle='#d7ad61';c.lineWidth=4;c.beginPath();c.arc(x+w/2,y+16,w/2+2,Math.PI,0);c.stroke();
+      R(x-8,y+h,w+16,8,'#8a5a2c');R(x-4,y+h+8,w+8,4,'#c9994a');
     }
     archedWindow(42,43,126,145);archedWindow(792,43,126,145);
 
-    // 3. CỘT ĐÁ TRẦM & ĐÈN TƯỜNG ẤM DỊU
+    // 3. CỘT ĐÁ, ĐẦU CỘT MẠ VÀNG, ĐÈN TƯỜNG.
     function column(x){
-      R(x,18,28,218,'#3b342b');R(x+5,24,18,205,'#4a4136');R(x+2,20,24,8,'#574c3f');
-      R(x-4,15,36,10,'#6e5633');R(x-7,8,42,8,'#85683d');R(x-3,3,34,6,'#997948');
-      R(x-4,232,36,9,'#634d2d');R(x-8,241,44,6,'#4d3c23');
-      for(let yy=42;yy<222;yy+=22)R(x+7,yy,3,7,'rgba(0,0,0,.22)');
+      R(x,18,28,218,'#ddc79c');R(x+5,24,18,205,'#f7e9c9');R(x+2,20,24,8,'#fff2d0');
+      R(x-4,15,36,10,'#c99642');R(x-7,8,42,8,'#e9c778');R(x-3,3,34,6,'#f6df9a');
+      R(x-4,232,36,9,'#c18f3c');R(x-8,241,44,6,'#a87531');
+      for(let yy=42;yy<222;yy+=22)R(x+7,yy,3,7,'rgba(172,128,58,.22)');
     }
     [8,222,710,924].forEach(column);
     function wallSconce(x,y){
-      R(x-7,y+6,14,14,'#4f3b26');R(x-4,y,8,7,'#7d6139');R(x-5,y-5,10,7,'#d9be7a');
-      R(x-3,y+2,6,9,'#e5cb8a');R(x-12,y+12,4,5,'#695031');R(x+8,y+12,4,5,'#695031');
-      R(x-10,y+24,20,2,'rgba(229,203,138,.18)');
+      R(x-7,y+6,14,14,'#8d612b');R(x-4,y,8,7,'#d5a34d');R(x-5,y-5,10,7,'#fff2bd');
+      R(x-3,y+2,6,9,'#fff3c7');R(x-12,y+12,4,5,'#b07d33');R(x+8,y+12,4,5,'#b07d33');
+      R(x-10,y+24,20,2,'rgba(255,226,153,.35)');
     }
     wallSconce(195,108);wallSconce(765,108);
 
-    // 4. CỜ QUỐC HỘI: đỏ đô trầm
+    // 4. CỜ QUỐC HỘI VÀ HUY HIỆU TRÊN TƯỜNG.
     function banner(x){
-      R(x,42,5,8,'#8c703e');R(x-2,50,9,106,'#541f1c');R(x+7,52,56,102,'#6b2723');
-      P([[x+7,152],[x+63,152],[x+35,178]],'#6b2723','#8f723f');
-      R(x+14,61,42,2,'#9c7e47');R(x+14,65,42,2,'#9c7e47');
-      R(x+24,91,24,5,'#b89756');R(x+28,83,16,8,'#b89756');R(x+25,79,22,3,'#ccb070');
-      for(let k=0;k<4;k++)R(x+27+k*5,96,3,13,'#b89756');R(x+22,109,28,4,'#b89756');
+      R(x,42,5,8,'#e6bd67');R(x-2,50,9,106,'#91352e');R(x+7,52,56,102,'#a43b32');
+      P([[x+7,152],[x+63,152],[x+35,178]],'#a43b32','#d9ad58');
+      R(x+14,61,42,2,'#dcae57');R(x+14,65,42,2,'#dcae57');
+      // Biểu trưng kiến trúc công quyền dạng pixel, không chữ.
+      R(x+24,91,24,5,'#e7c16f');R(x+28,83,16,8,'#e7c16f');R(x+25,79,22,3,'#f5d995');
+      for(let k=0;k<4;k++)R(x+27+k*5,96,3,13,'#f0d18a');R(x+22,109,28,4,'#e7c16f');
     }
     banner(244);banner(704);
-    R(365,17,230,7,'#6e5633');R(382,8,196,9,'#8c6f41');R(414,18,132,5,'#4a3e30');
-    R(459,16,42,4,'#634d2c');R(465,6,30,12,'#85683d');R(470,3,20,5,'#9e7e4b');
+    // Bố cục phù điêu trung tâm.
+    R(365,17,230,7,'#b98a3d');R(382,8,196,9,'#e1bd70');R(414,18,132,5,'#f7e4b3');
+    R(459,16,42,4,'#aa7b30');R(465,6,30,12,'#dbb866');R(470,3,20,5,'#f7e5ae');
 
-    // 5. BẢNG ĐIỆN TỬ
-    R(300,34,360,150,'#453520');R(294,29,372,9,'#755c37');R(294,179,372,9,'#544025');
-    R(307,43,346,131,'#695232');R(313,49,334,119,'#111924');R(319,55,322,107,'#15202e');
-    R(319,55,322,5,'#233245');R(319,157,322,5,'#0b1118');
-    T('QUỐC HỘI',480,73,17,'#e0c277');
-    R(438,80,84,2,'#5e4c2e');
+    // 5. BẢNG ĐIỆN TỬ CỐ ĐỊNH TRÊN TƯỜNG, VẼ BẰNG PIXEL; KHÔNG DÙNG ẢNH NỀN.
+    R(300,34,360,150,'#815a27');R(294,29,372,9,'#d6ad62');R(294,179,372,9,'#a97834');
+    R(307,43,346,131,'#c29a50');R(313,49,334,119,'#172638');R(319,55,322,107,'#1d3047');
+    R(319,55,322,5,'#33465a');R(319,157,322,5,'#0c1725');
+    T('QUỐC HỘI',480,73,17,'#f5d98e');
+    R(438,80,84,2,'#8b6b3e');
+    // Sơ đồ 30 ghế dạng 3 cung, tắt màu khi chưa biểu quyết.
     const boardRows=[8,10,12];let bidx=0;
     boardRows.forEach((n,ri)=>{
       const y=91+ri*14,span=ri===0?112:ri===1?142:170;
       for(let i=0;i<n;i++){
         const x=480-span/2+span*(i/(n-1));
         const mp=S.ncbV9MPs?.[bidx++];
-        let color='#53606e';
-        if(votingActive&&mp?.vote==='yes')color='#cf4545';
-        else if(votingActive&&mp?.vote==='no')color='#2aa669';
-        else if(votingActive&&mp?.vote==='abstain')color='#94a3b8';
+        let color='#8794a0';
+        if(votingActive&&mp?.vote==='yes')color='#e34e4e';
+        else if(votingActive&&mp?.vote==='no')color='#35bd79';
         else if(hearingActive&&mp)color=(FACTIONS[mp.faction]||FACTIONS.economy).color;
-        R(x-3,y-3,7,7,'#0b1118');R(x-2,y-2,5,5,color);
+        R(x-3,y-3,7,7,'#0c1725');R(x-2,y-2,5,5,color);
       }
     });
     const totals=voteTotals(),cast=totals.yes+totals.no;
-    R(365,145,230,7,'#0b1118');
-    if(votingActive&&cast){R(365,145,230*totals.yes/cast,7,'#cf4545');R(365+230*totals.yes/cast,145,230*totals.no/cast,7,'#2aa669');}
-    else{R(365,145,230,7,'#3d4957');}
-    T(votingActive?`THUẬN ${totals.yes}  ·  CHỐNG ${totals.no}`:hearingActive?'PHIÊN ĐIỀU TRẦN ĐANG DIỄN RA':'PHÒNG HỌP CHỜ PHIÊN',480,164,8,'#d4c7ad');
-    R(330,185,300,5,'#6b5432');R(345,190,270,5,'#473720');
+    R(365,145,230,7,'#0b1724');
+    if(votingActive&&cast){R(365,145,230*totals.yes/cast,7,'#e14c4c');R(365+230*totals.yes/cast,145,230*totals.no/cast,7,'#2caf70');}
+    else{R(365,145,230,7,'#6a7784');}
+    T(votingActive?`THUẬN ${totals.yes}  ·  CHỐNG ${totals.no}`:hearingActive?'PHIÊN ĐIỀU TRẦN ĐANG DIỄN RA':'PHÒNG HỌP CHỜ PHIÊN',480,164,8,'#f4e5c3');
+    // Chân đỡ và viền bảng.
+    R(330,185,300,5,'#d2a753');R(345,190,270,5,'#8c642b');
 
-    // 6. BỤC CHỦ TỌA
-    R(375,204,210,8,'#574328');R(390,212,180,8,'#755b36');R(405,220,150,14,'#5e482b');
-    R(426,231,108,52,'#4a3520');R(432,237,96,39,'#5c4228');R(438,241,84,3,'#8a6d40');
-    R(457,244,46,21,'#3b2a19');R(464,249,32,12,'#cfc1a3');
-    R(474,234,12,12,'#36281a');R(478,226,4,11,'#222933');R(475,224,10,3,'#1a2028');
-    R(393,284,174,8,'#6b5432');R(380,292,200,8,'#544026');
+    // 6. KHU VỰC CHỦ TỌA, BỤC ĐIỀU TRẦN VÀ BẬC TAM CẤP.
+    R(375,204,210,8,'#a77b36');R(390,212,180,8,'#e4c078');R(405,220,150,14,'#c39140');
+    R(426,231,108,52,'#8f5b28');R(432,237,96,39,'#ad7435');R(438,241,84,3,'#e4bd6b');
+    R(457,244,46,21,'#774a22');R(464,249,32,12,'#f5dfac');
+    R(474,234,12,12,'#5c4224');R(478,226,4,11,'#374151');R(475,224,10,3,'#2d3748');
+    R(393,284,174,8,'#d2a856');R(380,292,200,8,'#b58338');
 
-    // 7. SÀN ĐÁ TRẦM & THẢM ĐỎ ĐÔ
-    R(0,301,W,279,'#26211b');R(0,301,W,7,'#59462a');
-    for(let y=315;y<580;y+=36){R(0,y,W,2,'rgba(0,0,0,.22)');}
-    for(let x=0;x<W;x+=64){R(x,309,2,271,'rgba(255,245,220,.04)');}
-    P([[408,292],[552,292],[682,580],[278,580]],'#592020','#8a6e3d');
-    P([[420,302],[540,302],[650,580],[310,580]],'#6b2827','#9e814b');
-    P([[431,311],[529,311],[620,580],[340,580]],'#5c2121');
-    for(let yy=330;yy<570;yy+=24){L(395-(yy-330)*.18,yy,565+(yy-330)*.18,yy,'rgba(196,163,98,.16)',2);}
-    c.fillStyle='#786036';c.beginPath();c.ellipse(480,420,78,26,0,0,Math.PI*2);c.fill();
-    c.fillStyle='#302921';c.beginPath();c.ellipse(480,420,66,20,0,0,Math.PI*2);c.fill();
-    P([[480,400],[489,420],[480,440],[471,420]],'#8f723f');P([[451,420],[480,412],[509,420],[480,428]],'#a6874e');
+    // 7. SÀN ĐÁ SÁNG VÀ TRỤC THẢM ĐỎ VÀNG.
+    R(0,301,W,279,'#eee1c2');R(0,301,W,7,'#b68b43');
+    for(let y=315;y<580;y+=36){R(0,y,W,2,'rgba(163,126,66,.22)');}
+    for(let x=0;x<W;x+=64){R(x,309,2,271,'rgba(163,126,66,.13)');}
+    // Thảm trung tâm chạy từ bục xuống tiền cảnh.
+    P([[408,292],[552,292],[682,580],[278,580]],'#b83d3d','#d9ad5b');
+    P([[420,302],[540,302],[650,580],[310,580]],'#c84c4a','#e6c879');
+    P([[431,311],[529,311],[620,580],[340,580]],'#b93d3c');
+    for(let yy=330;yy<570;yy+=24){L(395-(yy-330)*.18,yy,565+(yy-330)*.18,yy,'rgba(246,215,145,.26)',2);}
+    // Huy hiệu hình sao/la bàn ở trung tâm nền.
+    c.fillStyle='#d3ad62';c.beginPath();c.ellipse(480,420,78,26,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#f1dfb7';c.beginPath();c.ellipse(480,420,66,20,0,0,Math.PI*2);c.fill();
+    P([[480,400],[489,420],[480,440],[471,420]],'#d2a34d');P([[451,420],[480,412],[509,420],[480,428]],'#e5c77e');
 
-    // 8. BÀN NGHỊ SĨ 3 TẦNG: gỗ tối giản, tựa ghế trầm
+    // 8. BÀN NGHỊ SĨ VÒNG CUNG, 3 TẦNG. Luôn vẽ ghế/bàn; NPC chỉ vẽ khi có phiên.
     const benchRows=[
       {n:8,left:274,right:686,top:282,width:50},
       {n:10,left:166,right:794,top:364,width:58},
@@ -1098,35 +1084,41 @@ function drawParliamentScene(){
       for(let i=0;i<row.n;i++){
         const p=mpPositions[mpIndex];if(!p){mpIndex++;continue;}
         const x=p.x,y=p.y,w=row.width,mp=S.ncbV9MPs?.[mpIndex];
-        R(x-w*.25,y-32,w*.5,28,'#423120');R(x-w*.25+3,y-29,w*.5-6,21,'#362c22');
-        R(x-w*.25+5,y-27,w*.5-10,2,'#524333');R(x-w*.25+5,y-11,w*.5-10,2,'#261e17');
-        R(x-10,y-4,20,5,'#4f3b26');
+        // Tựa ghế và lưng ghế được dựng trước NPC.
+        R(x-w*.25,y-32,w*.5,28,'#8a5a2b');R(x-w*.25+3,y-29,w*.5-6,21,'#f8edcf');
+        R(x-w*.25+5,y-27,w*.5-10,3,'#fff9e9');R(x-w*.25+5,y-11,w*.5-10,3,'#d8c08c');
+        R(x-10,y-4,20,5,'#a36d32');
+        // NPC ngồi sau mặt bàn; hình người được vẽ trước để mặt bàn che phần thân dưới tự nhiên.
         if(hearingActive&&mp){
           const bob=mp.mood==='fear'?Math.sin(time*10+mpIndex)*1.15:mp.mood==='angry'?Math.sin(time*7+mpIndex)*.65:0;
           drawPixelPerson(c,x,y-5+bob,mp,ri===0?1.02:ri===1?.94:.86,mpIndex);
         }
-        R(x-w/2+2,y+17,w-4,18,'#3d2c1d');R(x-w/2,y+13,w,7,'#6e5232');R(x-w/2+2,y+20,w-4,3,'#8a6840');
-        R(x-w/2+5,y+25,w-10,8,'#4d3824');R(x-w/2+8,y+27,w-16,4,'#5e462d');
+        // Mặt bàn, yếm bàn gỗ và nẹp vàng ở tiền cảnh.
+        R(x-w/2+2,y+17,w-4,18,'#815126');R(x-w/2,y+13,w,7,'#d9a750');R(x-w/2+2,y+20,w-4,3,'#f2d28a');
+        R(x-w/2+5,y+25,w-10,8,'#a96f32');R(x-w/2+8,y+27,w-16,4,'#bd8741');
+        // Bảng tên nhỏ phía trước mỗi vị trí, gắn dấu hiệu màu phe.
         if(hearingActive&&mp){
           const shortName=String(mp.name||'NGHỊ SĨ').split(' ').slice(-2).join(' ');
           const faction=FACTIONS[mp.faction]||FACTIONS.economy;
-          R(x-22,y+27,44,7,'#17130f');R(x-21,y+28,42,5,faction.dark);
-          T(shortName,x,y+33,5,'#f0e6d2');
+          R(x-22,y+27,44,7,'#241e17');R(x-21,y+28,42,5,faction.color);
+          T(shortName,x,y+33,5,'#fff7e5');
         }
-        R(x-4,y+10,2,5,'#1d242c');R(x-5,y+9,5,2,'#2c3642');R(x-15,y+9,7,4,'#bfb39b');R(x-14,y+10,5,1,'#7d735f');
+        // Micro và tài liệu đặt trên mặt bàn.
+        R(x-4,y+10,2,5,'#303b48');R(x-5,y+9,5,2,'#394858');R(x-15,y+9,7,4,'#fff4d4');R(x-14,y+10,5,1,'#c6b48e');
         mpIndex++;
       }
     });
 
-    // 9. BÀN THỦ TƯỚNG
-    R(226,552,508,28,'#302216');R(210,540,540,18,'#4a3521');R(218,538,524,6,'#7a5e39');
-    R(280,545,400,5,'#664e2e');R(440,545,80,3,'#9e824e');
-    R(440,538,80,4,'#2b2219');R(476,517,8,22,'#222a33');R(468,514,24,5,'#1a2028');
-    R(330,547,40,6,'#261d14');R(590,547,40,6,'#261d14');
-    T('BÀN THỦ TƯỚNG',480,573,8,'#c9b896');
+    // 9. BÀN THỦ TƯỚNG Ở TIỀN CẢNH – góc nhìn hướng xuống Quốc hội.
+    R(226,552,508,28,'#70451f');R(210,540,540,18,'#a96d32');R(218,538,524,6,'#efc977');
+    R(280,545,400,5,'#d6a64e');R(440,545,80,3,'#f7e4b3');
+    R(440,538,80,4,'#4a3725');R(476,517,8,22,'#354150');R(468,514,24,5,'#2d3748');
+    R(330,547,40,6,'#422d1d');R(590,547,40,6,'#422d1d');
+    T('BÀN THỦ TƯỚNG',480,573,8,'#f4dfad');
 
-    // 10. VIỀN MẢNH TỐI GIẢN
-    R(0,0,W,3,'#614e30');R(0,0,3,H,'#614e30');R(W-3,0,3,H,'#473822');R(0,H-3,W,3,'#473822');
+    // 10. LỚP VIỀN PIXEL VÀ ÁNH SÁNG TRÊN CÁC BẬC.
+    R(0,0,W,4,'#fff7df');R(0,0,5,H,'#d5b36c');R(W-5,0,5,H,'#b98c42');R(0,H-5,W,5,'#986b2e');
+    R(15,15,W-30,2,'rgba(255,255,255,.55)');R(15,H-17,W-30,2,'rgba(255,255,255,.35)');
     c.restore();
   }
 
@@ -1136,7 +1128,7 @@ function drawParliamentScene(){
     const f=FACTIONS[mp.faction]||FACTIONS.economy;
     const stance=mp.stance==='government'?'ỦNG HỘ THỦ TƯỚNG':'ĐỐI LẬP THỦ TƯỚNG';
     const mood=({happy:'Đồng tình / vui vẻ',neutral:'Bình thường / cân nhắc',angry:'Bất mãn / phản đối',fear:'Lo lắng'})[mp.mood]||'Bình thường';
-   const vote=mp.vote==='yes'?'Thuận – đồng ý bất tín nhiệm':mp.vote==='no'?'Chống – phản đối bất tín nhiệm':mp.vote==='abstain'?'Phiếu trắng – bỏ phiếu trắng':'Chưa bỏ phiếu';
+    const vote=mp.vote==='yes'?'Thuận – đồng ý bất tín nhiệm':mp.vote==='no'?'Chống – phản đối bất tín nhiệm':'Chưa bỏ phiếu';
     box.innerHTML=`<h3>HỒ SƠ NGHỊ SĨ</h3><p style="font-size:17px"><b>${esc(mp.name)}</b></p><p><span class="ncb9-pill" style="background:${f.color};color:#fff;border-color:${f.dark}">${f.name.toUpperCase()}</span></p><p><b>Tính cách:</b> ${esc(mp.personality)}<br><b>Chuyên môn:</b> ${esc(mp.expertise)}<br><b>Lập trường:</b> ${stance}<br><b>Mức ủng hộ Chính phủ:</b> ${Math.round(mp.support)}%<br><b>Cảm xúc:</b> ${mood}<br><b>Biểu quyết:</b> ${vote}</p>`;
   }
   function onRoomCanvasClick(e){
@@ -1148,101 +1140,34 @@ function drawParliamentScene(){
   }
 
   function questionBank(reason){
-    const r = String(reason||'').toLowerCase();
-    const contextual = [];
-
-    if(/dư luận|xã hội|biểu tình|bất ổn|ủng hộ/.test(r)){
-      contextual.push(
-        {prompt:`Trước làn sóng bất bình liên quan đến "${reason}", nghị sĩ đối lập cáo buộc Chính phủ xa rời đời sống người dân. Thủ tướng phản hồi thế nào?`,options:[
-          {label:'Công khai kế hoạch đối thoại trực tiếp, tiếp thu kiến nghị và công bố điều chỉnh trong 1 tuần.',score:2},
-          {label:'Thừa nhận thiếu sót truyền thông, giao các Bộ tổng hợp phản ánh của cử tri.',score:1},
-          {label:'Cho rằng đây chỉ là phản ứng nhất thời của một bộ phận nhỏ.',score:-1},
-          {label:'Khẳng định Chính phủ không có nghĩa vụ điều chỉnh theo sức ép đường phố.',score:-2}]},
-        {prompt:'Một đại biểu dẫn khảo sát cho thấy niềm tin xã hội sụt giảm mạnh. Giải pháp ưu tiên ngay lúc này là gì?',options:[
-          {label:'Cắt giảm chi tiêu hình thức, dồn nguồn lực hỗ trợ trực tiếp nhóm dễ tổn thương và công bố minh bạch.',score:2},
-          {label:'Tổ chức họp báo giải thích định hướng dài hạn của Chính phủ.',score:1},
-          {label:'Đề nghị chờ số liệu thống kê quý sau rồi mới bàn giải pháp.',score:0},
-          {label:'Đặt nghi vấn về độ tin cậy của khảo sát và bác bỏ lo ngại của cử tri.',score:-2}]}
-      );
-    }
-    if(/lạm phát|kinh tế|giá cả/.test(r)){
-      contextual.push(
-        {prompt:`Giá cả sinh hoạt leo thang do "${reason}". Nghị sĩ hỏi: Chính phủ kiểm soát lạm phát bằng công cụ nào mà không bóp nghẹt tăng trưởng?`,options:[
-          {label:'Phối hợp chính sách tài khóa chặt chẽ, bình ổn mặt hàng thiết yếu và cắt bỏ thủ tục gây đội chi phí.',score:2},
-          {label:'Tạm giãn một số khoản chi đầu tư công chưa cấp bách để giảm áp lực tiền tệ.',score:1},
-          {label:'Khuyến nghị người dân tiết kiệm chi tiêu trong giai đoạn khó khăn.',score:-1},
-          {label:'In thêm tiền hoặc mở rộng nợ công ồ ạt để bù đắp trực tiếp cho mọi doanh nghiệp.',score:-2}]},
-        {prompt:'Một doanh nghiệp vừa và nhỏ phá sản hàng loạt vì chi phí đầu vào tăng. Trách nhiệm điều tiết thuộc về ai?',options:[
-          {label:'Chính phủ nhận trách nhiệm điều tiết vĩ mô, công bố gói giảm gánh nặng thuế phí có mục tiêu.',score:2},
-          {label:'Giao Bộ Kinh tế và Ngân hàng rà soát cơ chế tiếp cận vốn trong thời gian tới.',score:1},
-          {label:'Cho rằng đây là hệ quả tất yếu của biến động thị trường thế giới.',score:0},
-          {label:'Từ chối can thiệp vì cho rằng doanh nghiệp yếu kém phải tự đào thải.',score:-2}]}
-      );
-    }
-    if(/ngân sách|nợ|đóng cửa|tài chính/.test(r)){
-      contextual.push(
-        {prompt:`Trước tình trạng "${reason}", Quốc hội lo ngại nguy cơ gián đoạn dịch vụ công thiết yếu. Phương án dự phòng của Thủ tướng là gì?`,options:[
-          {label:'Công bố thứ tự ưu tiên bảo vệ y tế, an ninh, an sinh và đệ trình kế hoạch tái cơ cấu ngân sách minh bạch.',score:2},
-          {label:'Đề nghị Quốc hội thông qua khoản tạm ứng khẩn cấp kèm báo cáo chi tiêu hàng tuần.',score:1},
-          {label:'Tạm hoãn giải ngân toàn bộ và chờ nguồn thu tự phục hồi.',score:-1},
-          {label:'Yêu cầu Quốc hội cấp quyền chi không giới hạn mà không cần giải trình chi tiết.',score:-2}]},
-        {prompt:'Đại biểu phe Bảo thủ chất vấn: vì sao Chính phủ để thâm hụt kéo dài mà không siết kỷ luật chi tiêu từ sớm?',options:[
-          {label:'Công khai các khoản đội vốn, xử lý trách nhiệm người phê duyệt và áp trần chi tiêu hành chính.',score:2},
-          {label:'Giải trình rằng một phần chi vượt dự toán đến từ các tình huống khẩn cấp khách quan.',score:1},
-          {label:'Khẳng định các nước khác cũng chịu áp lực ngân sách tương tự.',score:0},
-          {label:'Quy trách nhiệm cho Quốc hội vì đã không phê duyệt đủ nguồn thu theo đề xuất cũ.',score:-2}]}
-      );
-    }
-    if(/căng thẳng|chính sách|điều hành|bộ trưởng|bất tín nhiệm/.test(r)){
-      contextual.push(
-        {prompt:`Liên quan đến "${reason}", nhiều nghị sĩ cho rằng Nội các đang thiếu sự thống nhất nội bộ. Thủ tướng bảo đảm kỷ luật điều hành ra sao?`,options:[
-          {label:'Thiết lập lại quy chế phối hợp, công khai trách nhiệm từng Bộ trưởng và sẵn sàng thay thế người yếu kém.',score:2},
-          {label:'Tổ chức kiểm điểm nội bộ và báo cáo kết quả chỉnh đốn cho Quốc hội.',score:1},
-          {label:'Cho rằng tranh luận gay gắt giữa các Bộ là dấu hiệu dân chủ bình thường.',score:0},
-          {label:'Đổ lỗi hoàn toàn cho các Bộ trưởng đối lập và phủ nhận vai trò điều phối của mình.',score:-2}]}
-      );
-    }
-
-    const general = [
-      {prompt:'Một tài liệu rò rỉ trên báo chí cho thấy cảnh báo rủi ro đã được gửi lên bàn Thủ tướng từ trước nhưng không được xử lý kịp. Thủ tướng giải thích sao?',options:[
-        {label:'Thừa nhận chậm trễ, công bố toàn bộ diễn biến xử lý và cam kết sửa quy trình tiếp nhận cảnh báo.',score:2},
-        {label:'Nói rằng cảnh báo ban đầu chưa đủ dữ liệu kết luận nên cần thêm thời gian xác minh.',score:1},
-        {label:'Đề nghị cơ quan điều tra tập trung tìm người rò rỉ tài liệu trước khi bàn nội dung.',score:-1},
-        {label:'Phủ nhận hoàn toàn sự tồn tại của tài liệu dù báo chí đã đăng bản trích lục.',score:-2}]},
-      {prompt:'Đại biểu phe Kỹ trị yêu cầu công bố các chỉ tiêu định lượng để Quốc hội giám sát trong 30 ngày tới. Thủ tướng có đồng ý không?',options:[
-        {label:'Đồng ý và đề xuất 3 mốc chỉ số cụ thể kèm báo cáo công khai định kỳ mỗi tuần.',score:2},
-        {label:'Chấp thuận nguyên tắc và sẽ gửi bộ chỉ tiêu sau khi thống nhất với các Bộ liên quan.',score:1},
-        {label:'Chỉ cam kết định hướng chung vì tình hình thay đổi liên tục khó chốt số liệu.',score:0},
-        {label:'Từ chối bị ràng buộc bởi chỉ tiêu của Quốc hội trong điều hành hành pháp.',score:-2}]},
-      {prompt:'Một đại biểu đặt câu hỏi trực diện: "Nếu các cam kết hôm nay tiếp tục thất bại, Thủ tướng có sẵn sàng từ chức không?"',options:[
-        {label:'Khẳng định chịu trách nhiệm chính trị cao nhất, sẵn sàng đặt tín nhiệm của mình trước Quốc hội.',score:2},
-        {label:'Cam kết ưu tiên khắc phục hậu quả và tôn trọng mọi quyết định giám sát của Quốc hội.',score:1},
-        {label:'Cho rằng câu hỏi mang tính giả định, hiện chưa cần thiết phải bàn tới chuyện từ chức.',score:0},
-        {label:'Tuyên bố không ai có quyền ép mình rời chức khi nhiệm kỳ chưa kết thúc.',score:-2}]},
-      {prompt:'Trước nghi vấn có lợi ích nhóm tác động vào quá trình ra quyết định, Thủ tướng cam kết minh bạch ở mức nào?',options:[
-        {label:'Cho kiểm toán độc lập toàn bộ hồ sơ, công khai danh sách bên tham vấn và đình chỉ cá nhân vi phạm.',score:2},
-        {label:'Giao thanh tra nội bộ rà soát lại quy trình và báo cáo kết luận sơ bộ.',score:1},
-        {label:'Đề nghị đại biểu cung cấp bằng chứng cụ thể trước khi Chính phủ xem xét.',score:0},
-        {label:'Cho rằng mọi nghi vấn chỉ là chiêu trò công kích chính trị của phe đối lập.',score:-2}]},
-      {prompt:'Phe Dân túy đặt vấn đề: khi Chính phủ phải cắt giảm để ổn định, nhóm nào sẽ gánh chịu phần thiệt thòi trước?',options:[
-        {label:'Ưu tiên cắt chi phí vận hành bộ máy hành chính và ưu đãi đặc quyền, bảo vệ người thu nhập thấp.',score:2},
-        {label:'Phân bổ mức cắt giảm đồng đều giữa các ngành để đảm bảo công bằng.',score:1},
-        {label:'Chưa công bố đối tượng cắt giảm cụ thể để tránh gây tâm lý lo lắng.',score:0},
-        {label:'Cắt giảm các khoản phúc lợi cơ bản trước vì đây là nhóm chiếm tỷ trọng chi lớn nhất.',score:-2}]},
-      {prompt:'Một nghị sĩ trẻ chất vấn về tầm nhìn dài hạn: Chính phủ đang "chữa cháy" từng tuần hay thực sự có chiến lược thoát khủng hoảng?',options:[
-        {label:'Trình bày lộ trình 3 giai đoạn: ổn định trước mắt, cải cách thể chế và phục hồi bền vững.',score:2},
-        {label:'Thừa nhận hiện phải ưu tiên xử lý tình huống cấp bách trước khi quay lại chiến lược dài hạn.',score:1},
-        {label:'Nhắc lại các thành tựu cũ của Chính phủ để trấn an nghị trường.',score:0},
-        {label:'Cho rằng việc lập kế hoạch dài hạn là vô ích khi Quốc hội liên tục gây áp lực.',score:-2}]}
+    const intro=`Trước Quốc hội, Thủ tướng được yêu cầu giải trình về: ${reason}.`;
+    return [
+      {prompt:intro+' Thủ tướng xác định trách nhiệm của Chính phủ như thế nào?',options:[
+        {label:'Nhận trách nhiệm, công bố số liệu và làm rõ phần trách nhiệm của Chính phủ.',score:2},
+        {label:'Thừa nhận hạn chế, đề nghị Quốc hội giám sát kế hoạch khắc phục.',score:1},
+        {label:'Chờ kết luận của cơ quan chuyên môn rồi mới đưa ra đánh giá.',score:0},
+        {label:'Cho rằng vấn đề chủ yếu do cấp dưới và không thuộc trách nhiệm của mình.',score:-2}]},
+      {prompt:'Căn cứ nào chứng minh quyết định điều hành của Chính phủ là có cơ sở?',options:[
+        {label:'Công khai hồ sơ, số liệu và căn cứ đã sử dụng khi ra quyết định.',score:2},
+        {label:'Cung cấp một phần tài liệu và cam kết bổ sung trong thời hạn cụ thể.',score:1},
+        {label:'Đề nghị Quốc hội tin tưởng vào đánh giá tổng thể của Chính phủ.',score:0},
+        {label:'Từ chối cung cấp tài liệu với lý do không cần thiết phải giải trình.',score:-2}]},
+      {prompt:'Trước những tác động bất lợi đến người dân, Chính phủ sẽ xử lý ra sao?',options:[
+        {label:'Đưa ra biện pháp khắc phục, thời hạn và đầu mối chịu trách nhiệm rõ ràng.',score:2},
+        {label:'Điều chỉnh một phần chính sách và đánh giá lại sau một kỳ.',score:1},
+        {label:'Tiếp tục theo dõi, chưa cam kết thời điểm xử lý.',score:0},
+        {label:'Giữ nguyên quyết định, không xem xét các ý kiến phản đối.',score:-2}]},
+      {prompt:'Quốc hội yêu cầu Thủ tướng chịu trách nhiệm về tiến độ và nguồn lực thực hiện. Cách trả lời nào được lựa chọn?',options:[
+        {label:'Công bố mốc tiến độ, nguồn lực và cơ chế báo cáo định kỳ.',score:2},
+        {label:'Cam kết rà soát và trình phương án điều chỉnh trong thời hạn xác định.',score:1},
+        {label:'Giao các Bộ tự xử lý, Chính phủ sẽ tổng hợp sau.',score:0},
+        {label:'Không đưa ra cam kết vì cho rằng tình hình còn nhiều biến động.',score:-2}]},
+      {prompt:'Thủ tướng sẽ chịu trách nhiệm thế nào nếu các cam kết trước Quốc hội không được thực hiện?',options:[
+        {label:'Chấp nhận cơ chế giám sát, báo cáo kết quả và chịu trách nhiệm cá nhân.',score:2},
+        {label:'Đề nghị đánh giá kết quả theo từng giai đoạn và điều chỉnh khi cần.',score:1},
+        {label:'Chỉ cam kết về định hướng, không cam kết kết quả cụ thể.',score:0},
+        {label:'Không chấp nhận việc Quốc hội tiếp tục giám sát cam kết của Chính phủ.',score:-2}]}
     ];
-
-    const picked = [
-      ...shuffle(contextual).slice(0, 2),
-      ...shuffle(general)
-    ].slice(0, 5);
-
-    // Đảo thứ tự 4 đáp án ở mỗi câu để người chơi phải đọc kỹ tình huống
-    return picked.map(q => ({ prompt: q.prompt, options: shuffle(q.options) }));
   }
   function presentHearingPanel(){
     const panel=$('ncbV9HearingPanel');if(!panel)return;
@@ -1437,38 +1362,21 @@ function drawParliamentScene(){
     if(h.index>=h.questions.length){h.stage='voting';startMPVote();}
     else {presentHearingPanel();drawParliamentScene();renderMPInfo(selectedMP!==null?S.ncbV9MPs[selectedMP]:null);persist();}
   }
-function startMPVote(){
+  function startMPVote(){
     const h=S.ncbV9PMHearing;if(!h||h.status!=='active')return;
-    h.stage='voting';h.voteIndex=0;h.yesVotes=0;h.noVotes=0;h.abstainVotes=0;
+    h.stage='voting';h.voteIndex=0;h.yesVotes=0;h.noVotes=0;
     (S.ncbV9MPs||[]).forEach(mp=>mp.vote=null);
     presentHearingPanel();drawParliamentScene();
     const step=()=>{
       const mps=S.ncbV9MPs||[];
+      if(!roomOpen){/* Bỏ phiếu vẫn chạy; bảng cập nhật khi người chơi mở lại phòng họp. */}
       if(h.voteIndex>=mps.length){finishMPVote();return;}
       const mp=mps[h.voteIndex];
-      const sup=Number(mp.support)||50;
       const baseBias=PERSONALITY_BIAS[mp.personality]||0;
       const bias=mp.stance==='opposition'?Math.abs(baseBias):-Math.abs(baseBias);
-
-      // Nghị sĩ trung lập (mức ủng hộ quanh 38–62) có xác suất bỏ phiếu trắng
-      let abstainChance=0;
-      const dist=Math.abs(sup-50);
-      if(dist<=16){
-        abstainChance=Math.max(8,36-dist*1.6);
-        if(mp.personality==='Ôn hòa'||mp.personality==='Thực dụng')abstainChance+=10;
-        if(mp.personality==='Cơ hội')abstainChance+=6;
-        if(mp.personality==='Cứng rắn')abstainChance=Math.max(2,abstainChance-14);
-      } else {
-        abstainChance=mp.personality==='Cơ hội'?5:2;
-      }
-
-      if(Math.random()*100<abstainChance){
-        mp.vote='abstain';h.abstainVotes++;
-      }else{
-        const yesChance=clamp(100-sup+bias,3,97);
-        mp.vote=Math.random()*100<yesChance?'yes':'no';
-        if(mp.vote==='yes')h.yesVotes++;else h.noVotes++;
-      }
+      const yesChance=clamp(100-Number(mp.support)+bias,3,97);
+      mp.vote=Math.random()*100<yesChance?'yes':'no';
+      if(mp.vote==='yes')h.yesVotes++;else h.noVotes++;
       h.voteIndex++;
       updateBoardHTML();if(roomOpen)drawParliamentScene();presentHearingPanel();
       setTimeout(step,110);
@@ -1476,16 +1384,14 @@ function startMPVote(){
     setTimeout(step,200);
   }
   function applyPMConsequences(h,survived){
-    const valid=h.yesVotes+h.noVotes;
-    const abstainTxt=h.abstainVotes?` (${h.abstainVotes} phiếu trắng)`:'';
     if(survived){
       const p=randInt(1,5),t=randInt(2,6),power=randInt(2,5);
       S.publicSupport=clamp(S.publicSupport+p);S.tension=clamp(S.tension-t);S.power=Math.max(0,Number(S.power||0)+power);
       const rep=clamp(Number(S.ncbGovernmentReputation??S.ncbV51Reputation??100)+randInt(2,5));S.ncbGovernmentReputation=rep;S.ncbV51Reputation=rep;
-      h.resultText=`Nghị quyết bất tín nhiệm không đạt quá bán (${h.yesVotes} Thuận / ${h.noVotes} Chống${abstainTxt}). Dư luận +${p}, căng thẳng -${t}, quyền lực +${power}.`;
+      h.resultText=`Thủ tướng nhận được ${h.noVotes}/30 phiếu chống bất tín nhiệm, đạt ít nhất 50%. Dư luận +${p}, căng thẳng -${t}, quyền lực +${power}.`;
       return;
     }
-    const supportRate=valid?h.noVotes/valid:0;
+    const supportRate=h.noVotes/30;
     const severity=supportRate>=.34?'mild':supportRate>=.20?'medium':'severe';
     const ranges=severity==='mild'?{budget:[4,8],power:[4,8],tension:[5,10],public:[2,6],rep:[4,8]}
       :severity==='medium'?{budget:[8,14],power:[9,16],tension:[10,17],public:[5,11],rep:[9,15]}
@@ -1496,20 +1402,17 @@ function startMPVote(){
     S.power=Math.max(0,Number(S.power||0)-p);S.tension=clamp(S.tension+t);S.publicSupport=clamp(S.publicSupport-u);
     const rep=clamp(Number(S.ncbGovernmentReputation??S.ncbV51Reputation??100)-r);S.ncbGovernmentReputation=rep;S.ncbV51Reputation=rep;
     S.ncbV9Crisis={week:week(),severity,source:'pm-hearing',active:true};
-    h.resultText=`Quốc hội thông qua nghị quyết bất tín nhiệm (${h.yesVotes} Thuận / ${h.noVotes} Chống${abstainTxt}). Mức khủng hoảng ${severity==='mild'?'nhẹ':severity==='medium'?'trung bình':'nghiêm trọng'}: ngân sách -${b}% (${budgetLoss.toFixed(1)}), quyền lực -${p}, căng thẳng +${t}, dư luận -${u}, uy tín -${r}.`;
+    h.resultText=`Quốc hội thông qua nghị quyết bất tín nhiệm. Mức khủng hoảng ${severity==='mild'?'nhẹ':severity==='medium'?'trung bình':'nghiêm trọng'}: ngân sách -${b}% (${budgetLoss.toFixed(1)}), quyền lực -${p}, căng thẳng +${t}, dư luận -${u}, uy tín Chính phủ -${r}.`;
   }
   function finishMPVote(){
     const h=S.ncbV9PMHearing;if(!h||h.status!=='active')return;
-    const valid=h.yesVotes+h.noVotes;
-    // Chỉ tính trên số phiếu hợp lệ (Thuận/Chống). Phiếu trắng không tính vào mẫu số quá bán.
-    const passed=valid>0 && h.yesVotes>h.noVotes;
-    const survived=!passed;
+    // Thủ tướng cần ít nhất 50% phiếu CHỐNG bất tín nhiệm để giữ tín nhiệm.
+    const survived=h.noVotes>=15;
     h.status=survived?'survived':'failed';h.stage='result';applyPMConsequences(h,survived);
-    log(survived?`🏛️ <strong>THỦ TƯỚNG VƯỢT QUA BỎ PHIẾU TÍN NHIỆM:</strong> ${h.noVotes} Chống, ${h.yesVotes} Thuận, ${h.abstainVotes||0} phiếu trắng.`:`🚨 <strong>QUỐC HỘI THÔNG QUA NGHỊ QUYẾT BẤT TÍN NHIỆM:</strong> ${h.yesVotes} Thuận, ${h.noVotes} Chống, ${h.abstainVotes||0} phiếu trắng.`,survived?'text-emerald-300 font-bold':'text-rose-300 font-bold');
+    log(survived?`🏛️ <strong>THỦ TƯỚNG VƯỢT QUA BỎ PHIẾU TÍN NHIỆM:</strong> ${h.noVotes}/30 nghị sĩ bỏ phiếu Chống bất tín nhiệm.`:`🚨 <strong>QUỐC HỘI THÔNG QUA NGHỊ QUYẾT BẤT TÍN NHIỆM:</strong> ${h.yesVotes}/30 nghị sĩ bỏ phiếu Thuận; Chính phủ rơi vào khủng hoảng chính trị.`,survived?'text-emerald-300 font-bold':'text-rose-300 font-bold');
     toast(survived?'Thủ tướng giữ được tín nhiệm của Quốc hội.':'Quốc hội đã thông qua nghị quyết bất tín nhiệm Thủ tướng.',!survived);
     presentHearingPanel();drawParliamentScene();window.updateUI?.();persist();
   }
-
   function schedulePMHearing(reason,score){
     if(S.ncbV9PendingPMHearing||S.ncbV9PMHearing?.status==='active'||S.ncbV9DismissalRequest)return;
     S.ncbV9PendingPMHearing={week:week()+1,reason,score,createdWeek:week()};
@@ -1761,3814 +1664,501 @@ function startMPVote(){
   console.info('[NCB V9.2] Phòng Quốc hội Pixel Art đã được dựng trực tiếp bằng Canvas; không phụ thuộc ảnh nền.');
 })();
 
-/* NỘI CÁC BÓNG ĐÊM — V9.4 PARLIAMENT MINIMAL DARK & FULL-SCALE
- * Thay thế hoàn toàn khối V9.3 ở cuối file upgrade.js.
+
+/* NỘI CÁC BÓNG ĐÊM — CABINET ROOM 3D
+ * Phòng họp Nội các 3D kiểu Three.js, lấy cảm hứng từ file phòng xử án người dùng cung cấp.
+ * Bàn chữ U ở trung tâm; góc nhìn mặc định tại ghế Thủ tướng hướng về các Bộ trưởng.
+ * Chỉ thay lớp hiển thị phòng; giữ state, vote, UI, NPC data và logic gameplay gốc.
  */
 (function () {
   'use strict';
   const S = window.state;
-  const $ = id => document.getElementById(id);
-  if (!S || !window.NCBV9Patch) return;
+  const gameCanvas = document.getElementById('gameCanvas');
+  const wrapper = document.getElementById('canvasWrapper');
+  if (!S || !gameCanvas || !wrapper || window.NCBCabinet3D?.initialized || window.NCBCabinet3D?.status === 'loading') return;
+  window.NCBCabinet3D = { status: 'loading', version: '1.0' };
+  if (window.NCBV9Patch) window.NCBV9Patch.version = '9.3.1';
 
-  document.getElementById('ncbV93CompactCSS')?.remove();
-  const compactCSS = document.createElement('style');
-  compactCSS.id = 'ncbV94MinimalCSS';
-  compactCSS.textContent = `
-    #ncbV9ParliamentModal {
-      position: fixed;
-      inset: 0;
-      z-index: 16020;
-      display: none;
-      background: #120f0c;
-      padding: 6px;
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-      color: #e6dcc8;
-    }
-    #ncbV9ParliamentModal.open { display: flex; }
-
-    #ncbV9ParliamentModal .ncb9-shell {
-      width: 100%;
-      height: 100%;
-      max-height: calc(100dvh - 12px);
-      display: grid;
-      grid-template-rows: 42px minmax(0, 1fr);
-      gap: 6px;
-      background: #1a1612;
-      border: 2px solid #59472c;
-      padding: 6px;
-      box-sizing: border-box;
-      overflow: hidden;
-    }
-
-    #ncbV9ParliamentModal .ncb9-head {
-      position: static !important;
-      display: flex !important;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 0 8px !important;
-      background: #14110e;
-      border: 1px solid #3f3425;
-      color: #e6dcc8;
-      pointer-events: auto !important;
-    }
-    #ncbV9ParliamentModal .ncb9-head-left {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      min-width: 0;
-    }
-    #ncbV9ParliamentModal .ncb9-title {
-      background: none !important;
-      border: 0 !important;
-      padding: 0 !important;
-      font: 25px/1 'VT323', monospace !important;
-      color: #d9b86c !important;
-      white-space: nowrap;
-    }
-    #ncbV9ParliamentModal .ncb9-sub {
-      background: none !important;
-      padding: 0 !important;
-      font: 12px/1 Arial, sans-serif !important;
-      color: #9e9078 !important;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    #ncbV9ParliamentModal .ncb9-top-score {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font: 17px/1 'VT323', monospace;
-      white-space: nowrap;
-    }
-    #ncbV9ParliamentModal .ncb9-badge-yes {
-      background: #4f1c1c; color: #f5c2c2; padding: 3px 8px; border: 1px solid #8a3636;
-    }
-    #ncbV9ParliamentModal .ncb9-badge-no {
-      background: #173d2b; color: #bce6cf; padding: 3px 8px; border: 1px solid #2e6e4e;
-    }
-    #ncbV9ParliamentModal .ncb9-badge-pend {
-      background: #2b251e; color: #cfc3ab; padding: 3px 8px; border: 1px solid #4d4234;
-    }
-    #ncbV9ParliamentModal .ncb9-close {
-      background: #29221a !important;
-      border: 1px solid #634f34 !important;
-      color: #e6dcc8 !important;
-      padding: 4px 12px !important;
-      min-height: 28px !important;
-      font: 17px/1 'VT323', monospace !important;
-      cursor: pointer;
-    }
-    #ncbV9ParliamentModal .ncb9-close:hover { background: #3b3024 !important; }
-
-    #ncbV9ParliamentModal .ncb9-main {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) 290px;
-      gap: 6px;
-      min-height: 0;
-      height: 100%;
-      overflow: hidden !important;
-    }
-
-    /* Fix phóng to canvas tối đa theo màn hình laptop mà vẫn giữ tỷ lệ 960:580 */
-    #ncbV9ParliamentModal .ncb9-scene-wrap {
-      position: relative !important;
-      inset: auto !important;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: #171410 !important;
-      border: 1px solid #3f3425 !important;
-      padding: 6px !important;
-      min-width: 0;
-      min-height: 0;
-      overflow: hidden;
-    }
-    #ncbV9ParliamentCanvas {
-      width: 100% !important;
-      height: calc(100% - 22px) !important;
-      max-width: 100% !important;
-      max-height: calc(100% - 22px) !important;
-      object-fit: contain !important;
-      image-rendering: pixelated;
-      background: transparent !important;
-      display: block;
-    }
-    #ncbV9ParliamentModal .ncb9-legend {
-      height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      font-size: 11px;
-      color: #a89b82 !important;
-      white-space: nowrap;
-    }
-
-    /* Cột phải tối giản tối màu, chữ tương phản cao */
-    #ncbV9ParliamentModal .ncb9-side {
-      position: static !important;
-      width: auto !important;
-      height: 100%;
-      min-height: 0;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 6px !important;
-      background: #14110e !important;
-      border: 1px solid #3f3425 !important;
-      padding: 6px !important;
-      box-shadow: none !important;
-      overflow: hidden !important;
-      box-sizing: border-box;
-    }
-    #ncbV9Tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
-      flex: 0 0 auto;
-    }
-    #ncbV9Tabs button {
-      border: 1px solid #3f3425;
-      background: #221d17;
-      color: #b5a78e;
-      font: 17px/1 'VT323', monospace;
-      padding: 6px 4px;
-      cursor: pointer;
-    }
-    #ncbV9Tabs button:hover {
-      background: #2e261e;
-      color: #e6dcc8;
-    }
-    #ncbV9Tabs button.active {
-      background: #382e22;
-      color: #e0be70;
-      border-color: #9e7e46;
-    }
-    #ncbV9ParliamentModal .ncb9-tab-pane {
-      display: none;
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-    }
-    #ncbV9ParliamentModal .ncb9-tab-pane.active { display: block; }
-    #ncbV9ParliamentModal .ncb9-card {
-      margin: 0 !important;
-      padding: 10px !important;
-      background: #1c1814 !important;
-      border: 1px solid #382e22 !important;
-      color: #ddd2bc !important;
-      box-shadow: none !important;
-    }
-    #ncbV9ParliamentModal .ncb9-card h3 {
-      font: 20px/1.1 'VT323', monospace !important;
-      color: #d9b86c !important;
-      margin: 0 0 8px !important;
-      border-bottom: 1px solid #382e22;
-      padding-bottom: 4px;
-    }
-    #ncbV9ParliamentModal .ncb9-card p {
-      color: #cfc3ab !important;
-      font-size: 12.5px !important;
-      line-height: 1.45 !important;
-    }
-    #ncbV9ParliamentModal .ncb9-faction-row {
-      color: #ddd2bc !important;
-    }
-    #ncbV9ParliamentModal .ncb9-track {
-      background: #2b251e !important;
-      border-color: #4a3f30 !important;
-    }
-    #ncbV9ParliamentModal .ncb9-answer {
-      background: #262018 !important;
-      border: 1px solid #4d3f2c !important;
-      color: #e8dec8 !important;
-      padding: 7px 8px !important;
-      margin: 5px 0 !important;
-      font-size: 12px !important;
-      line-height: 1.35 !important;
-    }
-    #ncbV9ParliamentModal .ncb9-answer:hover {
-      background: #362c20 !important;
-      border-color: #9e7e46 !important;
-    }
-
-    @media (max-width: 820px) {
-      #ncbV9ParliamentModal .ncb9-main {
-        grid-template-columns: 1fr !important;
-        grid-template-rows: minmax(0, 56%) minmax(0, 44%);
-      }
-      #ncbV9ParliamentModal .ncb9-sub { display: none; }
-      #ncbV9ParliamentModal .ncb9-top-score { font-size: 15px; gap: 4px; }
-    }
-  `;
-  document.head.appendChild(compactCSS);
-
-  function upgradeParliamentLayout() {
-    const m = $('ncbV9ParliamentModal');
-    if (!m || m.dataset.ncbV94 === '1') return;
-    m.dataset.ncbV94 = '1';
-
-    const head = m.querySelector('.ncb9-head');
-    if (head) {
-      const title = m.querySelector('.ncb9-title');
-      const sub = $('ncbV9RoomSub');
-      const closeBtn = $('ncbV9RoomClose');
-
-      const left = document.createElement('div');
-      left.className = 'ncb9-head-left';
-      if (title) left.appendChild(title);
-      if (sub) left.appendChild(sub);
-
-      const score = document.createElement('div');
-      score.className = 'ncb9-top-score';
-      score.id = 'ncbV9TopScore';
-     score.innerHTML =
-        '<span class="ncb9-badge-yes">T: <b id="v93Yes">0</b></span>' +
-        '<span class="ncb9-badge-no">C: <b id="v93No">0</b></span>' +
-        '<span style="background:#262f3a;color:#cbd5e1;padding:3px 7px;border:1px solid #64748b">Trắng: <b id="v93Abs">0</b></span>' +
-        '<span class="ncb9-badge-pend">Chưa: <b id="v93Pend">30</b></span>';
-
-      head.innerHTML = '';
-      head.appendChild(left);
-      head.appendChild(score);
-      if (closeBtn) {
-        closeBtn.textContent = 'ĐÓNG ✕';
-        head.appendChild(closeBtn);
-      }
-    }
-
-    const side = m.querySelector('.ncb9-side');
-    const board = $('ncbV9BoardHTML');
-    const mpInfo = $('ncbV9MPInfo');
-    const hearing = $('ncbV9HearingPanel');
-
-    if (side && board && mpInfo && hearing) {
-      const tabs = document.createElement('div');
-      tabs.id = 'ncbV9Tabs';
-      tabs.innerHTML =
-        '<button type="button" data-tab="hearing" class="active">ĐIỀU TRẦN</button>' +
-        '<button type="button" data-tab="mp">HỒ SƠ</button>' +
-        '<button type="button" data-tab="board">PHE PHÁI</button>';
-
-      hearing.classList.add('ncb9-tab-pane', 'active');
-      mpInfo.classList.add('ncb9-tab-pane');
-      board.classList.add('ncb9-tab-pane');
-
-      side.innerHTML = '';
-      side.appendChild(tabs);
-      side.appendChild(hearing);
-      side.appendChild(mpInfo);
-      side.appendChild(board);
-
-      tabs.addEventListener('click', e => {
-        const btn = e.target.closest('button[data-tab]');
-        if (!btn) return;
-        const t = btn.dataset.tab;
-        tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-        hearing.classList.toggle('active', t === 'hearing');
-        mpInfo.classList.toggle('active', t === 'mp');
-        board.classList.toggle('active', t === 'board');
-      });
-
-      $('ncbV9ParliamentCanvas')?.addEventListener('click', () => {
-        if (S.ncbV9PMHearing?.status !== 'active') return;
-        setTimeout(() => {
-          const mpBtn = tabs.querySelector('button[data-tab="mp"]');
-          if (mpBtn) mpBtn.click();
-        }, 0);
-      });
-    }
-  }
-
-function syncTopScore() {
-    const mps = Array.isArray(S.ncbV9MPs) ? S.ncbV9MPs : [];
-    let y = 0, n = 0, a = 0, p = 0;
-    mps.forEach(mp => {
-      if (mp.vote === 'yes') y++;
-      else if (mp.vote === 'no') n++;
-      else if (mp.vote === 'abstain') a++;
-      else p++;
-    });
-    if ($('v93Yes')) $('v93Yes').textContent = y;
-    if ($('v93No')) $('v93No').textContent = n;
-    if ($('v93Abs')) $('v93Abs').textContent = a;
-    if ($('v93Pend')) $('v93Pend').textContent = p;
-  }
-
-  const origOpen = window.NCBV9Patch.openParliamentRoom;
-  if (typeof origOpen === 'function') {
-    window.NCBV9Patch.openParliamentRoom = function () {
-      const r = origOpen.apply(this, arguments);
-      upgradeParliamentLayout();
-      syncTopScore();
-      return r;
-    };
-  }
-
-  setInterval(() => {
-    if ($('ncbV9ParliamentModal')?.classList.contains('open')) {
-      upgradeParliamentLayout();
-      syncTopScore();
-    }
-  }, 200);
-
-  document.addEventListener('click', e => {
-    if (e.target.closest('#ncbV9ParliamentBtn')) {
-      setTimeout(() => { upgradeParliamentLayout(); syncTopScore(); }, 0);
-    }
-  }, true);
-
-  console.info('[NCB V9.4] Minimal Dark & Full-Scale Parliament UI loaded.');
-})();
-/* NỘI CÁC BÓNG ĐÊM — V9.5 FIX CABINET ROOM FIT LAPTOP
- * Tự thu gọn nhẹ thanh trên và ép khung phòng họp vừa khít 1 màn hình laptop,
- * đảm bảo luôn nhìn thấy trọn vẹn 14 Bộ trưởng và thanh nút bấm phía dưới.
- */
-(function () {
-  'use strict';
-  document.getElementById('ncbV95CabinetFitCSS')?.remove();
-  const css = document.createElement('style');
-  css.id = 'ncbV95CabinetFitCSS';
-  css.textContent = `
-    /* Cho phép cuộn dọc dự phòng nếu màn hình quá thấp, không bao giờ cắt mất nút */
-    html, body {
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
-      min-height: 100dvh;
-    }
-
-    /* Thu gọn nhẹ thanh menu 5 nút để nhường chỗ cho phòng họp */
-    #ncbV6Nav {
-      gap: 4px !important;
-      margin-top: 4px !important;
-      margin-bottom: 4px !important;
-      padding: 4px 6px !important;
-    }
-    #ncbV6Nav button {
-      padding: 5px 6px !important;
-      min-height: 32px !important;
-      font-size: 16px !important;
-    }
-
-    /* Ép khung phòng họp và canvas co giãn theo chiều cao màn hình laptop */
-    #canvasWrapper {
-      max-height: calc(100dvh - 215px) !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      overflow: hidden !important;
-    }
-    #gameCanvas {
-      width: auto !important;
-      height: auto !important;
-      max-width: 100% !important;
-      max-height: calc(100dvh - 215px) !important;
-      object-fit: contain !important;
-    }
-
-    /* Đảm bảo thanh nút bấm phía dưới luôn nổi rõ, gọn gàng, không bị che */
-    #actionBarMobile {
-      position: relative !important;
-      z-index: 30 !important;
-      padding: 6px !important;
-      margin-top: 4px !important;
-      gap: 6px !important;
-      flex-wrap: wrap !important;
-      background: #14110e !important;
-      border-top: 1px solid #3f3425 !important;
-    }
-    #actionBarMobile button {
-      padding: 6px 10px !important;
-      min-height: 36px !important;
-      font-size: 16px !important;
-    }
-
-    /* Thu gọn hộp biểu quyết để không đè quá sát mép dưới phòng họp */
-    #canvasWrapper #votingBanner {
-      top: 52% !important;
-    }
-    #canvasWrapper #playerVoteBox {
-      bottom: 8px !important;
-      top: auto !important;
-      padding: 8px 10px !important;
-    }
-
-    /* Màn hình laptop rất thấp (ví dụ 1366x768) */
-    @media (max-height: 760px) and (min-width: 900px) {
-      #canvasWrapper,
-      #gameCanvas {
-        max-height: calc(100dvh - 195px) !important;
-      }
-      #ncbV6Nav button {
-        padding: 4px 6px !important;
-        min-height: 28px !important;
-        font-size: 15px !important;
-      }
-      #actionBarMobile button {
-        padding: 4px 8px !important;
-        min-height: 32px !important;
-        font-size: 15px !important;
-      }
-    }
-  `;
-  document.head.appendChild(css);
-  console.info('[NCB V9.5] Cabinet Room Laptop Fit loaded.');
-})();
-/* NỘI CÁC BÓNG ĐÊM — V10.2 PRESS BRIEFING ROOM (TOP-DOWN 16 REPORTERS · 5 TURNS)
- * Thay thế toàn bộ khối V10.1 ở cuối file upgrade.js. Không đụng vào index.html.
- */
-(function () {
-  'use strict';
-  const S = window.state;
-  const $ = id => document.getElementById(id);
-  if (!S || !Array.isArray(S.ministers)) return;
-
-  // Gỡ bản cũ nếu có
-  document.getElementById('ncbV10PressCSS')?.remove();
-  document.getElementById('ncbV10PressModal')?.remove();
-
-  const MAX_TURNS = 5;
-  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
-  const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
-  const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const plain = v => String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  const week = () => Number(S.round) || 1;
-  const log = (msg, color = 'text-sky-300') => window.addLog?.(msg, color);
-  const toast = (msg, urgent = false) => window.pushToast?.(msg, urgent);
-  const persist = () => { try { window.saveGameToStorage?.(); } catch (_) {} };
-
-  function ensurePressState() {
-    if (S.ncbV10PressGoodwill === undefined || S.ncbV10PressGoodwill === null) S.ncbV10PressGoodwill = 50;
-    if (S.ncbV10PressLastWeek === undefined) S.ncbV10PressLastWeek = 0;
-    if (S.ncbV10PressAvoidStreak === undefined) S.ncbV10PressAvoidStreak = 0;
-    if (!S.ncbV10PressSession) S.ncbV10PressSession = null;
-    S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill);
-  }
-  ensurePressState();
-
-  // -----------------------------------------------------------------------
-  // 1. Nhóm phóng viên & 16 ghế (4 hàng x 2 bên, hành lang đỏ ở giữa)
-  // -----------------------------------------------------------------------
-  const REPORTER_TYPES = {
-    neutral: { name: 'Báo Trung lập', color: '#60a5fa', dark: '#1e3a5f', tag: 'TRUNG LẬP' },
-    invest:  { name: 'Báo Điều tra',  color: '#ef4444', dark: '#5c1d1d', tag: 'ĐIỀU TRA' },
-    econ:    { name: 'Báo Kinh tế',   color: '#eab308', dark: '#59420d', tag: 'KINH TẾ' },
-    civil:   { name: 'Báo Dân sinh',  color: '#2dd4bf', dark: '#134e4a', tag: 'DÂN SINH' }
+  const FACTION = {
+    economy: { name: 'Kinh tế', color: 0xe6b84f, css: '#e6b84f' },
+    conserv: { name: 'Bảo thủ', color: 0xbd4a50, css: '#bd4a50' },
+    populist: { name: 'Dân túy', color: 0x39a99a, css: '#39a99a' },
+    tech: { name: 'Kỹ trị', color: 0x629bd0, css: '#629bd0' }
   };
-  const REPORTER_NAMES = [
-    'Minh Anh', 'Quốc Huy', 'Thảo Vy', 'Đức Mạnh', 'Hải Đăng', 'Ngọc Trâm',
-    'Tuấn Vũ', 'Phương Linh', 'Anh Khoa', 'Khánh Hà', 'Gia Bảo', 'Thu Hà',
-    'Hoàng Nam', 'Lan Chi', 'Trọng Nhân', 'Bảo Ngọc'
-  ];
-
-  const SEATS = [];
-  const rowsY = [278, 344, 412, 478];
-  const leftCols = [150, 290];
-  const rightCols = [670, 810];
-  let seatId = 0;
-  rowsY.forEach((y, ri) => {
-    const scale = 0.88 + ri * 0.06;
-    leftCols.forEach(x => SEATS.push({ id: seatId++, x, y, scale, side: 'left', row: ri }));
-    rightCols.forEach(x => SEATS.push({ id: seatId++, x, y, scale, side: 'right', row: ri }));
-  });
-
-  const REAR_CAMERAS = [
-    { x: 105, y: 552 }, { x: 350, y: 556 },
-    { x: 610, y: 556 }, { x: 855, y: 552 }
-  ];
-
-  function generateReporters() {
-    const basePool = ['invest', 'invest', 'invest', 'invest', 'econ', 'econ', 'econ', 'econ', 'civil', 'civil', 'civil', 'civil', 'neutral', 'neutral', 'neutral', 'neutral'];
-    const typePool = shuffle(basePool);
-    const names = shuffle(REPORTER_NAMES);
-    const skins = ['#f0c8a4', '#e7b995', '#d9a47e', '#f2d0b2', '#c98e6b'];
-    const hairs = ['#1e1a18', '#3b2618', '#4a3a2c', '#1a202c', '#5c4028'];
-    const coats = ['#2b3544', '#37302c', '#2c3e3a', '#3d2c36', '#282c34', '#402c22', '#263847'];
-    return SEATS.map((_, i) => ({
-      id: i,
-      name: names[i] || `Phóng viên ${i + 1}`,
-      type: typePool[i],
-      skin: skins[(i * 3 + 1) % skins.length],
-      hair: hairs[(i * 5 + 2) % hairs.length],
-      coat: coats[(i * 2 + 3) % coats.length],
-      raisingHand: false,
-      asked: false
-    }));
-  }
-
-  function assignRaisedHands(session) {
-    const available = session.reporters.filter(r => !r.asked);
-    if (!available.length) return;
-    available.forEach(r => r.raisingHand = false);
-    const count = Math.min(available.length, randInt(4, 6));
-    const chosen = [];
-    if (hasUrgentPressTrigger()) {
-      const inv = available.find(r => r.type === 'invest');
-      if (inv) chosen.push(inv);
-    }
-    shuffle(available.filter(r => !chosen.includes(r))).slice(0, count - chosen.length).forEach(r => chosen.push(r));
-    chosen.forEach(r => r.raisingHand = true);
-  }
-
-  function hasUrgentPressTrigger() {
-    const hasScandal = (S.ministers || []).some(m => m && !m.vacant && !m.dismissed && !m.arrested && m.scandal);
-    return !!(hasScandal || Number(S.inflation) >= 12 || Number(S.publicSupport) < 35 || Number(S.ncbV8SituationStage) >= 3 || S.ncb2PressActive);
-  }
-
-  // -----------------------------------------------------------------------
-  // 2. Ngân hàng câu hỏi đa dạng
-  // -----------------------------------------------------------------------
-  function buildQuestion(type, session) {
-    const scandalM = (S.ministers || []).find(m => m && !m.vacant && !m.dismissed && !m.arrested && m.scandal);
-    const inf = Number(S.inflation || 0).toFixed(1);
-    const bud = Math.round(Number(S.budget || 0));
-    const pub = Math.round(Number(S.publicSupport || 0));
-
-    if (session.trapPending) {
-      session.trapPending = false;
-      const prevTopic = session.trapTopic || 'phát ngôn trước đó';
-      return {
-        isFollowUp: true,
-        topic: 'truy vấn ngược',
-        prompt: `[TRUY VẤN NGƯỢC] Ngay tại phòng họp báo, chúng tôi nhận được tài liệu nội bộ mâu thuẫn với câu trả lời vừa rồi về "${prevTopic}". Ngài có muốn đính chính không?`,
-        options: shuffle([
-          { label: 'Thừa nhận thông tin chưa đầy đủ, xin lỗi công chúng và công bố bản giải trình chính xác.', style: 'Minh bạch', pub: 10, ten: -5, pow: -4, gw: 12, trap: false },
-          { label: 'Giải thích tài liệu rò rỉ là bản dự thảo cũ, cam kết công khai bản cuối trong tuần này.', style: 'Kỹ trị', pub: 3, ten: -1, pow: -1, gw: 4, trap: false },
-          { label: 'Tạm dừng trả lời về tài liệu này cho đến khi pháp chế xác minh nguồn gốc.', style: 'Ngoại giao', pub: -4, ten: 3, pow: 0, gw: -6, trap: false },
-          { label: 'Bác bỏ tài liệu là cắt ghép và cảnh báo sẽ xử lý người tung tin.', style: 'Cứng rắn', pub: -12, ten: 10, pow: 2, gw: -14, trap: false }
-        ])
-      };
-    }
-
-    const bank = {
-      invest: [
-        {
-          topic: scandalM ? `scandal Bộ ${scandalM.role}` : 'tài liệu rò rỉ',
-          prompt: scandalM
-            ? `Dư luận xôn xao trước nghi vấn sai phạm liên quan đến Bộ trưởng ${scandalM.name} (Bộ ${scandalM.role}). Chính phủ sẽ bao che hay xử lý dứt điểm?`
-            : 'Một tập hồ sơ nội bộ bị rò rỉ cho thấy cảnh báo rủi ro bị gác lại nhiều tuần. Ai phải chịu trách nhiệm?',
-          options: [
-            { label: 'Công khai toàn bộ diễn biến, kiểm tra độc lập và không có vùng cấm.', style: 'Minh bạch', pub: 9, ten: -4, pow: -3, gw: 10, trap: false },
-            { label: 'Khẳng định thanh tra nội bộ đã vào cuộc và sẽ công bố kết luận đúng quy trình.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
-            { label: 'Từ chối bình luận chi tiết khi vụ việc đang trong giai đoạn rà soát.', style: 'Ngoại giao', pub: -3, ten: 3, pow: 0, gw: -5, trap: false },
-            { label: 'Phủ nhận hoàn toàn cáo buộc và cho rằng đây là chiến dịch bôi nhọ.', style: 'Cứng rắn', pub: -7, ten: 7, pow: 3, gw: -10, trap: true }
-          ]
-        },
-        {
-          topic: 'lợi ích nhóm',
-          prompt: 'Có nguồn tin cho rằng một số quyết định gần đây chịu tác động từ nhóm lợi ích thân hữu trong Nội các. Phản hồi của Chính phủ là gì?',
-          options: [
-            { label: 'Sẵn sàng công khai danh sách đơn vị tham vấn và quy trình bỏ phiếu để báo chí giám sát.', style: 'Minh bạch', pub: 8, ten: -4, pow: -3, gw: 9, trap: false },
-            { label: 'Dẫn quy chế minh bạch hiện hành và nhấn mạnh mọi đề án đều qua thẩm định nhiều vòng.', style: 'Kỹ trị', pub: 3, ten: 0, pow: 0, gw: 2, trap: false },
-            { label: 'Đề nghị báo chí cung cấp tài liệu cụ thể gửi về văn phòng Chính phủ.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -4, trap: false },
-            { label: 'Khẳng định không tồn tại lợi ích nhóm và yêu cầu ngừng lan truyền tin đồn thất thiệt.', style: 'Cứng rắn', pub: -6, ten: 6, pow: 2, gw: -8, trap: true }
-          ]
-        }
-      ],
-      econ: [
-        {
-          topic: 'lạm phát cao',
-          prompt: `Lạm phát đang ở mức ${inf}%. Giá sinh hoạt tăng mạnh, Chính phủ có biện pháp gì ngay trong tuần tới?`,
-          options: [
-            { label: 'Thừa nhận áp lực giá cả, công bố gói bình ổn thiết yếu và siết chi tiêu hành chính.', style: 'Minh bạch', pub: 8, ten: -4, pow: -2, gw: 7, trap: false },
-            { label: 'Đưa số liệu kiểm soát cung tiền và lộ trình hạ nhiệt lạm phát theo từng quý.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 4, trap: false },
-            { label: 'Khuyến nghị người dân và doanh nghiệp chủ động cân đối chi tiêu.', style: 'Ngoại giao', pub: -3, ten: 3, pow: 0, gw: -4, trap: false },
-            { label: 'Khẳng định sức mua vẫn ổn định, tăng giá chỉ do tâm lý thị trường.', style: 'Cứng rắn', pub: -7, ten: 6, pow: 2, gw: -8, trap: true }
-          ]
-        },
-        {
-          topic: 'ngân sách nhà nước',
-          prompt: `Quỹ ngân sách còn khoảng ${bud}. Các chuyên gia cảnh báo nguy cơ thiếu hụt chi thường xuyên. Quan điểm của Chính phủ?`,
-          options: [
-            { label: 'Công khai ưu tiên chi cho y tế, an sinh, an ninh và cắt giảm chi hình thức.', style: 'Minh bạch', pub: 7, ten: -3, pow: -2, gw: 8, trap: false },
-            { label: 'Giải thích cơ cấu thu–chi và đề xuất giãn các hạng mục chưa cấp bách.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
-            { label: 'Chờ báo cáo cân đối tài khóa cuối kỳ rồi mới công bố phương án.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -3, trap: false },
-            { label: 'Gạt bỏ lo ngại cạn ngân sách, khẳng định vẫn dư sức chi mọi mục tiêu.', style: 'Cứng rắn', pub: -6, ten: 6, pow: 2, gw: -9, trap: true }
-          ]
-        }
-      ],
-      civil: [
-        {
-          topic: 'đời sống & dư luận',
-          prompt: `Tỷ lệ ủng hộ Chính phủ đang ở mức ${pub}%. Liệu Nội các có đang mất kết nối với bức xúc thực tế của người dân?`,
-          options: [
-            { label: 'Nhận lỗi phản ứng chậm, mở kênh đối thoại trực tiếp và báo cáo hàng tuần.', style: 'Minh bạch', pub: 9, ten: -5, pow: -2, gw: 8, trap: false },
-            { label: 'Cam kết đo lường lại mức hài lòng với từng nhóm dịch vụ công.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 4, trap: false },
-            { label: 'Chính phủ luôn lắng nghe nhưng cần thêm thời gian để chính sách ngấm.', style: 'Ngoại giao', pub: -1, ten: 1, pow: 0, gw: -2, trap: false },
-            { label: 'Cho rằng dư luận giảm chủ yếu do truyền thông khuếch đại sự cố.', style: 'Cứng rắn', pub: -7, ten: 7, pow: 1, gw: -10, trap: true }
-          ]
-        },
-        {
-          topic: 'biểu tình & trật tự',
-          prompt: 'Nếu tình trạng tụ tập phản đối tiếp tục kéo dài, Chính phủ ưu tiên đối thoại nhượng bộ hay dùng biện pháp cứng rắn giữ trật tự?',
-          options: [
-            { label: 'Ưu tiên đối thoại công khai, tôn trọng kiến nghị chính đáng của người dân.', style: 'Minh bạch', pub: 8, ten: -5, pow: -2, gw: 7, trap: false },
-            { label: 'Phân loại rõ yêu sách hợp pháp để xử lý, đồng thời giữ trật tự theo pháp luật.', style: 'Kỹ trị', pub: 4, ten: -2, pow: 0, gw: 3, trap: false },
-            { label: 'Sẽ cân nhắc tùy diễn biến thực tế và chưa chốt phương án cụ thể.', style: 'Ngoại giao', pub: -2, ten: 2, pow: 0, gw: -3, trap: false },
-            { label: 'Cảnh báo sẵn sàng huy động lực lượng trấn áp ngay nếu còn gây sức ép.', style: 'Cứng rắn', pub: -8, ten: 9, pow: 3, gw: -9, trap: false }
-          ]
-        }
-      ],
-      neutral: [
-        {
-          topic: 'tiến độ điều hành',
-          prompt: 'Có nhiều ý kiến trái chiều về hiệu quả điều hành của Nội các. Ngài đánh giá điểm mạnh và điểm yếu lớn nhất hiện nay là gì?',
-          options: [
-            { label: 'Nêu rõ các mục tiêu còn chậm và gắn trách nhiệm trực tiếp từng đầu mối.', style: 'Minh bạch', pub: 6, ten: -3, pow: -1, gw: 7, trap: false },
-            { label: 'Tổng hợp các chỉ số đạt được cùng hạng mục đang tái phân bổ nguồn lực.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 4, trap: false },
-            { label: 'Tình hình còn nhiều biến số, sẽ tổng kết đầy đủ vào kỳ họp tới.', style: 'Ngoại giao', pub: 0, ten: 1, pow: 0, gw: -2, trap: false },
-            { label: 'Khẳng định mọi quyết sách đều đúng, khó khăn chỉ do yếu tố bên ngoài.', style: 'Cứng rắn', pub: -4, ten: 4, pow: 2, gw: -6, trap: true }
-          ]
-        },
-        {
-          topic: 'mâu thuẫn nội bộ',
-          prompt: 'Các nhà quan sát nhận thấy sự chia rẽ giữa các phe trong Nội các ngày càng lộ rõ. Điều này có làm tê liệt việc thông qua chính sách không?',
-          options: [
-            { label: 'Thừa nhận có khác biệt nhưng cam kết công khai quy chế thống nhất và giữ kỷ luật chung.', style: 'Minh bạch', pub: 6, ten: -3, pow: -2, gw: 6, trap: false },
-            { label: 'Giải thích tranh luận giúp hoàn thiện đề án trước khi trình biểu quyết cuối.', style: 'Kỹ trị', pub: 4, ten: -1, pow: 0, gw: 3, trap: false },
-            { label: 'Từ chối bình luận về các thảo luận nội bộ chưa được công bố chính thức.', style: 'Ngoại giao', pub: -1, ten: 2, pow: 0, gw: -3, trap: false },
-            { label: 'Bác bỏ thông tin chia rẽ và chỉ trích báo chí tự suy diễn từ tin đồn.', style: 'Cứng rắn', pub: -5, ten: 5, pow: 2, gw: -8, trap: true }
-          ]
-        }
-      ]
-    };
-    const list = bank[type] || bank.neutral;
-    const picked = list[randInt(0, list.length - 1)];
-    return { isFollowUp: false, topic: picked.topic, prompt: picked.prompt, options: shuffle(picked.options) };
-  }
-
-  // Tính điểm năng lực thực tế của Bộ trưởng (có thưởng đúng chuyên môn)
-  function calcMinisterCompetence(m) {
-    let score = 52;
-    const sup = Number(m?.support);
-    const loy = Number(m?.loyalty);
-    if (!Number.isNaN(sup)) score += (sup - 50) * 0.45;
-    if (!Number.isNaN(loy)) score += (loy - 50) * 0.25;
-    if (m?.scandal) score -= 24;
-    if (m?.role) {
-      if (/tài chính|kinh tế|công thương/i.test(m.role) && Number(S.inflation) >= 12) score += 8;
-      if (/y tế|lao động|giáo dục|văn hóa/i.test(m.role) && Number(S.publicSupport) < 35) score += 8;
-      if (/an ninh|quốc phòng|nội vụ/i.test(m.role) && Number(S.ncbV8SituationStage) >= 3) score += 8;
-    }
-    return clamp(Math.round(score), 15, 92);
-  }
-
-  // -----------------------------------------------------------------------
-  // 3. CSS & DOM
-  // -----------------------------------------------------------------------
-  const css = document.createElement('style');
-  css.id = 'ncbV10PressCSS';
-  css.textContent = `
-    #ncbV10PressModal {
-      position: fixed; inset: 0; z-index: 16030; display: none;
-      background: #100e0b; padding: 6px; box-sizing: border-box;
-      font-family: Arial, sans-serif; color: #e6dcc8;
-    }
-    #ncbV10PressModal.open { display: flex; }
-    #ncbV10PressModal .p10-shell {
-      width: 100%; height: 100%; max-height: calc(100dvh - 12px);
-      display: grid; grid-template-rows: 42px minmax(0, 1fr); gap: 6px;
-      background: #181410; border: 2px solid #7a623c; padding: 6px;
-      box-sizing: border-box; overflow: hidden;
-    }
-    #ncbV10PressModal .p10-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 0 8px; background: #14171c; border: 1px solid #3c4d63;
-    }
-    #ncbV10PressModal .p10-title { font: 24px/1 'VT323', monospace; color: #93c5fd; white-space: nowrap; }
-    #ncbV10PressModal .p10-sub { font: 12px/1 Arial, sans-serif; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #ncbV10PressModal .p10-metrics { display: flex; align-items: center; gap: 6px; font: 16px/1 'VT323', monospace; white-space: nowrap; }
-    #ncbV10PressModal .p10-pill { padding: 3px 7px; border: 1px solid #3b4b5e; background: #1e293b; color: #e2e8f0; }
-    #ncbV10PressModal .p10-close {
-      background: #29221a; border: 1px solid #7a623c; color: #f1e5cd;
-      padding: 4px 12px; font: 17px/1 'VT323', monospace; cursor: pointer;
-    }
-    #ncbV10PressModal .p10-close:hover { background: #3b3024; }
-    #ncbV10PressModal .p10-main {
-      display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 6px;
-      min-height: 0; height: 100%; overflow: hidden;
-    }
-    #ncbV10PressModal .p10-scene-wrap {
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #12151a; border: 1px solid #3c4d63; padding: 6px; min-width: 0; min-height: 0; overflow: hidden;
-    }
-    #ncbV10PressCanvas {
-      width: 100%; height: calc(100% - 22px); max-width: 100%; max-height: calc(100% - 22px);
-      object-fit: contain; image-rendering: pixelated; cursor: pointer; display: block;
-    }
-    #ncbV10PressModal .p10-legend {
-      height: 20px; display: flex; align-items: center; justify-content: center; gap: 12px;
-      font-size: 11px; color: #cbd5e1; white-space: nowrap;
-    }
-    #ncbV10PressModal .p10-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; vertical-align: middle; }
-    #ncbV10PressModal .p10-side {
-      display: flex; flex-direction: column; gap: 6px; min-height: 0;
-      background: #14171c; border: 1px solid #3c4d63; padding: 6px; overflow: hidden; box-sizing: border-box;
-    }
-    #p10Tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: 0 0 auto; }
-    #p10Tabs button {
-      border: 1px solid #3c4d63; background: #1e242e; color: #94a3b8;
-      font: 17px/1 'VT323', monospace; padding: 6px 4px; cursor: pointer;
-    }
-    #p10Tabs button.active { background: #263f63; color: #dbeafe; border-color: #60a5fa; }
-    #ncbV10PressModal .p10-pane { display: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    #ncbV10PressModal .p10-pane.active { display: block; }
-    #ncbV10PressModal .p10-card {
-      padding: 10px; background: #181e27; border: 1px solid #334357; color: #dbe4ee;
-    }
-    #ncbV10PressModal .p10-card h3 {
-      font: 20px/1.1 'VT323', monospace; color: #93c5fd; margin: 0 0 8px;
-      border-bottom: 1px solid #334357; padding-bottom: 4px;
-    }
-    #ncbV10PressModal .p10-card p { font-size: 12.5px; line-height: 1.45; margin: 5px 0; color: #cbd5e1; }
-    #ncbV10PressModal .p10-btn {
-      display: block; width: 100%; text-align: left; padding: 8px 9px; margin: 5px 0;
-      background: #1f2a38; border: 1px solid #3d526b; color: #e2e8f0;
-      font-size: 12px; line-height: 1.35; cursor: pointer;
-    }
-    #ncbV10PressModal .p10-btn:hover { background: #2a3a4f; border-color: #60a5fa; }
-    #ncbV10PressModal .p10-primary {
-      text-align: center; background: #1d4ed8; border-color: #93c5fd; color: #fff;
-      font: 19px/1 'VT323', monospace; padding: 9px;
-    }
-    #ncbV10PressModal .p10-danger {
-      text-align: center; background: #5c1d1d; border-color: #f87171; color: #fee2e2;
-      font: 17px/1 'VT323', monospace; padding: 7px; margin-top: 8px;
-    }
-    #ncbV10PressModal .p10-danger:hover { background: #7f1d1d; }
-    #ncbV10PressModal .p10-gw-track { height: 10px; background: #0f172a; border: 1px solid #334155; margin: 6px 0; overflow: hidden; }
-    #ncbV10PressModal .p10-gw-fill { height: 100%; transition: width .25s ease; }
-    #ncbV10PressModal .p10-news-item {
-      border-left: 3px solid #60a5fa; background: #1e2632; padding: 6px 8px; margin: 6px 0; font-size: 12px; line-height: 1.4;
-    }
-    #ncbV10PressModal .p10-slip { border-left-color: #ef4444 !important; background: #2b1818 !important; color: #fecaca !important; }
-    #ncbV10PressBtn.p10-alert {
-      background: linear-gradient(#2563eb, #1e3a8a) !important; color: #fff !important;
-      border-color: #93c5fd !important; animation: p10Pulse 1.3s ease-in-out infinite;
-    }
-    @keyframes p10Pulse { 50% { filter: brightness(1.3); } }
-    @media (max-width: 820px) {
-      #ncbV10PressModal .p10-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 54%) minmax(0, 46%); }
-      #ncbV10PressModal .p10-sub { display: none; }
-    }
-  `;
-  document.head.appendChild(css);
-
-  let modalOpen = false, rafId = 0, autoTimer = null, finishTimeout = null;
-  let flashEvent = { active: false, camIdx: 0, start: 0, duration: 220 };
-
-  function createDOM() {
-    if ($('ncbV10PressModal')) return;
-    const m = document.createElement('div');
-    m.id = 'ncbV10PressModal';
-    m.innerHTML = `
-      <div class="p10-shell" role="dialog" aria-modal="true" aria-label="Phòng họp báo Chính phủ">
-        <div class="p10-head">
-          <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
-            <div class="p10-title">PHÒNG HỌP BÁO CHÍNH PHỦ</div>
-            <div class="p10-sub" id="p10Sub">16 PHÓNG VIÊN · TỐI ĐA ${MAX_TURNS} CÂU HỎI</div>
-          </div>
-          <div class="p10-metrics">
-            <span class="p10-pill">Dư luận: <b id="p10Pub">0%</b></span>
-            <span class="p10-pill">Thiện cảm BC: <b id="p10Gw">50%</b></span>
-            <span class="p10-pill">Lượt: <b id="p10Turn">0/${MAX_TURNS}</b></span>
-          </div>
-          <button type="button" class="p10-close" id="p10Close">ĐÓNG ✕</button>
-        </div>
-        <div class="p10-main">
-          <div class="p10-scene-wrap">
-            <canvas id="ncbV10PressCanvas" width="960" height="580"></canvas>
-            <div class="p10-legend">
-              <span><i class="p10-dot" style="background:#ef4444"></i>Điều tra</span>
-              <span><i class="p10-dot" style="background:#eab308"></i>Kinh tế</span>
-              <span><i class="p10-dot" style="background:#2dd4bf"></i>Dân sinh</span>
-              <span><i class="p10-dot" style="background:#60a5fa"></i>Trung lập</span>
-            </div>
-          </div>
-          <div class="p10-side">
-            <div id="p10Tabs">
-              <button type="button" data-p10tab="qa" class="active">CHẤT VẤN</button>
-              <button type="button" data-p10tab="news">TIN TUẦN</button>
-              <button type="button" data-p10tab="press">BÁO CHÍ</button>
-            </div>
-            <div id="p10PaneQA" class="p10-pane active"></div>
-            <div id="p10PaneNews" class="p10-pane"></div>
-            <div id="p10PanePress" class="p10-pane"></div>
-          </div>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(m);
-    $('p10Close').onclick = closePressRoom;
-    m.addEventListener('click', e => { if (e.target === m) closePressRoom(); });
-    $('ncbV10PressCanvas').addEventListener('click', onCanvasClick);
-
-    $('p10Tabs').addEventListener('click', e => {
-      const btn = e.target.closest('button[data-p10tab]');
-      if (!btn) return;
-      const t = btn.dataset.p10tab;
-      $('p10Tabs').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-      $('p10PaneQA').classList.toggle('active', t === 'qa');
-      $('p10PaneNews').classList.toggle('active', t === 'news');
-      $('p10PanePress').classList.toggle('active', t === 'press');
-    });
-  }
-
-  // -----------------------------------------------------------------------
-  // 4. Vẽ NPC kiểu Bộ trưởng (pixel-art)
-  // -----------------------------------------------------------------------
-  function drawMinisterStyleNPC(c, x, y, scale, opt) {
-    c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(scale, scale);
-    const R = (rx, ry, rw, rh, col) => { c.fillStyle = col; c.fillRect(rx, ry, rw, rh); };
-    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(-13, 18, 26, 5);
-    R(-12, 0, 24, 18, opt.coat || '#2b3544');
-    R(-4, 0, 8, 9, '#f8fafc');
-    if (opt.tie) R(-1, 2, 2, 7, opt.tie);
-    R(-9, -18, 18, 18, opt.skin || '#ecc4a0');
-    R(-10, -21, 20, 7, opt.hair || '#261e19');
-    R(-10, -16, 3, 7, opt.hair || '#261e19');
-    R(7, -16, 3, 7, opt.hair || '#261e19');
-    if (opt.showFace) {
-      R(-5, -10, 2, 3, '#1e293b'); R(3, -10, 2, 3, '#1e293b');
-      R(-3, -4, 6, 2, opt.mouth || '#9f5249');
-    }
-    c.restore();
-  }
-
-  // -----------------------------------------------------------------------
-  // 5. Vẽ Canvas 2D — Màu sắc & bố cục theo ảnh mẫu (Xanh lam / Kem vàng / Thảm đỏ)
-  // -----------------------------------------------------------------------
-  function drawScene() {
-    const c = $('ncbV10PressCanvas')?.getContext('2d');
-    if (!c) return;
-    const W = 960, H = 580, now = Date.now(), t = now / 1000;
-    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    const T = (txt, x, y, size = 10, col = '#ffffff', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
-    const P = (pts, col, stroke = null) => { c.fillStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); if (stroke) { c.strokeStyle = stroke; c.lineWidth = 2; c.stroke(); } };
-
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
-
-    // 1. Tường kem vàng + phông xanh lam giữa (không cờ)
-    R(0, 0, W, 212, '#efe3bc'); R(0, 0, W, 12, '#d8c48d'); R(0, 204, W, 8, '#c5ab6f');
-    R(205, 0, 550, 212, '#3d72d9'); R(205, 0, 550, 10, '#2e5ab5');
-    for (let gx = 240; gx < 720; gx += 12) {
-      for (let gy = 26; gy < 168; gy += 12) {
-        if ((Math.sin(gx * 0.04) + Math.cos(gy * 0.06)) > 0.25) R(gx, gy, 5, 3, 'rgba(255,255,255,0.18)');
-      }
-    }
-    T('PHÒNG HỌP BÁO CHÍNH PHỦ', 480, 44, 21, '#ffffff');
-    c.fillStyle = '#d4af37'; c.beginPath(); c.ellipse(480, 86, 86, 26, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#1e429f'; c.beginPath(); c.ellipse(480, 86, 81, 22, 0, 0, Math.PI * 2); c.fill();
-    R(448, 86, 64, 10, '#e8d089'); R(456, 75, 48, 11, '#f3dfa1');
-    for (let px = 460; px <= 496; px += 9) R(px, 78, 4, 8, '#8a6b2e');
-    R(474, 71, 12, 4, '#f3dfa1');
-
-    function drawCurtain(x, w) {
-      R(x, 0, w, 212, '#e6d59e');
-      for (let fx = x + 6; fx < x + w; fx += 14) { R(fx, 0, 6, 212, '#d5be7b'); R(fx + 6, 0, 3, 212, '#f5eccd'); }
-      R(x - 2, 130, w + 4, 8, '#c2a65f');
-    }
-    drawCurtain(148, 62); drawCurtain(750, 62);
-
-    [72, 888].forEach(sx => {
-      R(sx - 6, 62, 12, 22, '#cbb070'); R(sx - 10, 48, 20, 14, '#fff7dc'); R(sx - 14, 84, 28, 4, '#b89a56');
-      c.fillStyle = 'rgba(255,245,200,0.16)'; c.beginPath(); c.arc(sx, 58, 30, 0, Math.PI * 2); c.fill();
-    });
-
-    // 2. Bục phát biểu & người đứng bục
-    const session = S.ncbV10PressSession;
-    R(360, 198, 240, 18, '#6e492e'); R(366, 196, 228, 5, '#8c603e'); R(355, 212, 250, 16, '#8f2222');
-    if (session) {
-      drawMinisterStyleNPC(c, 480, 162, 1.38, {
-        coat: session.isPM ? '#1e293b' : '#2f5e8f', tie: '#b91c1c',
-        skin: session.speakerSkin || '#ecc4a0', hair: session.speakerHair || '#241c17',
-        showFace: true,
-        mouth: session.stage === 'auto' ? (Math.sin(t * 14) > 0 ? '#6b2723' : '#9f5249') : '#8c4c43'
-      });
-    }
-    P([[432, 174], [528, 174], [520, 226], [440, 226]], '#3c68a8', '#70492c');
-    R(430, 169, 100, 7, '#754c2e'); R(448, 185, 64, 16, '#5c91db');
-    T('HỌP BÁO', 480, 196, 7, '#ffffff');
-    R(452, 157, 2, 14, '#1e293b'); R(449, 155, 6, 4, '#0f172a');
-    R(506, 157, 2, 14, '#1e293b'); R(503, 155, 6, 4, '#0f172a');
-
-    // 3. Sàn khán phòng & thảm đỏ giữa
-    R(0, 226, W, 354, '#d9cdb2');
-    for (let y = 232; y < 580; y += 28) R(0, y, W, 1, 'rgba(110,92,60,0.16)');
-    for (let x = 0; x < W; x += 56) R(x, 226, 1, 354, 'rgba(110,92,60,0.12)');
-    R(398, 226, 164, 354, '#8f2222'); R(408, 226, 144, 354, '#a62929');
-    R(413, 226, 3, 354, '#d9b85b'); R(544, 226, 3, 354, '#d9b85b');
-    for (let dy = 248; dy < 570; dy += 34) {
-      [444, 480, 516].forEach(dx => {
-        P([[dx, dy - 7], [dx + 8, dy], [dx, dy + 7], [dx - 8, dy]], '#d9b85b');
-        P([[dx, dy - 3], [dx + 4, dy], [dx, dy + 3], [dx - 4, dy]], '#a62929');
-      });
-    }
-
-    // 4. 16 phóng viên ngồi 2 bên hành lang
-    const reporters = session?.reporters || [];
-    const activeRepId = session?.selectedReporterId;
-    SEATS.forEach((seat, i) => {
-      const rep = reporters[i];
-      const s = seat.scale, x = seat.x, y = seat.y;
-      const info = rep ? REPORTER_TYPES[rep.type] : REPORTER_TYPES.neutral;
-
-      c.save(); c.translate(x, y); c.scale(s, s);
-      R(-30, -28, 60, 14, '#7d5634'); R(-28, -26, 56, 4, '#9c6e44'); R(-18, -25, 14, 8, '#f8fafc');
-      R(-21, -2, 42, 30, '#6e4326'); R(-17, 2, 34, 22, '#e3cfa1'); R(-17, 2, 34, 4, '#c7b079');
-      c.restore();
-
-      if (rep) {
-        drawMinisterStyleNPC(c, x, y + 2, s, { coat: rep.coat, skin: rep.skin, hair: rep.hair, showFace: false });
-        R(x - 16 * s, y + 18 * s, 32 * s, 7 * s, info.dark);
-        R(x - 15 * s, y + 19 * s, 30 * s, 5 * s, info.color);
-
-        if (session?.stage === 'pick' && rep.raisingHand) {
-          const bob = Math.sin(t * 5.2 + i) * 3;
-          c.strokeStyle = info.color; c.lineWidth = 2;
-          c.beginPath(); c.arc(x + 18 * s, y - 24 * s + bob, 11 * s, 0, Math.PI * 2); c.stroke();
-          R(x + 14 * s, y - 30 * s + bob, 8 * s, 14 * s, rep.skin);
-          R(x - 28 * s, y - 42 * s + bob, 56 * s, 12 * s, info.dark);
-          T(info.tag, x, y - 33 * s + bob, 7, '#fff');
-        }
-        if (activeRepId === rep.id) {
-          c.strokeStyle = '#60a5fa'; c.lineWidth = 2.5;
-          c.strokeRect(x - 26 * s, y - 28 * s, 52 * s, 54 * s);
-        }
-      }
-    });
-
-    // 5. Dãy máy ảnh phía sau & đèn flash chiếu từ sau lên sân khấu
-    if (!flashEvent.active && Math.random() < (hasUrgentPressTrigger() ? 0.055 : 0.018)) {
-      flashEvent = { active: true, camIdx: randInt(0, REAR_CAMERAS.length - 1), start: now, duration: 220 };
-    }
-    REAR_CAMERAS.forEach((cam, ci) => {
-      R(cam.x - 12, cam.y + 8, 24, 5, '#1e293b'); R(cam.x - 3, cam.y - 4, 6, 14, '#0f172a');
-      R(cam.x - 14, cam.y - 16, 28, 15, '#1f2937'); R(cam.x - 5, cam.y - 20, 10, 6, '#64748b');
-
-      if (flashEvent.active && flashEvent.camIdx === ci) {
-        const p = (now - flashEvent.start) / flashEvent.duration;
-        if (p >= 1) flashEvent.active = false;
-        else {
-          const alpha = Math.sin(p * Math.PI);
-          c.save();
-          c.globalAlpha = 0.22 * alpha; c.fillStyle = '#ffffff';
-          c.beginPath(); c.moveTo(cam.x, cam.y - 20); c.lineTo(360, 120); c.lineTo(600, 120); c.closePath(); c.fill();
-          c.globalAlpha = 0.9 * alpha; c.beginPath(); c.arc(cam.x, cam.y - 20, 16, 0, Math.PI * 2); c.fill();
-          c.globalAlpha = 0.14 * alpha; R(310, 20, 340, 195, '#e0f2fe');
-          c.restore();
-        }
-      }
-    });
-
-    // 6. Thanh tiến trình khi Bộ trưởng tự họp báo
-    if (session?.stage === 'auto') {
-      const pct = clamp(((now - session.autoStart) / session.autoDuration) * 100);
-      R(160, 12, 640, 32, 'rgba(15,23,42,0.88)');
-      c.strokeStyle = session.lastWasSlip ? '#ef4444' : '#60a5fa'; c.lineWidth = 1.5; c.strokeRect(160, 12, 640, 32);
-      T(session.autoCaption || `${session.speakerName} đang trả lời chất vấn báo chí...`, 480, 30, 10.5, session.lastWasSlip ? '#fecaca' : '#e0f2fe');
-      R(170, 36, 620, 4, '#1e293b');
-      R(170, 36, 6.2 * pct, 4, session.lastWasSlip ? '#ef4444' : '#60a5fa');
-    }
-
-    c.restore();
-  }
-
-  function onCanvasClick(e) {
-    const s = S.ncbV10PressSession;
-    if (!s || s.stage !== 'pick' || s.autoMode) return;
-    const c = $('ncbV10PressCanvas'), r = c.getBoundingClientRect();
-    const x = (e.clientX - r.left) * 960 / r.width;
-    const y = (e.clientY - r.top) * 580 / r.height;
-
-    let hit = null, best = Infinity;
-    SEATS.forEach((seat, i) => {
-      const rep = s.reporters[i];
-      if (!rep || !rep.raisingHand) return;
-      const d = Math.hypot(x - seat.x, y - (seat.y - 10 * seat.scale));
-      if (d < 44 * seat.scale && d < best) { best = d; hit = rep; }
-    });
-    if (!hit) return;
-
-    const hadInvest = s.reporters.some(rep => rep.raisingHand && rep.type === 'invest');
-    if (hadInvest && hit.type !== 'invest') {
-      S.ncbV10PressAvoidStreak = (Number(S.ncbV10PressAvoidStreak) || 0) + 1;
-      if (S.ncbV10PressAvoidStreak >= 2) {
-        S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill - 4);
-        toast('Báo chí phàn nàn vì né câu hỏi điều tra (-4 thiện cảm).', true);
-      }
-    } else if (hit.type === 'invest') {
-      S.ncbV10PressAvoidStreak = 0;
-    }
-
-    hit.raisingHand = false; hit.asked = true;
-    s.selectedReporterId = hit.id;
-    s.currentQuestion = buildQuestion(hit.type, s);
-    s.stage = 'answer';
-    renderSidePanels(); drawScene();
-  }
-
-  // -----------------------------------------------------------------------
-  // 6. Render 3 tab bên phải
-  // -----------------------------------------------------------------------
-  function renderSidePanels() {
-    ensurePressState();
-    const s = S.ncbV10PressSession;
-    if ($('p10Pub')) $('p10Pub').textContent = `${Math.round(S.publicSupport)}%`;
-    if ($('p10Gw')) $('p10Gw').textContent = `${Math.round(S.ncbV10PressGoodwill)}%`;
-    if ($('p10Turn')) $('p10Turn').textContent = s ? `${s.answered}/${s.maxTurns}` : `0/${MAX_TURNS}`;
-
-    const qa = $('p10PaneQA');
-    if (qa) {
-      if (!s) {
-        const already = Number(S.ncbV10PressLastWeek) === week();
-        const urgent = hasUrgentPressTrigger();
-        const ministers = (S.ministers || []).filter(m => m && !m.vacant && !m.dismissed && !m.arrested && !m.sealed);
-        qa.innerHTML = `
-          <div class="p10-card">
-            <h3>CHỌN NGƯỜI PHÁT NGÔN</h3>
-            ${already
-              ? '<p>Chính phủ đã tổ chức họp báo trong tuần này. Bạn vẫn có thể xem <b>TIN TUẦN</b> và <b>BÁO CHÍ</b>.</p>'
-              : `<p>${urgent ? '⚠️ <b>Báo chí đang gây sức ép!</b> Họp báo khẩn miễn phí quyền lực.' : 'Chủ động họp báo (tốn <b>6 quyền lực</b>).'}</p>
-                 <p style="font-size:11.5px;color:#94a3b8">• <b>Thủ tướng:</b> Tự chọn phóng viên & trả lời tối đa ${MAX_TURNS} câu (×1.5 tác động).<br>• <b>Bộ trưởng:</b> Tự động trả lời ${MAX_TURNS} câu (~15s), vẫn chạy ngầm nếu đóng bảng.</p>
-                 <button type="button" class="p10-btn p10-primary" data-p10-start="pm">THỦ TƯỚNG ĐĂNG ĐÀN</button>
-                 <div style="max-height:230px;overflow-y:auto;margin-top:6px">
-                   ${ministers.map(m => {
-                     const comp = calcMinisterCompetence(m);
-                     return `<button type="button" class="p10-btn" data-p10-start="${m.id}">Bộ trưởng <b>${esc(m.name)}</b> (${esc(m.role)})<br><span style="color:#94a3b8;font-size:11px">Năng lực ứng biến: <b>${comp}%</b></span>${m.scandal ? ' <span style="color:#f87171">[SCANDAL · Dễ lỡ lời]</span>' : ''}</button>`;
-                   }).join('')}
-                 </div>`
-            }
-          </div>`;
-      } else if (s.stage === 'auto') {
-        const remain = Math.max(0, Math.ceil((s.autoDuration - (Date.now() - s.autoStart)) / 1000));
-        qa.innerHTML = `
-          <div class="p10-card">
-            <h3>BỘ TRƯỞNG ĐANG CHỦ TRÌ</h3>
-            <p><b>${esc(s.speakerName)}</b> đang tự đối đáp (${s.answered}/${s.maxTurns} câu). Đóng cửa sổ vẫn sẽ chạy ngầm và báo kết quả.</p>
-            <p>Năng lực: <b>${s.competence}%</b> · Còn lại: <b style="color:#93c5fd">${remain}s</b></p>
-            <div style="margin-top:6px">
-              ${(s.autoLogs || []).map(item => `<div class="p10-news-item ${item.slip ? 'p10-slip' : ''}">${esc(item.text)}</div>`).join('')}
-            </div>
-            <button type="button" class="p10-btn p10-danger" id="p10CutShortBtn">⏹ NGẮT HỌP BÁO SỚM (-6 Thiện cảm BC)</button>
-          </div>`;
-      } else if (s.stage === 'pick') {
-        qa.innerHTML = `
-          <div class="p10-card">
-            <h3>CHỌN PHÓNG VIÊN</h3>
-            <p>Người phát ngôn: <b>${esc(s.speakerName)}</b> (×1.5 tác động).</p>
-            <p>Lượt <b>${s.answered + 1}/${s.maxTurns}</b>: Hãy <b>nhấn vào phóng viên đang giơ tay</b> trên màn hình.</p>
-            ${s.trapPending ? '<p style="color:#fca5a5">⚠️ Có thể bị hỏi truy vấn ngược về phát ngôn trước!</p>' : ''}
-            ${s.lastFeedback ? `<div class="p10-news-item">${esc(s.lastFeedback)}</div>` : ''}
-            <button type="button" class="p10-btn p10-danger" id="p10CutShortBtn">⏹ NGẮT HỌP BÁO SỚM (-6 Thiện cảm BC)</button>
-          </div>`;
-      } else if (s.stage === 'answer' && s.currentQuestion) {
-        const rep = s.reporters.find(r => r.id === s.selectedReporterId);
-        const info = rep ? REPORTER_TYPES[rep.type] : REPORTER_TYPES.neutral;
-        const q = s.currentQuestion;
-        qa.innerHTML = `
-          <div class="p10-card">
-            <h3>${q.isFollowUp ? 'TRUY VẤN NGƯỢC' : `CÂU HỎI ${s.answered + 1}/${s.maxTurns}`}</h3>
-            <p><b style="color:${info.color}">${info.name}</b> (${esc(rep?.name || '')}):</p>
-            <p style="color:#f8fafc">${esc(q.prompt)}</p>
-            <div style="margin-top:8px">
-              ${q.options.map((o, idx) => `<button type="button" class="p10-btn" data-p10-ans="${idx}"><b>[${o.style}]</b> ${esc(o.label)}</button>`).join('')}
-            </div>
-            <button type="button" class="p10-btn p10-danger" id="p10CutShortBtn">⏹ NGẮT HỌP BÁO SỚM (-6 Thiện cảm BC)</button>
-          </div>`;
-      } else if (s.stage === 'done') {
-        qa.innerHTML = `
-          <div class="p10-card">
-            <h3>${s.endedEarly ? 'ĐÃ NGẮT HỌP BÁO SỚM' : 'KẾT THÚC HỌP BÁO'}</h3>
-            <p>Tổng kết tuần <b>${week()}</b> (${esc(s.speakerName)}, ${s.answered}/${s.maxTurns} câu):</p>
-            <p>Dư luận: <b>${s.totalPub >= 0 ? '+' : ''}${s.totalPub}</b><br>
-               Căng thẳng: <b>${s.totalTen >= 0 ? '+' : ''}${s.totalTen}</b><br>
-               Thiện cảm báo chí: <b>${s.totalGw >= 0 ? '+' : ''}${s.totalGw}</b></p>
-            ${(s.autoLogs || []).length ? `<div style="margin:6px 0">${s.autoLogs.map(item => `<div class="p10-news-item ${item.slip ? 'p10-slip' : ''}">${esc(item.text)}</div>`).join('')}</div>` : ''}
-            <button type="button" class="p10-btn p10-primary" id="p10FinishBtn">HOÀN TẤT & ĐÓNG</button>
-          </div>`;
-      }
-    }
-
-    const news = $('p10PaneNews');
-    if (news) {
-      const reports = Array.isArray(S.ncbV6WeekReports) ? S.ncbV6WeekReports.slice(-3).reverse() : [];
-      const events = Array.isArray(S.ncbV6Events) ? S.ncbV6Events.slice(-5).reverse() : [];
-      const reportHTML = reports.map(r => `<div class="p10-news-item"><b>Tuần ${r.week}:</b> ${esc(r.press?.summary || 'Không có biến động báo chí lớn.')}</div>`).join('');
-      const eventHTML = events.map(e => `<div class="p10-news-item" style="border-color:#eab308"><b>${esc(plain(e.title || 'Tin nóng'))}:</b> ${esc(plain(e.body || '').slice(0, 140))}</div>`).join('');
-      news.innerHTML = `<div class="p10-card"><h3>TIN BÁO CHÍ TRONG TUẦN</h3>${reportHTML || eventHTML ? reportHTML + eventHTML : '<p>Chưa có bản tin báo chí nổi bật nào trong tuần.</p>'}</div>`;
-    }
-
-    const press = $('p10PanePress');
-    if (press) {
-      const gw = Math.round(S.ncbV10PressGoodwill);
-      const gwColor = gw >= 65 ? '#22c55e' : gw >= 40 ? '#eab308' : '#ef4444';
-      const gwLabel = gw >= 65 ? 'Hợp tác tích cực' : gw >= 40 ? 'Thận trọng' : 'Thù địch / Nghi kỵ';
-      press.innerHTML = `
-        <div class="p10-card">
-          <h3>THIỆN CẢM BÁO CHÍ</h3>
-          <p style="font-size:16px"><b style="color:${gwColor}">${gw}%</b> — ${gwLabel}</p>
-          <div class="p10-gw-track"><div class="p10-gw-fill" style="width:${gw}%;background:${gwColor}"></div></div>
-          <p>Thiện cảm cao giúp giảm áp lực phóng viên vây cổng và hạn chế tin tiêu cực bị thổi phồng.</p>
-          <p>Trạng thái: ${S.ncb2PressActive ? '<b style="color:#f87171">Phóng viên đang vây cổng trụ sở</b>' : '<b style="color:#86efac">Bình thường</b>'}</p>
-        </div>`;
-    }
-
-    qa?.querySelectorAll('[data-p10-start]').forEach(btn => btn.onclick = () => startPressSession(btn.dataset.p10Start));
-    qa?.querySelectorAll('[data-p10-ans]').forEach(btn => btn.onclick = () => answerQuestion(Number(btn.dataset.p10Ans)));
-    if ($('p10CutShortBtn')) $('p10CutShortBtn').onclick = cutPressShort;
-    if ($('p10FinishBtn')) $('p10FinishBtn').onclick = () => { S.ncbV10PressSession = null; closePressRoom(); };
-  }
-
-  // -----------------------------------------------------------------------
-  // 7. Khởi động, Tự động chạy ngầm & Ngắt họp báo sớm
-  // -----------------------------------------------------------------------
-  function startPressSession(speakerVal) {
-    ensurePressState();
-    if (Number(S.ncbV10PressLastWeek) === week()) return;
-    if (!hasUrgentPressTrigger()) {
-      if (Number(S.power) < 6) { toast('Cần 6 quyền lực để chủ động họp báo.', true); return; }
-      S.power -= 6;
-    }
-
-    const isPM = speakerVal === 'pm';
-    let speakerName = 'Thủ tướng', speakerScandal = false, competence = 70;
-    let speakerSkin = '#ecc4a0', speakerHair = '#241c17';
-    if (!isPM) {
-      const m = (S.ministers || []).find(x => x && String(x.id) === String(speakerVal));
-      if (!m) return;
-      speakerName = `${m.name} (${m.role})`;
-      speakerScandal = !!m.scandal;
-      competence = calcMinisterCompetence(m);
-      if (m.skin) speakerSkin = m.skin;
-      if (m.hair) speakerHair = m.hair;
-    }
-
-    const session = {
-      week: week(), isPM, autoMode: !isPM, speakerName, speakerScandal, competence,
-      speakerSkin, speakerHair,
-      reporters: generateReporters(),
-      selectedReporterId: null, currentQuestion: null,
-      answered: 0, maxTurns: MAX_TURNS, stage: isPM ? 'pick' : 'auto',
-      trapPending: false, trapTopic: '', endedEarly: false, lastWasSlip: false,
-      lastFeedback: '', autoLogs: [], autoCaption: '',
-      autoStart: Date.now(), autoDuration: 15000, // ~15s cho 5 câu hỏi
-      totalPub: 0, totalTen: 0, totalGw: 0
-    };
-
-    S.ncbV10PressSession = session;
-    S.ncbV10PressLastWeek = week();
-
-    if (isPM) {
-      assignRaisedHands(session);
-      renderSidePanels(); drawScene();
-    } else {
-      runAutoMinisterBriefing(session);
-    }
-    window.updateUI?.(); persist();
-  }
-
-  function runAutoMinisterBriefing(session) {
-    clearInterval(autoTimer);
-    clearTimeout(finishTimeout);
-    const stepMs = Math.round(session.autoDuration / session.maxTurns);
-    let stepIndex = 0;
-
-    const doAutoTurn = () => {
-      if (!S.ncbV10PressSession || S.ncbV10PressSession !== session || session.stage !== 'auto') {
-        clearInterval(autoTimer); return;
-      }
-      const candidates = session.reporters.filter(r => !r.asked);
-      const rep = candidates[randInt(0, candidates.length - 1)];
-      if (rep) { rep.asked = true; session.selectedReporterId = rep.id; }
-      const qType = rep?.type || 'neutral';
-      const qInfo = REPORTER_TYPES[qType];
-
-      // 18% xác suất "lỡ lời" nếu Bộ trưởng đang dính scandal
-      const slipped = session.speakerScandal && Math.random() < 0.18;
-      session.lastWasSlip = slipped;
-
-      let dPub = 0, dTen = 0, dGw = 0, text = '', outcome = '';
-      if (slipped) {
-        outcome = 'LỠ LỜI!'; dPub = -4; dTen = 4; dGw = -5;
-        text = `Lượt ${session.answered + 1} (${qInfo.tag}): LỠ LỜI tiết lộ thêm chi tiết bất lợi về scandal (-4 DL, +4 căng thẳng, -5 thiện cảm)!`;
-        log(`⚠️ <strong>HỌP BÁO SỰ CỐ:</strong> ${session.speakerName} lỡ lời trước ${qInfo.name.toLowerCase()}, làm tăng áp lực scandal.`, 'text-rose-300');
-      } else {
-        const roll = Math.random() * 100;
-        const comp = session.competence;
-        if (roll < comp * 0.65) {
-          outcome = 'Tốt'; dPub = randInt(2, 5); dTen = -randInt(1, 2); dGw = randInt(2, 4);
-          text = `Lượt ${session.answered + 1} (${qInfo.tag}): Trả lời sắc bén câu hỏi ${qInfo.name.toLowerCase()} (+${dPub} DL).`;
-        } else if (roll < comp + 16) {
-          outcome = 'An toàn'; dPub = randInt(0, 1); dTen = randInt(-1, 1); dGw = randInt(0, 1);
-          text = `Lượt ${session.answered + 1} (${qInfo.tag}): Đối đáp chừng mực với ${qInfo.name.toLowerCase()} (+${dPub} DL).`;
-        } else {
-          outcome = 'Lúng túng'; dPub = -randInt(2, 5); dTen = randInt(2, 4); dGw = -randInt(2, 4);
-          text = `Lượt ${session.answered + 1} (${qInfo.tag}): Bị ${qInfo.name.toLowerCase()} xoáy sâu, trả lời ấp úng (${dPub} DL).`;
-        }
-      }
-
-      session.answered++;
-      session.totalPub += dPub; session.totalTen += dTen; session.totalGw += dGw;
-      session.autoCaption = `Lượt ${session.answered}/${session.maxTurns} · ${qInfo.name} → ${outcome}`;
-      session.autoLogs.push({ text, slip: slipped });
-
-      if (modalOpen) renderSidePanels();
-      stepIndex++;
-      if (stepIndex >= session.maxTurns) {
-        clearInterval(autoTimer);
-        finishTimeout = setTimeout(() => {
-          if (session.stage === 'auto') finalizeSession(session, false);
-        }, Math.max(700, session.autoDuration - (Date.now() - session.autoStart)));
-      }
-    };
-
-    session.autoCaption = `${session.speakerName} bước lên bục, phóng viên bắt đầu chất vấn...`;
-    renderSidePanels(); drawScene();
-    setTimeout(doAutoTurn, 1000);
-    autoTimer = setInterval(doAutoTurn, stepMs);
-  }
-
-  function cutPressShort() {
-    const s = S.ncbV10PressSession;
-    if (!s || (s.stage !== 'auto' && s.stage !== 'pick' && s.stage !== 'answer')) return;
-    clearInterval(autoTimer);
-    clearTimeout(finishTimeout);
-
-    // Trừ 6 điểm thiện cảm báo chí vì ngắt họp báo sớm
-    const penaltyGw = -6;
-    S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill + penaltyGw);
-    s.totalGw += penaltyGw;
-    s.endedEarly = true;
-
-    log(`⏹ <strong>NGẮT HỌP BÁO SỚM (${s.speakerName}):</strong> Phiên dừng ở câu ${s.answered}/${s.maxTurns} (Thiện cảm báo chí -6).`, 'text-amber-300');
-    toast(`Đã ngắt họp báo sớm (${s.answered}/${s.maxTurns} câu).`, true);
-    finalizeSession(s, s.isPM);
-  }
-
-  function answerQuestion(optIndex) {
-    const s = S.ncbV10PressSession;
-    if (!s || s.stage !== 'answer' || !s.currentQuestion) return;
-    const opt = s.currentQuestion.options[optIndex];
-    if (!opt) return;
-
-    const dPub = Math.round(opt.pub * 1.5);
-    const dTen = Math.round(opt.ten * 1.5);
-    const dPow = opt.pow;
-    const dGw = opt.gw;
-
-    S.publicSupport = clamp(S.publicSupport + dPub);
-    S.tension = clamp(S.tension + dTen);
-    S.power = Math.max(0, Number(S.power || 0) + dPow);
-    S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill + dGw);
-    s.totalPub += dPub; s.totalTen += dTen; s.totalGw += dGw;
-    s.answered++;
-    s.lastFeedback = `Vừa trả lời [${opt.style}]: Dư luận ${dPub >= 0 ? '+' : ''}${dPub}, Căng thẳng ${dTen >= 0 ? '+' : ''}${dTen}, Thiện cảm ${dGw >= 0 ? '+' : ''}${dGw}.`;
-
-    if (opt.trap && s.answered < s.maxTurns && Math.random() < 0.4) {
-      s.trapPending = true; s.trapTopic = s.currentQuestion.topic;
-    }
-
-    s.selectedReporterId = null; s.currentQuestion = null;
-    if (s.answered >= s.maxTurns) {
-      finalizeSession(s, true);
-    } else {
-      assignRaisedHands(s); s.stage = 'pick';
-      renderSidePanels(); drawScene(); window.updateUI?.(); persist();
-    }
-  }
-
-  function finalizeSession(s, alreadyApplied = false) {
-    clearInterval(autoTimer);
-    clearTimeout(finishTimeout);
-    if (!alreadyApplied) {
-      S.publicSupport = clamp(S.publicSupport + s.totalPub);
-      S.tension = clamp(S.tension + s.totalTen);
-      S.ncbV10PressGoodwill = clamp(S.ncbV10PressGoodwill + s.totalGw);
-    }
-    s.stage = 'done'; s.selectedReporterId = null;
-    if (s.totalGw > 0 && S.ncb2PressUntil > week()) {
-      S.ncb2PressUntil = Math.max(week(), Number(S.ncb2PressUntil) - 1);
-    }
-    if (!s.endedEarly) {
-      log(`📰 <strong>HỌP BÁO CHÍNH PHỦ (${s.speakerName}):</strong> Dư luận ${s.totalPub >= 0 ? '+' : ''}${s.totalPub}, căng thẳng ${s.totalTen >= 0 ? '+' : ''}${s.totalTen}, thiện cảm báo chí ${s.totalGw >= 0 ? '+' : ''}${s.totalGw}.`, s.totalPub >= 0 ? 'text-emerald-300' : 'text-rose-300');
-      toast(`Kết thúc họp báo (${s.speakerName}): Dư luận ${s.totalPub >= 0 ? '+' : ''}${s.totalPub}.`, s.totalPub < 0);
-    }
-    if (modalOpen) { renderSidePanels(); drawScene(); }
-    window.updateUI?.(); persist();
-  }
-
-  function openPressRoom() {
-    createDOM(); ensurePressState();
-    $('ncbV10PressModal').classList.add('open');
-    modalOpen = true;
-    renderSidePanels(); drawScene();
-    cancelAnimationFrame(rafId);
-    let lastUiTick = 0;
-    const loop = () => {
-      if (!modalOpen) return;
-      drawScene();
-      if (S.ncbV10PressSession?.stage === 'auto' && Date.now() - lastUiTick > 400) {
-        lastUiTick = Date.now();
-        renderSidePanels();
-      }
-      rafId = requestAnimationFrame(loop);
-    };
-    rafId = requestAnimationFrame(loop);
-  }
-  function closePressRoom() {
-    modalOpen = false;
-    cancelAnimationFrame(rafId);
-    // Không xóa autoTimer để phiên Bộ trưởng vẫn tiếp tục chạy ngầm nếu đang diễn ra
-    $('ncbV10PressModal')?.classList.remove('open');
-    refreshNavButton();
-  }
-
-  function mountNavButton() {
-    const nav = $('ncbV6Nav');
-    if (!nav || $('ncbV10PressBtn')) return;
-    nav.style.gridTemplateColumns = 'repeat(6, minmax(0, 1fr))';
-    const b = document.createElement('button');
-    b.id = 'ncbV10PressBtn'; b.type = 'button'; b.textContent = '📰 HỌP BÁO';
-    b.addEventListener('click', openPressRoom);
-    nav.appendChild(b);
-    refreshNavButton();
-  }
-  function refreshNavButton() {
-    const b = $('ncbV10PressBtn'); if (!b) return;
-    const urgent = hasUrgentPressTrigger() && Number(S.ncbV10PressLastWeek) !== week();
-    const bgRunning = S.ncbV10PressSession?.stage === 'auto';
-    b.textContent = bgRunning ? `📰 HỌP BÁO (${S.ncbV10PressSession.answered}/${MAX_TURNS})` : '📰 HỌP BÁO';
-    b.classList.toggle('p10-alert', urgent || bgRunning);
-  }
-
-  const oldUpdate = window.updateUI;
-  if (typeof oldUpdate === 'function' && !oldUpdate.__ncbV102Press) {
-    const wrap = function () {
-      const r = oldUpdate.apply(this, arguments);
-      mountNavButton(); refreshNavButton();
-      return r;
-    };
-    wrap.__ncbV102Press = true;
-    window.updateUI = wrap;
-  }
-
-  mountNavButton();
-  window.addEventListener('load', () => { mountNavButton(); refreshNavButton(); }, { once: true });
-  window.NCBV10Press = { version: '10.2', status: 'loaded', openPressRoom, closePressRoom };
-  console.info('[NCB V10.2] Press Briefing Room (5 turns + Early Cut + Slip + Background Run) loaded.');
-})();
-/* NỘI CÁC BÓNG ĐÊM — V10.3 ANTI-EXPLOIT & STATUS BADGES
- * 1. Trừ 4 Ủng hộ & Trung thành nếu Thủ tướng mở biểu quyết lúc Bộ trưởng đang đi họp báo.
- * 2. Hiển thị nhãn trực quan [HỌP BÁO] (xanh) / [ĐIỀU TRẦN] (đỏ) ngay trong khung phòng họp Nội các.
- */
-(function () {
-  'use strict';
-  const S = window.state;
-  const $ = id => document.getElementById(id);
-  if (!S || !Array.isArray(S.ministers)) return;
-
-  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
-  const log = (msg, col = 'text-amber-300') => window.addLog?.(msg, col);
-  const toast = (msg, urgent = false) => window.pushToast?.(msg, urgent);
-
-  // 1. CSS cho nhãn trạng thái trực quan góc trên phòng họp Nội các
-  document.getElementById('ncbV103CSS')?.remove();
-  const css = document.createElement('style');
-  css.id = 'ncbV103CSS';
-  css.textContent = `
-    #ncbV103AbsentBar {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 25;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      max-width: 240px;
-      pointer-events: none;
-    }
-    .ncb103-chip {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 7px;
-      font: 12px/1.2 Arial, sans-serif;
-      border-radius: 3px;
-      box-shadow: 0 2px 6px rgba(0,0,0,.5);
-      border: 1px solid rgba(255,255,255,.22);
-      white-space: nowrap;
-    }
-    .ncb103-press { background: rgba(29, 78, 216, 0.92); color: #eff6ff; border-color: #93c5fd; }
-    .ncb103-hearing { background: rgba(153, 27, 27, 0.92); color: #fef2f2; border-color: #fca5a5; }
-    .ncb103-tag {
-      font: bold 10px/1 monospace;
-      padding: 2px 4px;
-      background: rgba(0,0,0,.35);
-      border-radius: 2px;
-    }
-  `;
-  document.head.appendChild(css);
-
-  // 2. Xác định lý do vắng mặt của từng Bộ trưởng
-  function getAbsentReason(m) {
-    if (!m || m.vacant || m.dismissed || m.arrested) return null;
-    if (m.inPressBriefing) return 'press';
-    const act = S.ncbV9ActiveMinisterHearing;
-    if (act && (
-      String(act.ministerId) === String(m.id) ||
-      String(act.id) === String(m.id) ||
-      (act.name && act.name === m.name)
-    )) return 'hearing';
-    if (m.sealed && !m.inPressBriefing) return 'hearing';
-    return null;
-  }
-
-  // 3. Cập nhật nhãn trực quan trên khung #canvasWrapper
-  function renderAbsentBadges() {
-    const wrap = $('canvasWrapper');
-    if (!wrap) return;
-    if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
-
-    let bar = $('ncbV103AbsentBar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'ncbV103AbsentBar';
-      wrap.appendChild(bar);
-    }
-
-    const absents = (S.ministers || [])
-      .map(m => ({ m, reason: getAbsentReason(m) }))
-      .filter(x => x.reason);
-
-    if (!absents.length) {
-      bar.innerHTML = '';
-      return;
-    }
-
-    bar.innerHTML = absents.map(({ m, reason }) => {
-      const cls = reason === 'press' ? 'ncb103-press' : 'ncb103-hearing';
-      const label = reason === 'press' ? 'HỌP BÁO' : 'ĐIỀU TRẦN';
-      const name = String(m.role || m.name || 'Bộ trưởng');
-      return `<div class="ncb103-chip ${cls}"><span class="ncb103-tag">${label}</span><span>${name}</span></div>`;
-    }).join('');
-  }
-
-  // 4. Đánh dấu "bị qua mặt" nếu mở biểu quyết khi Bộ trưởng đang đi họp báo
-  function flagBypassedMinisters() {
-    (S.ministers || []).forEach(m => {
-      if (m && m.inPressBriefing && !m.bypassedDuringPress) {
-        m.bypassedDuringPress = true;
-      }
-    });
-  }
-
-  // 5. Khi Bộ trưởng kết thúc họp báo (inPressBriefing chuyển từ true -> false), áp phạt -4
-  function checkReturnedMinisters() {
-    (S.ministers || []).forEach(m => {
-      if (m && !m.inPressBriefing && m.bypassedDuringPress) {
-        m.bypassedDuringPress = false;
-        if (m.support !== undefined) m.support = clamp(Number(m.support) - 4);
-        if (m.loyalty !== undefined) m.loyalty = clamp(Number(m.loyalty) - 4);
-        log(`⚠️ <strong>${m.name} (${m.role})</strong> bất mãn vì bị gạt ra khỏi phiên biểu quyết trong lúc đi họp báo (Ủng hộ -4, Trung thành -4).`, 'text-amber-300');
-        toast(`${m.name} mất 4 điểm Ủng hộ/Trung thành vì bị qua mặt khi đi họp báo.`, true);
-        window.updateUI?.();
-      }
-    });
-  }
-
-  // Hook vào hàm bắt đầu biểu quyết Nội các nếu tồn tại
-  ['startVoting', 'openVoting'].forEach(fnName => {
-    const orig = window[fnName];
-    if (typeof orig === 'function' && !orig.__ncbV103) {
-      const wrapped = function () {
-        flagBypassedMinisters();
-        return orig.apply(this, arguments);
-      };
-      wrapped.__ncbV103 = true;
-      window[fnName] = wrapped;
-    }
-  });
-
-  // Dự phòng: bắt sự kiện click trực tiếp vào nút biểu quyết trên giao diện
-  document.addEventListener('click', e => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    const txt = (btn.textContent || '').toLowerCase();
-    if (/biểu quyết|bỏ phiếu/.test(txt) && !btn.closest('#ncbV9ParliamentModal') && !btn.closest('#ncbV10PressModal')) {
-      flagBypassedMinisters();
-    }
-  }, true);
-
-  setInterval(() => {
-    renderAbsentBadges();
-    checkReturnedMinisters();
-  }, 450);
-
-  console.info('[NCB V10.3] Anti-exploit & Absent Status Badges loaded.');
-})();
-/* NỘI CÁC BÓNG ĐÊM — V11.0 COURTROOM, HOSPITAL, CRISIS & REALISTIC PRESS PACK
- * Dán ở cuối cùng file upgrade.js (sau V10.3). Không cần sửa index.html.
- */
-(function () {
-  'use strict';
-  const S = window.state;
-  const $ = id => document.getElementById(id);
-  if (!S || !Array.isArray(S.ministers)) return;
-
-  ['ncbV11CSS', 'ncbV11CourtModal', 'ncbV11HospitalModal'].forEach(id => $(id)?.remove());
-
-  const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
-  const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
-  const pick = arr => arr[randInt(0, arr.length - 1)];
-  const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const week = () => Number(S.round) || 1;
-  const log = (msg, col = 'text-amber-300') => window.addLog?.(msg, col);
-  const toast = (msg, urgent = false) => window.pushToast?.(msg, urgent);
-  const persist = () => { try { window.saveGameToStorage?.(); } catch (_) {} };
-
-  function ensureV11State() {
-    if (!S.ncbV11PMHospitalUntil) S.ncbV11PMHospitalUntil = 0;
-    if (!S.ncbV11RoomClosedUntil) S.ncbV11RoomClosedUntil = 0;
-    if (!S.ncbV11RoomClosedReason) S.ncbV11RoomClosedReason = '';
-    if (!S.ncbV11LastCrisisWeek) S.ncbV11LastCrisisWeek = 0;
-    if (!S.ncbV11LastAttackWeek) S.ncbV11LastAttackWeek = 0;
-    if (!Array.isArray(S.ncbV11CourtQueue)) S.ncbV11CourtQueue = [];
-    if (!S.ncbV11ActiveCourt) S.ncbV11ActiveCourt = null;
-    if (!Array.isArray(S.ncbV11ReleasedPool)) S.ncbV11ReleasedPool = [];
-    if (!Array.isArray(S.ncbV11CourtHistory)) S.ncbV11CourtHistory = [];
-  }
-  ensureV11State();
-
-  // -----------------------------------------------------------------------
-  // 1. TÊN TỜ BÁO THỰC TẾ & LÝ DO ĐIỀU TRẦN BỘ TRƯỞNG CỤ THỂ
-  // -----------------------------------------------------------------------
-  const PRESS_OUTLETS = {
-    invest:  ['Nhật báo Sự Thật', 'Tạp chí Hồ Sơ Mở', 'Báo Phản Biện 24h'],
-    econ:    ['Thời báo Thị Trường', 'Diễn đàn Tài Chính', 'Nhật báo Kinh Doanh'],
-    civil:   ['Báo Đời Sống & Công Dân', 'Tiếng Nói Khu Phố', 'Tin Nhanh Xã Hội'],
-    neutral: ['Thông Tấn Trung Ương', 'Đài Thời Sự Quốc Gia', 'Nhật báo Thủ Đô']
+  const stateNow = () => window.state || S;
+  const hex = value => {
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string' && /^#?[0-9a-f]{6}$/i.test(value)) return parseInt(value.replace('#', ''), 16);
+    return 0x334155;
   };
-  const getOutlet = type => pick(PRESS_OUTLETS[type] || PRESS_OUTLETS.neutral);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  function buildHearingReason(m) {
-    const reasons = [];
-    if (m?.scandal) reasons.push(`nghi vấn scandal cá nhân liên quan đến Bộ ${m.role}`);
-    if (Number(S.inflation) >= 12) reasons.push(`trách nhiệm để lạm phát leo thang lên ${Number(S.inflation).toFixed(1)}%`);
-    if (Number(S.budget) < 40) reasons.push(`tình trạng ngân sách suy kiệt (${Math.round(Number(S.budget) || 0)})`);
-    if (Number(S.ncbV8SituationStage) >= 3) reasons.push('làn sóng biểu tình và bức xúc xã hội gia tăng');
-    if (Number(S.publicSupport) < 35) reasons.push(`niềm tin dư luận xuống thấp (${Math.round(Number(S.publicSupport) || 0)}%)`);
-    return reasons.length ? reasons.slice(0, 2).join(' và ') : `trách nhiệm điều hành chuyên môn tại Bộ ${m?.role || 'chuyên trách'}`;
-  }
+  let THREE_REF = null;
+  let renderer = null, scene = null, camera = null, raycaster = null;
+  let roomRoot = null, ministersRoot = null, dust = null;
+  let frame = 0, active = false, destroyed = false;
+  let selectedMinisterIndex = null;
+  let lastSignature = '';
+  let drag = null;
+  let yaw = 0, pitch = 0.11, distance = 11.2;
+  let target = null, cameraGoal = null;
+  let lastWidth = 0, lastHeight = 0;
+  const ministerModels = [];
+  const clickable = [];
 
-  // Bổ sung lý do điều trần cụ thể cho các giấy triệu tập/xin phép đang chờ
-  function enrichPendingHearings() {
-    const pend = S.ncbV9PendingMinisterHearing;
-    if (pend && (!pend.detailReason || /trách nhiệm điều hành/i.test(pend.detailReason))) {
-      const m = (S.ministers || []).find(x => x && (String(x.id) === String(pend.ministerId) || x.name === pend.name));
-      pend.detailReason = buildHearingReason(m);
-      pend.reason = pend.detailReason;
-    }
-    const act = S.ncbV9ActiveMinisterHearing;
-    if (act && !act.detailReason) {
-      const m = (S.ministers || []).find(x => x && (String(x.id) === String(act.ministerId) || x.name === act.name));
-      act.detailReason = buildHearingReason(m);
-    }
-  }
-
-  // -----------------------------------------------------------------------
-  // 2. NPC PIXEL KIỂU BỘ TRƯỞNG DÙNG CHUNG CHO TÒA ÁN & BỆNH VIỆN
-  // -----------------------------------------------------------------------
-  function drawMinisterNPC(c, x, y, scale, opt = {}) {
-    c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(scale, scale);
-    const R = (rx, ry, rw, rh, col) => { c.fillStyle = col; c.fillRect(rx, ry, rw, rh); };
-    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(-13, 18, 26, 4);
-    // Thân áo / áo choàng thẩm phán
-    R(-12, 0, 24, 18, opt.coat || '#2b3544');
-    if (opt.robeAccent) {
-      R(-11, 0, 4, 18, opt.robeAccent);
-      R(7, 0, 4, 18, opt.robeAccent);
-    }
-    R(-4, 0, 8, 9, opt.shirt || '#f8fafc');
-    if (opt.tie) R(-1, 2, 2, 7, opt.tie);
-    // Đầu & tóc
-    R(-9, -18, 18, 18, opt.skin || '#ecc4a0');
-    R(-10, -21, 20, 7, opt.hair || '#261e19');
-    R(-10, -16, 3, 7, opt.hair || '#261e19');
-    R(7, -16, 3, 7, opt.hair || '#261e19');
-    if (opt.glasses) {
-      R(-7, -11, 5, 4, '#334155'); R(2, -11, 5, 4, '#334155'); R(-2, -10, 4, 1, '#334155');
-    }
-    if (opt.showFace) {
-      R(-5, -10, 2, 3, '#1e293b'); R(3, -10, 2, 3, '#1e293b');
-      R(-3, -4, 6, 2, opt.mouth || '#8c4c43');
-    }
-    c.restore();
-  }
-
-  // -----------------------------------------------------------------------
-  // 3. CSS CHO TÒA ÁN, BỆNH VIỆN & NHÃN TRẠNG THÁI MỞ RỘNG
-  // -----------------------------------------------------------------------
   const css = document.createElement('style');
-  css.id = 'ncbV11CSS';
+  css.id = 'ncbCabinet3DStyle';
   css.textContent = `
-    .ncb11-modal {
-      position: fixed; inset: 0; z-index: 16040; display: none;
-      background: #120d09; padding: 6px; box-sizing: border-box;
-      font-family: Arial, sans-serif; color: #f3e8d2;
-    }
-    .ncb11-modal.open { display: flex; }
-    .ncb11-shell {
-      width: 100%; height: 100%; max-height: calc(100dvh - 12px);
-      display: grid; grid-template-rows: 42px minmax(0, 1fr); gap: 6px;
-      background: #1b140e; border: 2px solid #967241; padding: 6px;
-      box-sizing: border-box; overflow: hidden;
-    }
-    .ncb11-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 0 8px; background: #140f0a; border: 1px solid #6b502c;
-    }
-    .ncb11-title { font: 24px/1 'VT323', monospace; color: #f5d07a; white-space: nowrap; }
-    .ncb11-sub { font: 12px/1 Arial, sans-serif; color: #cbb896; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ncb11-close {
-      background: #2b2117; border: 1px solid #8a6738; color: #f3e8d2;
-      padding: 4px 12px; font: 17px/1 'VT323', monospace; cursor: pointer;
-    }
-    .ncb11-close:hover { background: #3d2f20; }
-    .ncb11-main {
-      display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 6px;
-      min-height: 0; height: 100%; overflow: hidden;
-    }
-    .ncb11-scene {
-      position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      background: #0f0b08; border: 1px solid #6b502c; padding: 6px; min-width: 0; min-height: 0; overflow: hidden;
-    }
-    .ncb11-scene canvas {
-      width: 100%; height: 100%; max-width: 100%; max-height: 100%;
-      object-fit: contain; image-rendering: pixelated; display: block;
-    }
-    .ncb11-side {
-      display: flex; flex-direction: column; gap: 6px; min-height: 0;
-      background: #140f0a; border: 1px solid #6b502c; padding: 8px; overflow-y: auto; box-sizing: border-box;
-    }
-    .ncb11-card {
-      padding: 10px; background: #1e1710; border: 1px solid #594326; color: #eadec7; margin-bottom: 6px;
-    }
-    .ncb11-card h3 {
-      font: 20px/1.1 'VT323', monospace; color: #f5d07a; margin: 0 0 8px;
-      border-bottom: 1px solid #594326; padding-bottom: 4px;
-    }
-    .ncb11-card p { font-size: 12.5px; line-height: 1.45; margin: 5px 0; color: #d6c6a8; }
-    .ncb11-btn {
-      display: block; width: 100%; text-align: left; padding: 8px 9px; margin: 5px 0;
-      background: #2b2117; border: 1px solid #785a32; color: #f5ead6;
-      font-size: 12px; line-height: 1.35; cursor: pointer;
-    }
-    .ncb11-btn:hover { background: #3b2d1f; border-color: #f5d07a; }
-    .ncb11-primary {
-      text-align: center; background: #7a2e26; border-color: #f5a39b; color: #fff;
-      font: 19px/1 'VT323', monospace; padding: 9px;
-    }
-    .ncb11-chip-hosp { background: rgba(194, 65, 12, 0.94) !important; color: #fff7ed !important; border-color: #fdba74 !important; }
-    .ncb11-chip-fire { background: rgba(127, 29, 29, 0.96) !important; color: #fee2e2 !important; border-color: #f87171 !important; }
-    #ncbV11CourtBtn.v11-alert, #ncbV11HospBtn.v11-alert {
-      background: linear-gradient(#991b1b, #7f1d1d) !important; color: #fef2f2 !important;
-      border-color: #fca5a5 !important; animation: v11Pulse 1.3s ease-in-out infinite;
-    }
-    @keyframes v11Pulse { 50% { filter: brightness(1.3); } }
-    @media (max-width: 820px) {
-      .ncb11-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 52%) minmax(0, 48%); }
-      .ncb11-sub { display: none; }
-    }
+    #ncbCabinet3DStage{position:absolute;inset:0;z-index:4;overflow:hidden;background:#160d08;display:none;touch-action:none}
+    #ncbCabinet3DStage.ncb3d-active{display:block}#ncbCabinet3DStage::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 48% 44%,transparent 52%,rgba(8,4,2,.22) 100%)}
+    #ncbCabinet3DStage canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
+    #ncbCabinet3DControls{position:absolute;right:12px;top:12px;z-index:18;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 24px);pointer-events:none}
+    #ncbCabinet3DControls button,#ncbCabinet3DControls span{pointer-events:auto}
+    #ncbCabinet3DControls button{border:1px solid rgba(232,190,120,.7);background:rgba(31,20,13,.84);color:#f8e7c9;padding:6px 9px;border-radius:5px;font:12px 'Chakra Petch',Arial,sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 3px 10px #0005}
+    #ncbCabinet3DControls button.active{background:linear-gradient(#a87436,#67401e);border-color:#ffe0a3;color:#fff7e8}
+    #ncbCabinet3DControls .ncb3d-help{font:11px Arial,sans-serif;color:#f4e3c8;background:rgba(25,16,10,.72);padding:6px 8px;border-radius:4px}
+    #ncbCabinet3DLoadError{position:absolute;inset:auto 12px 12px 12px;z-index:25;background:#3d2418;color:#ffe5c2;border:1px solid #d6a45c;padding:8px 10px;font:12px Arial,sans-serif;display:none}
+    #gameCanvas.ncb3d-hidden{opacity:0!important;pointer-events:none!important}
+    @media(max-width:700px){#ncbCabinet3DControls{right:6px;top:6px;gap:4px}#ncbCabinet3DControls button{font-size:10px;padding:5px 6px}#ncbCabinet3DControls .ncb3d-help{display:none}}
   `;
   document.head.appendChild(css);
 
-  // -----------------------------------------------------------------------
-  // 4. HỆ THỐNG KHỦNG HOẢNG: TẤN CÔNG HỌP BÁO, NHẬP VIỆN, CHÁY PHÒNG HỌP
-  // -----------------------------------------------------------------------
-  function triggerAttackInPress(targetMinister = null) {
-    ensureV11State();
-    if (Number(S.ncbV11LastAttackWeek) === week()) return false;
-    S.ncbV11LastAttackWeek = week();
+  const stage = document.createElement('div');
+  stage.id = 'ncbCabinet3DStage';
+  stage.innerHTML = `
+    <div id="ncbCabinet3DControls">
+      <button type="button" data-ncb3d-view="pm" class="active">GÓC THỦ TƯỚNG</button>
+      <button type="button" data-ncb3d-view="wide">TOÀN CẢNH</button>
+      <button type="button" data-ncb3d-view="front">ĐẦU BÀN BỘ TRƯỞNG</button>
+      <span class="ncb3d-help">Kéo chuột để xoay · Cuộn để phóng to/thu nhỏ</span>
+    </div>
+    <div id="ncbCabinet3DLoadError"></div>`;
+  wrapper.appendChild(stage);
+  wrapper.style.position = 'relative';
 
-    const isKnife = Math.random() < 0.42;
-    const weeks = isKnife ? randInt(3, 4) : 2;
-    const atkName = isKnife ? 'bị kẻ quá khích lao lên đâm dao' : 'bị kẻ quá khích ném đá trúng người';
-    const dTen = isKnife ? 14 : 8;
-    const dPub = isKnife ? 5 : 2; // dư luận có phần đồng cảm nạn nhân
-    S.tension = clamp(S.tension + dTen);
-    S.publicSupport = clamp(S.publicSupport + dPub);
-
-    if (targetMinister) {
-      targetMinister.inHospitalUntil = week() + weeks;
-      targetMinister.inPressBriefing = false;
-      targetMinister.sealed = true;
-      log(`🚨 <strong>KHẨN CẤP TẠI HỌP BÁO:</strong> Bộ trưởng <strong>${targetMinister.name} (${targetMinister.role})</strong> ${atkName}! Nhập viện điều trị <strong>${weeks} tuần</strong> (tạm vắng mặt tại phòng họp Nội các).`, 'text-rose-400 font-bold');
-      toast(`Khẩn cấp: ${targetMinister.name} ${atkName}, nhập viện ${weeks} tuần!`, true);
-    } else {
-      S.ncbV11PMHospitalUntil = week() + weeks;
-      log(`🚨 <strong>THỦ TƯỚNG BỊ TẤN CÔNG:</strong> Ngay trong buổi họp báo, Thủ tướng ${atkName}! Phải nhập viện điều trị <strong>${weeks} tuần</strong> và điều hành từ giường bệnh.`, 'text-rose-400 font-bold');
-      toast(`Khẩn cấp: Thủ tướng ${atkName}, nhập viện ${weeks} tuần!`, true);
-      setTimeout(() => openHospitalRoom(), 700);
-    }
-    window.updateUI?.(); persist();
-    return true;
-  }
-
-  function maybeTriggerWeeklyCrisis() {
-    ensureV11State();
-    const curW = week();
-    // Mở lại các Bộ trưởng đã ra viện
-    (S.ministers || []).forEach(m => {
-      if (m && m.inHospitalUntil && curW >= m.inHospitalUntil) {
-        m.inHospitalUntil = 0;
-        const inHearing = S.ncbV9ActiveMinisterHearing && String(S.ncbV9ActiveMinisterHearing.ministerId) === String(m.id);
-        if (!inHearing && !m.inPressBriefing) m.sealed = false;
-        log(`🏥 <strong>${m.name} (${m.role})</strong> đã xuất viện và quay lại phòng họp Nội các.`, 'text-emerald-300');
-      }
-    });
-    if (S.ncbV11PMHospitalUntil && curW >= S.ncbV11PMHospitalUntil) {
-      S.ncbV11PMHospitalUntil = 0;
-      log('🏥 <strong>Thủ tướng</strong> đã xuất viện và trở lại điều hành trực tiếp tại trụ sở Chính phủ.', 'text-emerald-300');
-    }
-    if (S.ncbV11RoomClosedUntil && curW >= S.ncbV11RoomClosedUntil) {
-      S.ncbV11RoomClosedUntil = 0;
-      S.ncbV11RoomClosedReason = '';
-      log('🏛️ Phòng họp Nội các đã hoàn tất sửa chữa / bảo đảm an ninh và mở cửa trở lại.', 'text-emerald-300');
-    }
-
-    // Kiểm tra lịch triệu tập Tòa án đến hạn
-    if (!S.ncbV11ActiveCourt && S.ncbV11CourtQueue.length) {
-      const dueIdx = S.ncbV11CourtQueue.findIndex(item => Number(item.week) <= curW);
-      if (dueIdx >= 0) {
-        const due = S.ncbV11CourtQueue.splice(dueIdx, 1)[0];
-        startCourtCase(due);
-      }
-    }
-
-    // Sự kiện cháy / bị người biểu tình tấn công phòng họp (xác suất thấp, tối đa 1 lần / 4 tuần)
-    if (curW > 2 && curW - Number(S.ncbV11LastCrisisWeek || 0) >= 4 && !S.ncbV11RoomClosedUntil) {
-      const highRisk = Number(S.tension) >= 72 || Number(S.ncbV8SituationStage) >= 4;
-      const chance = highRisk ? 0.14 : 0.03;
-      if (Math.random() < chance) {
-        S.ncbV11LastCrisisWeek = curW;
-        const isFire = Math.random() < 0.45;
-        const dur = randInt(1, 2);
-        const repairCost = randInt(8, 16);
-        S.ncbV11RoomClosedUntil = curW + dur;
-        S.ncbV11RoomClosedReason = isFire ? 'cháy phòng họp Nội các' : 'bị người biểu tình tấn công trụ sở';
-        S.budget = Math.max(0, Math.round((Number(S.budget || 0) - repairCost) * 100) / 100);
-        S.tension = clamp(S.tension + 10);
-        log(`🔥 <strong>ĐÌNH CHỈ PHÒNG HỌP (${dur} TUẦN):</strong> Phòng họp Nội các bị ${S.ncbV11RoomClosedReason}! Hoạt động biểu quyết tạm hoãn đến tuần ${curW + dur}. Chi phí khắc phục: -${repairCost} ngân sách.`, 'text-rose-400 font-bold');
-        toast(`Phòng họp bị ${S.ncbV11RoomClosedReason}, đình chỉ bỏ phiếu ${dur} tuần!`, true);
-        persist();
-      }
-    }
-  }
-
-  // -----------------------------------------------------------------------
-  // 5. GIAO DIỆN BỆNH VIỆN 2D PIXEL (THỦ TƯỚNG NẰM GIƯỜNG, BỘ TRƯỞNG QUÂY QUẦN)
-  // -----------------------------------------------------------------------
-  let hospOpen = false, hospRaf = 0;
-  function createHospitalDOM() {
-    if ($('ncbV11HospitalModal')) return;
-    const m = document.createElement('div');
-    m.id = 'ncbV11HospitalModal';
-    m.className = 'ncb11-modal';
-    m.innerHTML = `
-      <div class="ncb11-shell" role="dialog" aria-modal="true" aria-label="Bệnh viện Trung ương">
-        <div class="ncb11-head">
-          <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
-            <div class="ncb11-title">🏥 PHÒNG BỆNH ĐẶC BIỆT — ĐIỀU HÀNH TỪ GIƯỜNG BỆNH</div>
-            <div class="ncb11-sub" id="v11HospSub">THỦ TƯỚNG ĐANG ĐIỀU TRỊ</div>
-          </div>
-          <button type="button" class="ncb11-close" id="v11HospClose">ĐÓNG ✕</button>
-        </div>
-        <div class="ncb11-main">
-          <div class="ncb11-scene"><canvas id="ncbV11HospCanvas" width="960" height="580"></canvas></div>
-          <div class="ncb11-side" id="v11HospSide"></div>
-        </div>
-      </div>`;
-    document.body.appendChild(m);
-    $('v11HospClose').onclick = closeHospitalRoom;
-    m.addEventListener('click', e => { if (e.target === m) closeHospitalRoom(); });
-  }
-
-  function drawHospitalScene() {
-    const c = $('ncbV11HospCanvas')?.getContext('2d'); if (!c) return;
-    const W = 960, H = 580, t = Date.now() / 1000;
-    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    const T = (txt, x, y, size = 10, col = '#1e293b', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
-
-    c.save(); c.imageSmoothingEnabled = false;
-    // Tường phòng bệnh sáng dịu
-    R(0, 0, W, 240, '#dbe7ea'); R(0, 0, W, 14, '#b8cdd2'); R(0, 226, W, 14, '#95b2ba');
-    // Cửa sổ lớn rèm xanh nhạt
-    R(110, 46, 220, 140, '#7c9aa6'); R(120, 56, 200, 120, '#9fc4d4');
-    R(218, 56, 4, 120, '#dbe7ea'); R(120, 114, 200, 4, '#dbe7ea');
-    R(98, 42, 22, 148, '#b5d4dc'); R(320, 42, 22, 148, '#b5d4dc');
-
-    // Màn hình theo dõi nhịp tim cạnh giường
-    R(650, 88, 120, 86, '#334155'); R(660, 98, 100, 58, '#0f172a');
-    c.strokeStyle = '#22c55e'; c.lineWidth = 2; c.beginPath();
-    for (let i = 0; i < 90; i++) {
-      const px = 665 + i, py = 128 + (i % 30 === 12 ? -14 : i % 30 === 15 ? 8 : Math.sin((i + t * 20) * 0.25) * 2);
-      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-    }
-    c.stroke();
-    T('NHỊP TIM ỔN ĐỊNH', 710, 168, 7, '#86efac');
-
-    // Sàn gạch phòng bệnh
-    R(0, 240, W, 340, '#cbd5d8');
-    for (let y = 260; y < 580; y += 44) R(0, y, W, 1, 'rgba(71,85,105,.18)');
-    for (let x = 0; x < W; x += 64) R(x, 240, 1, 340, 'rgba(71,85,105,.15)');
-
-    // Cây truyền nước biển
-    R(352, 92, 4, 260, '#64748b'); R(338, 348, 32, 6, '#475569');
-    R(338, 108, 22, 34, '#e0f2fe'); R(341, 120, 16, 18, '#7dd3fc');
-    c.strokeStyle = '#bae6fd'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(349, 142); c.lineTo(410, 285); c.stroke();
-
-    // Giường bệnh trung tâm
-    R(348, 248, 264, 18, '#64748b'); // thành đầu giường
-    R(356, 264, 248, 152, '#f8fafc'); // nệm
-    R(366, 272, 228, 36, '#e2e8f0'); // gối
-    // Thủ tướng nằm trên giường
-    R(460, 270, 40, 34, '#ecc4a0'); // đầu
-    R(458, 264, 44, 14, '#1e1b18'); // tóc
-    R(470, 286, 6, 3, '#334155'); R(484, 286, 6, 3, '#334155');
-    R(474, 296, 12, 2, '#9f5249');
-    R(430, 304, 100, 96, '#93c5fd'); // chăn bệnh viện
-    R(430, 304, 100, 12, '#bfdbfe');
-    R(466, 250, 28, 14, '#ef4444'); R(477, 252, 6, 10, '#fff'); R(472, 255, 16, 4, '#fff');
-    T('GIƯỜNG BỆNH THỦ TƯỚNG', 480, 434, 10, '#334155');
-
-    // Các Bộ trưởng ngồi xung quanh giường bệnh họp giao ban khẩn
-    const seatPts = [
-      [255, 295], [235, 365], [265, 435],
-      [705, 295], [725, 365], [695, 435],
-      [405, 495], [555, 495]
+  function loadThree() {
+    if (window.THREE) return Promise.resolve(window.THREE);
+    const urls = [
+      'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+      'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'
     ];
-    const activeMs = (S.ministers || []).filter(m => m && !m.vacant && !m.dismissed && !m.arrested && !m.inHospitalUntil).slice(0, seatPts.length);
-    activeMs.forEach((m, i) => {
-      const [sx, sy] = seatPts[i];
-      R(sx - 20, sy + 4, 40, 18, '#475569');
-      drawMinisterNPC(c, sx, sy, 1.05, {
-        coat: ['#1e3a5f', '#2f3e46', '#3b2f2f', '#2c3e3a'][i % 4],
-        tie: '#b91c1c', skin: m.skin || '#ecc4a0', hair: m.hair || '#261e19', showFace: true
+    return new Promise((resolve, reject) => {
+      let i = 0;
+      const next = () => {
+        if (window.THREE) return resolve(window.THREE);
+        if (i >= urls.length) return reject(new Error('Không tải được thư viện Three.js từ CDN.'));
+        const script = document.createElement('script');
+        script.src = urls[i++]; script.async = true;
+        script.onload = () => window.THREE ? resolve(window.THREE) : next();
+        script.onerror = next;
+        document.head.appendChild(script);
+      };
+      next();
+    });
+  }
+
+  function showLoadError(err) {
+    window.NCBCabinet3D = { status: 'fallback-2d', error: String(err && err.message || err) };
+    const el = document.getElementById('ncbCabinet3DLoadError');
+    if (el) { el.textContent = 'Không thể khởi tạo phòng 3D. Hãy kiểm tra kết nối Internet để tải Three.js; phòng 2D gốc đã được khôi phục.'; el.style.display = 'block'; }
+    gameCanvas.classList.remove('ncb3d-hidden');
+    stage.classList.remove('ncb3d-active');
+    console.warn('[NCB Cabinet 3D] Three.js load/init failed:', err);
+  }
+
+  function init(THREE) {
+    THREE_REF = THREE;
+    const T = THREE;
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.setSize(wrapper.clientWidth || 960, wrapper.clientHeight || 540);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.98;
+    if ('outputEncoding' in renderer) renderer.outputEncoding = T.sRGBEncoding;
+    renderer.domElement.setAttribute('aria-label', 'Phòng họp Nội các 3D');
+    stage.insertBefore(renderer.domElement, stage.firstChild);
+
+    scene = new T.Scene();
+    scene.background = new T.Color(0x120b07);
+    scene.fog = new T.FogExp2(0x1b1009, 0.011);
+    camera = new T.PerspectiveCamera(50, 1, 0.08, 100);
+    raycaster = new T.Raycaster();
+    target = new T.Vector3(0, 1.05, -1.15);
+    roomRoot = new T.Group(); scene.add(roomRoot);
+    ministersRoot = new T.Group(); scene.add(ministersRoot);
+
+    const mat = (color, roughness = .62, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness, flatShading: true });
+    const M = {
+      darkWood: mat(0x2b190f, .78), wood: mat(0x56311f, .58), woodLight: mat(0x87502f, .5), trim: mat(0xb8924a, .48, .18),
+      wall: mat(0x76583f, .92), wallLight: mat(0xb18e69, .92), ceiling: mat(0x302116, .9), floor: mat(0x765035, .58),
+      carpet: mat(0x172942, .96), carpetGold: mat(0xb8924a, .56, .18), brass: mat(0xb8924a, .38, .55),
+      black: mat(0x151515, .5), metal: mat(0x9a9fa5, .4, .55), cream: mat(0xd8cbb6, .84), glass: new T.MeshStandardMaterial({ color: 0x638d9a, emissive: 0x102630, transparent: true, opacity: .42, roughness: .22, metalness: .08 }),
+      screen: new T.MeshStandardMaterial({ color: 0x05080c, emissive: 0x0b1c30, emissiveIntensity: .42, roughness: .38 }),
+      plant: mat(0x356b43, .95), plantLight: mat(0x57945a, .9)
+    };
+    const box = (p, w, h, d, material, x, y, z, cast = true) => {
+      const o = new T.Mesh(new T.BoxGeometry(w, h, d), material);
+      o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o;
+    };
+    const cyl = (p, rt, rb, h, material, x, y, z, seg = 12) => {
+      const o = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), material);
+      o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o;
+    };
+    const sphere = (p, r, material, x, y, z, seg = 10, rings = 8) => {
+      const o = new T.Mesh(new T.SphereGeometry(r, seg, rings), material);
+      o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o;
+    };
+    const group = (p, x = 0, y = 0, z = 0, ry = 0) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
+
+    function makeWoodTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d'); g.fillStyle = '#68442e'; g.fillRect(0,0,512,512);
+      for (let row=0; row<8; row++) {
+        const y=row*64; g.fillStyle = row%2 ? '#704a31' : '#765036'; g.fillRect(0,y,512,62);
+        g.strokeStyle='rgba(30,15,8,.42)';g.lineWidth=2;g.strokeRect(0,y,512,62);
+        for(let x=(row%2)*64;x<512;x+=128){g.strokeStyle='rgba(25,12,5,.32)';g.lineWidth=1;g.strokeRect(x,y,126,62);}
+        for(let k=0;k<28;k++){const x=Math.random()*512,yy=y+Math.random()*62;g.fillStyle=`rgba(210,155,100,${Math.random()*.12})`;g.fillRect(x,yy,20+Math.random()*70,1+Math.random()*2);}
+      }
+      const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,5);tex.anisotropy=4;if('encoding'in tex)tex.encoding=T.sRGBEncoding;return tex;
+    }
+    const woodTex = makeWoodTexture();
+    const floorMat = new T.MeshStandardMaterial({ map: woodTex, color: 0xb09080, roughness: .62, metalness: .015 });
+
+    // Sàn, trần và các phào kiến trúc.
+    const floor = new T.Mesh(new T.PlaneGeometry(18, 22), floorMat); floor.rotation.x = -Math.PI/2; floor.position.set(0,0,.3); floor.receiveShadow=true; roomRoot.add(floor);
+    box(roomRoot, 18, .22, .35, M.darkWood, 0, .11, -10.65, false);
+    box(roomRoot, 18, .22, .35, M.darkWood, 0, .11, 11.25, false);
+    box(roomRoot, .35, .22, 22, M.darkWood, -8.85, .11, .3, false);
+    box(roomRoot, .35, .22, 22, M.darkWood, 8.85, .11, .3, false);
+    const ceiling = new T.Mesh(new T.PlaneGeometry(18,22), M.ceiling); ceiling.rotation.x=Math.PI/2; ceiling.position.set(0,7.1,.3); roomRoot.add(ceiling);
+    for(let z=-9.5;z<=10;z+=3.8){box(roomRoot,18,.18,.28,M.darkWood,0,6.92,z,false);box(roomRoot,.12,.22,.3,M.trim,-8.7,6.84,z,false);box(roomRoot,.12,.22,.3,M.trim,8.7,6.84,z,false);}
+
+    function wallPanelBack(x, w) {
+      box(roomRoot,w,6.8,.36,M.wall,x,3.45,-10.65,false);
+      box(roomRoot,w,.24,.48,M.woodLight,x,6.72,-10.42,false);
+      box(roomRoot,w,.2,.48,M.darkWood,x,.22,-10.42,false);
+      for(let xx=x-w/2+1.2;xx<x+w/2-0.4;xx+=2.2){
+        box(roomRoot,.11,6.1,.17,M.trim,xx,3.6,-10.34,false);
+        box(roomRoot,1.72,.12,.17,M.woodLight,xx+.9,5.9,-10.34,false);
+        box(roomRoot,1.72,.12,.17,M.woodLight,xx+.9,1.25,-10.34,false);
+      }
+    }
+    wallPanelBack(0,18);
+    // Vách hai bên với ốp gỗ và cột đá.
+    [-1,1].forEach(side=>{
+      box(roomRoot,.36,6.8,22,M.wall,side*8.85,3.45,.3,false);
+      box(roomRoot,.48,.24,22,M.woodLight,side*8.6,6.72,.3,false);
+      box(roomRoot,.48,.22,22,M.darkWood,side*8.6,.22,.3,false);
+      for(let z=-9.4;z<=10;z+=3.8){
+        box(roomRoot,.16,6.1,.18,M.trim,side*8.58,3.6,z,false);
+        box(roomRoot,.18,6.45,.48,M.wallLight,side*8.62,3.5,z,false);
+        box(roomRoot,.34,.24,.68,M.trim,side*8.56,6.82,z,false);
+        box(roomRoot,.34,.2,.68,M.woodLight,side*8.56,.22,z,false);
+      }
+    });
+
+    // Cửa đôi phía cuối phòng.
+    box(roomRoot,3.1,3.9,.18,M.darkWood,0,2.0,-10.35,false);
+    [-.72,.72].forEach(dx=>{
+      box(roomRoot,1.35,3.55,.12,M.wood,dx,1.85,-10.18,false);
+      box(roomRoot,1.08,1.25,.05,M.darkWood,dx,2.75,-10.08,false);
+      box(roomRoot,1.08,1.15,.05,M.darkWood,dx,.95,-10.08,false);
+      box(roomRoot,.08,.35,.08,M.brass,dx+(dx<0?.48:-.48),1.65,-10.0,false);
+    });
+    box(roomRoot,3.7,.18,.32,M.trim,0,4.06,-10.22,false);
+
+    // Biển tên nội các dạng bảng gỗ nổi, không dùng ảnh nền.
+    const titleCanvas=document.createElement('canvas');titleCanvas.width=1024;titleCanvas.height=180;
+    const tg=titleCanvas.getContext('2d');tg.fillStyle='#241811';tg.fillRect(0,0,1024,180);tg.strokeStyle='#c69a55';tg.lineWidth=10;tg.strokeRect(8,8,1008,164);tg.fillStyle='#f1d7a2';tg.font='bold 66px Georgia';tg.textAlign='center';tg.textBaseline='middle';tg.fillText('PHÒNG HỌP NỘI CÁC',512,91);
+    const titleTex=new T.CanvasTexture(titleCanvas);if('encoding'in titleTex)titleTex.encoding=T.sRGBEncoding;
+    const titleSign=new T.Mesh(new T.PlaneGeometry(5.4,.95),new T.MeshBasicMaterial({map:titleTex,transparent:false}));titleSign.position.set(0,5.45,-10.05);roomRoot.add(titleSign);
+
+    // Khung cửa sổ vòm trên hai vách bên, có trời ban ngày và cảnh cây.
+    function windowOnSide(side,z) {
+      const g=group(roomRoot,side*8.57,3.55,z,side>0?-Math.PI/2:Math.PI/2);
+      box(g,2.3,3.65,.12,M.darkWood,0,0,0,false);
+      box(g,2.08,3.42,.08,M.brass,0,0,.08,false);
+      box(g,1.88,3.2,.04,M.glass,0,0,.13,false);
+      box(g,1.9,.09,.12,M.woodLight,0,-1.55,.2,false);
+      box(g,.09,3.1,.12,M.woodLight,-.92,0,.2,false);box(g,.09,3.1,.12,M.woodLight,.92,0,.2,false);
+      box(g,.07,3.1,.12,M.woodLight,0,0,.21,false);box(g,1.86,.07,.12,M.woodLight,0,-.18,.21,false);
+      // Mảng trời sáng, mây và hàng cây ngoài cửa.
+      const sky=new T.Mesh(new T.PlaneGeometry(1.82,3.05),new T.MeshBasicMaterial({color:0x91d3ec}));sky.position.set(0,0,.11);g.add(sky);
+      const cloudMat=new T.MeshBasicMaterial({color:0xf7f2da});[-.48,.3].forEach((cx,i)=>box(g,.48,.1,.015,cloudMat,cx,.72-i*.25,.16,false));
+      const treeMat=mat(0x4a8d5b,.95),treeLight=mat(0x6eaa62,.95);
+      for(let i=0;i<5;i++){box(g,.36,.65,.06,treeMat,-.8+i*.4,-1.18,.17,false);sphere(g,.24,treeLight,-.8+i*.4,-.8,.18,7,5);}
+      box(g,2.12,.12,.2,M.woodLight,0,1.78,.12,false);
+      box(g,2.12,.12,.2,M.woodLight,0,-1.78,.12,false);
+      const top=new T.Mesh(new T.TorusGeometry(1.02,.075,6,20,Math.PI),M.trim);top.rotation.z=Math.PI;top.position.set(0,1.55,.15);g.add(top);
+    }
+    [-6.4,-1.2,4.0].forEach(z=>{windowOnSide(-1,z);windowOnSide(1,z);});
+
+    // Cờ trang trí, đèn tường và phù điêu giản lược.
+    function banner(side,z) {
+      const g=group(roomRoot,side*8.53,4.85,z,side>0?-Math.PI/2:Math.PI/2);
+      box(g,.92,1.75,.08,M.darkWood,0,0,0,false);box(g,.78,1.58,.04,mat(0x7b2928,.9),0,-.03,.06,false);
+      box(g,.64,.05,.06,M.trim,0,.58,.1,false);box(g,.64,.05,.06,M.trim,0,.48,.1,false);
+      box(g,.28,.05,.06,M.trim,0,-.05,.1,false);box(g,.1,.28,.06,M.trim,0,-.20,.1,false);
+    }
+    [-4.0,3.0].forEach(z=>{banner(-1,z);banner(1,z);});
+    function sconce(side,z){
+      const g=group(roomRoot,side*8.42,3.65,z);
+      box(g,.12,.55,.12,M.brass,0,0,0,false);box(g,.22,.08,.22,M.trim,0,.32,0,false);
+      const lamp=sphere(g,.13,mat(0xffe5a5,.25,.05),0,.12,.12,8,6);
+      const light=new T.PointLight(0xffd18a,.6,5,2);light.position.set(-side*.15,.12,.28);g.add(light);
+    }
+    [-7.9,-3.2,2.1,7.4].forEach(z=>{sconce(-1,z);sconce(1,z);});
+
+    // Thảm trung tâm trong lòng chữ U.
+    const carpet = new T.Mesh(new T.PlaneGeometry(5.6,6.4),M.carpet);carpet.rotation.x=-Math.PI/2;carpet.position.set(0,.018,-.2);roomRoot.add(carpet);
+    const carpetEdge=new T.Mesh(new T.EdgesGeometry(new T.BoxGeometry(5.7,.02,6.5)),M.carpetGold);carpetEdge.position.set(0,.03,-.2);roomRoot.add(carpetEdge);
+    const emblem=cyl(roomRoot,1.05,1.05,.035,M.carpetGold,0,.05,-.25,48);emblem.rotation.x=0;
+    cyl(roomRoot,.83,.83,.04,M.carpet,0,.075,-.25,48);
+    const emblemCore=cyl(roomRoot,.38,.38,.045,M.trim,0,.105,-.25,8);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;box(roomRoot,.08,.035,.7,M.trim,Math.sin(a)*.25,.13,-.25+Math.cos(a)*.25).rotation.y=a;}
+
+    // Cụm bàn chữ U, gồm cạnh ngang phía xa và hai cánh kéo về phía ghế Thủ tướng.
+    function deskSegment(w,d,x,z,rot=0) {
+      const g=group(roomRoot,x,0,z,rot);
+      box(g,w,.18,d,M.woodLight,0,.88,0);box(g,w-.08,.045,d-.08,M.wood,0,.985,0);
+      box(g,w,.13,.09,M.trim,0,.78,d/2-.045,false);
+      box(g,w,.13,.09,M.darkWood,0,.78,-d/2+.045,false);
+      const legX=[-w/2+.25,0,w/2-.25];legX.forEach(lx=>box(g,.16,.78,.18,M.darkWood,lx,.39,-d*.25));
+      // Mặt trước chia ô gỗ kiểu bàn nghị sự.
+      for(let i=1;i<Math.max(2,Math.floor(w/1.15));i++){
+        const x2=-w/2+w*i/Math.floor(w/1.15);box(g,.045,.48,.035,M.trim,x2,.54,d/2-.02,false);
+      }
+      box(g,w-.14,.045,.05,M.trim,0,.7,d/2+.005,false);
+      return g;
+    }
+    deskSegment(9.4,1.35,0,-3.95,0);
+    deskSegment(1.35,7.4,-4.02,-.18,0);
+    deskSegment(1.35,7.4,4.02,-.18,0);
+    // Nẹp trang trí chạy dọc phía ngoài cánh chữ U.
+    [-1,1].forEach(side=>{
+      box(roomRoot,.06,.09,7.22,M.trim,side*4.72,.98,-.18,false);
+      box(roomRoot,.06,.12,7.22,M.darkWood,side*4.82,.65,-.18,false);
+    });
+
+    // Bàn Thủ tướng nằm ở đầu mở của chữ U, người chơi nhìn qua bàn vào các Bộ trưởng.
+    deskSegment(4.4,1.45,0,5.45,0);
+    box(roomRoot,4.45,.16,.08,M.trim,0,.78,6.17,false);
+    // Ghế chủ tọa phía sau bàn; camera mặc định đặt tại vị trí mắt người ngồi.
+    const pmChair=group(roomRoot,0,0,6.95,Math.PI);
+    box(pmChair,.95,.16,.85,M.darkWood,0,.58,0);box(pmChair,.82,.12,.72,M.wood,0,.69,.02);
+    box(pmChair,.98,1.45,.18,M.darkWood,0,1.38,-.34);box(pmChair,.82,1.24,.08,M.woodLight,0,1.4,-.22);
+    box(pmChair,.12,.72,.72,M.trim,-.48,.38,0);box(pmChair,.12,.72,.72,M.trim,.48,.38,0);
+    // Micro, hồ sơ và ly nước trên bàn Thủ tướng.
+    function microphone(p,x,z,scale=1){const g=group(p,x,.99,z);cyl(g,.07,.08,.05,M.black,0,0,0,10);const stem=cyl(g,.025,.025,.38,M.black,0,.2,-.05,8);stem.rotation.x=-.18;const head=sphere(g,.055,M.black,0,.39,-.12,8,6);return g;}
+    microphone(roomRoot,-.65,5.1,1);box(roomRoot,.42,.035,.3,mat(0x243858,.8),.75,1.02,5.2);box(roomRoot,.34,.025,.25,M.cream,.75,1.05,5.2);
+    cyl(roomRoot,.09,.09,.18,M.glass,1.25,1.06,5.18,12);
+    // Bảng tên trên bàn chủ tọa.
+    function textSprite(text, accent, w=512, h=112) {
+      const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+      g.fillStyle='rgba(20,13,9,.92)';g.fillRect(4,4,w-8,h-8);g.strokeStyle=accent;g.lineWidth=6;g.strokeRect(7,7,w-14,h-14);
+      g.font='bold 38px Arial';g.fillStyle='#fff4df';g.textAlign='center';g.textBaseline='middle';g.fillText(String(text||'').slice(0,36),w/2,h/2);
+      const tex=new T.CanvasTexture(c);if('encoding'in tex)tex.encoding=T.sRGBEncoding;
+      const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sp.scale.set(w/h*.42,.42,1);sp.renderOrder=10;return sp;
+    }
+    const pmSign=textSprite('THỦ TƯỚNG','#e5bd6b',512,100);pmSign.position.set(0,1.5,6.18);roomRoot.add(pmSign);
+
+    // Ánh sáng ban ngày, đèn chiếu và vùng sáng dịu như file tham chiếu.
+    scene.add(new T.HemisphereLight(0xffd9b0,0x2a160a,.55));scene.add(new T.AmbientLight(0x3a2214,.5));
+    const sun=new T.DirectionalLight(0xffdcae,3.0);sun.position.set(-5,10,5);sun.target.position.set(0,0,-1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.bias=-.0004;scene.add(sun,sun.target);
+    [-5,0,5].forEach(x=>{const sp=new T.SpotLight(0xffd49a,.38,16,.75,.6,1.2);sp.position.set(x,6.6,-1.8);sp.target.position.set(x*.7,0,-1);scene.add(sp,sp.target);});
+
+    // Hạt bụi nhỏ trong vùng nắng.
+    const dustCount=240, positions=new Float32Array(dustCount*3);
+    for(let i=0;i<dustCount;i++){positions[i*3]=(Math.random()-.5)*14;positions[i*3+1]=Math.random()*5.8+.2;positions[i*3+2]=(Math.random()-.5)*16;}
+    const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(positions,3));
+    const dm=new T.PointsMaterial({color:0xd9aa70,size:.028,transparent:true,opacity:.28,depthWrite:false});dust=new T.Points(dg,dm);roomRoot.add(dust);
+
+    // Bố trí 14 ghế: 6 ghế cạnh đáy chữ U, 4 ghế mỗi cánh.
+    const seatDefs=[];
+    [-3.35,-2.0,-.67,.67,2.0,3.35].forEach((x,i)=>seatDefs.push({x,z:-5.18,yaw:0,side:'back',slot:i}));
+    [-2.65,-.85,.95,2.75].forEach((z,i)=>seatDefs.push({x:-5.28,z,yaw:Math.PI/2,side:'left',slot:i}));
+    [-2.65,-.85,.95,2.75].forEach((z,i)=>seatDefs.push({x:5.28,z,yaw:-Math.PI/2,side:'right',slot:i}));
+
+    function makeChair(parent, x,z,ry,material=M.darkWood) {
+      const g=group(parent,x,0,z,ry);
+      box(g,.72,.12,.68,material,0,.55,0);box(g,.68,.7,.12,material,0,1.0,-.34);
+      box(g,.58,.55,.045,M.woodLight,0,1.0,-.265,false);
+      [-.28,.28].forEach(dx=>box(g,.09,.5,.09,M.trim,dx,.27,.22));
+      box(g,.78,.09,.72,M.trim,0,.61,.02,false);
+      return g;
+    }
+    seatDefs.forEach((p,i)=>makeChair(roomRoot,p.x,p.z,p.yaw));
+    function micAtSeat(p) {
+      let x=p.x,z=p.z;
+      if(p.side==='back')z=-3.35;
+      if(p.side==='left')x=-3.48;
+      if(p.side==='right')x=3.48;
+      const g=group(roomRoot,x,0,z,p.yaw);cyl(g,.055,.065,.035,M.black,0,1.02,0,10);
+      const stem=cyl(g,.018,.02,.3,M.black,0,1.18,0,8);stem.rotation.x=-.22;
+      sphere(g,.035,M.black,0,1.32,.06,8,5);
+      box(g,.26,.025,.2,M.cream,p.side==='left'?-.34:p.side==='right'?.34:-.28,1.02,.08,false);
+      cyl(g,.055,.055,.13,M.glass,p.side==='left'?.28:p.side==='right'?-.28:.34,1.07,.16,10);
+    }
+    seatDefs.forEach(micAtSeat);
+
+    // NPC 3D: kiểu khối hình học, áo vest, sơ mi, cà vạt, tóc, nét mặt và tư thế ngồi.
+    function buildNPC(m,index,seat) {
+      const f=FACTION[m.faction]||FACTION.economy;
+      const root=group(ministersRoot,seat.x,0,seat.z,seat.yaw);
+      root.userData.ministerIndex=index;
+      const accent=mat(f.color,.42,.18), skin=mat(hex(m.skin)||0xf0c8a0,.78), suit=mat(hex(m.suit)||0x334155,.72), hair=mat(hex(m.hair)||0x1c1916,.9), shirt=mat(0xf5f1e8,.65), tie=mat(f.color,.5);
+      const body=group(root,0,0,0);
+      // Chân, thân và tay tựa trên bàn.
+      box(body,.48,.17,.34,mat(0x23252b,.84),0,.58,.03);
+      [-.13,.13].forEach(x=>{box(body,.14,.13,.43,mat(0x23252b,.84),x,.53,.27);box(body,.13,.4,.13,mat(0x23252b,.84),x,.27,.46);});
+      box(body,.52,.65,.31,suit,0,1.0,.02);
+      box(body,.2,.18,.32,shirt,0,1.29,.055);
+      box(body,.065,.31,.035,tie,0,1.10,.22);
+      [-.34,.34].forEach((x,i)=>{const arm=box(body,.14,.38,.15,suit,x,1.02,.24);arm.rotation.x=-.58; sphere(body,.075,skin,x*.88,.82,.49,8,6);});
+      // Đầu, tóc và khuôn mặt low-poly.
+      const head=group(body,0,1.58,.06);
+      const face=box(head,.39,.46,.32,skin,0,0,.02);
+      sphere(head,.22,hair,0,.19,-.035,10,7).scale.set(1.12,.57,1.0);
+      box(head,.42,.085,.35,hair,0,.21,.01);
+      box(head,.06,.17,.08,hair,-.205,.005,-.01);box(head,.06,.17,.08,hair,.205,.005,-.01);
+      [-.09,.09].forEach(x=>box(head,.045,.055,.035,mat(0x171719,.5),x,.025,.19,false));
+      box(head,.095,.025,.025,mat(0x7b4638,.8),0,-.12,.19,false);
+      // Kính nếu có.
+      if(m.hasGlasses){[-.09,.09].forEach(x=>{box(head,.12,.075,.025,M.black,x,.035,.218,false);box(head,.045,.018,.028,M.black,x,.035,.22,false);});box(head,.08,.018,.025,M.black,0,.035,.22,false);}
+      // Biểu trưng phe trên ve áo.
+      sphere(body,.045,accent,.19,1.12,.19,8,6);
+      // Hồ sơ mini trên mặt bàn và thẻ chức vụ.
+      box(root,.32,.025,.24,M.cream,0,.99,.85,false);box(root,.3,.01,.02,mat(0x9a8063),0,1.01,.78,false);
+      const name=String(m.name||'BỘ TRƯỞNG');const role=String(m.role||'');
+      const label=textSprite(role.toUpperCase(),f.css,512,100);label.position.set(0,2.38,.0);root.add(label);
+      const nameLabel=textSprite(name,f.css,512,100);nameLabel.position.set(0,2.72,.0);nameLabel.scale.set(1.55,.30,1);root.add(nameLabel);
+      // Huy hiệu trạng thái biểu quyết trên cạnh bàn.
+      const voteMat=new T.MeshStandardMaterial({color:0x7c858e,emissive:0x111111,emissiveIntensity:.1,roughness:.35});
+      const voteLed=box(root,.22,.12,.045,voteMat,0,1.08,1.05,false);
+      // Vòng chọn ghế.
+      const ring=new T.Mesh(new T.TorusGeometry(.55,.025,6,28),new T.MeshBasicMaterial({color:f.color,transparent:true,opacity:.72}));ring.rotation.x=Math.PI/2;ring.position.set(0,.06,0);root.add(ring);
+      // Sương/mồ hôi khi sợ hãi.
+      const sweat=sphere(head,.035,mat(0x5fc9f4,.25),-.23,.02,.12,7,5);sweat.visible=false;
+      const pick=sphere(root,.53,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),0,1.45,.12,10,8);pick.userData.ministerIndex=index;clickable.push(pick);
+      const model={root,body,head,ring,voteMat,voteLed,sweat,pick,phase:Math.random()*6.28,mood:'neutral',name,role,ministerId:m.id};
+      return model;
+    }
+
+    function addEmptySeat(index,seat,labelText,minister,reason) {
+      // Ghế trống/đang vắng mặt vẫn giữ nguyên vị trí và có vùng chọn riêng.
+      const g=group(ministersRoot,seat.x,0,seat.z,seat.yaw);
+      const f=textSprite(labelText,'#b78d52',512,100);f.position.set(0,1.55,.0);f.scale.set(1.6,.34,1);g.add(f);
+      const pick=sphere(g,.58,new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}),0,1.15,.08,10,8);
+      pick.userData.ministerIndex=index;clickable.push(pick);
+      return {root:g,empty:true,reason,ministerId:minister?.id??null,index};
+    }
+
+    function rebuildMinisters() {
+      ministersRoot.clear();ministerModels.length=0;clickable.length=0;
+      const current=stateNow();const list=Array.isArray(current.ministers)?current.ministers:[];
+      const away=current.ncbV9ActiveMinisterHearing;
+      const week=Number(current.round||current.week||1);
+      list.slice(0,14).forEach((m,i)=>{
+        const seat=seatDefs[i];if(!seat)return;
+        const isAway=!!(away&&away.status==='active'&&Number(away.week)===week&&(Array.isArray(away.ministerIds)?away.ministerIds:[away.ministerId]).some(id=>Number(id)===Number(m.id)));
+        if(m.vacant||m.dismissed||m.sealed){ministerModels[i]=addEmptySeat(i,seat,'GHẾ TRỐNG',m,'vacant');return;}
+        if(isAway){ministerModels[i]=addEmptySeat(i,seat,'ĐIỀU TRẦN',m,'hearing');return;}
+        const model=buildNPC(m,i,seat);ministerModels[i]=model;
       });
-      T(String(m.role || '').slice(0, 10), sx, sy + 32, 8, '#1e293b');
-    });
-    c.restore();
-  }
-
-  function renderHospitalSide() {
-    const box = $('v11HospSide'); if (!box) return;
-    const rem = Math.max(0, Number(S.ncbV11PMHospitalUntil || 0) - week());
-    const hospMs = (S.ministers || []).filter(m => m && Number(m.inHospitalUntil || 0) > week());
-    box.innerHTML = `
-      <div class="ncb11-card">
-        <h3>TÌNH TRẠNG THỦ TƯỚNG</h3>
-        <p>${rem > 0 ? `Đang điều trị nội trú. Dự kiến xuất viện sau <b style="color:#fdba74">${rem} tuần</b> (tuần ${S.ncbV11PMHospitalUntil}).` : '<b style="color:#86efac">Thủ tướng đã bình phục hoàn toàn.</b>'}</p>
-        <p>Trong thời gian nằm viện, Thủ tướng vẫn chỉ đạo Nội các từ phòng bệnh nhưng tạm hạn chế xuất hiện trực tiếp trước báo chí.</p>
-      </div>
-      <div class="ncb11-card">
-        <h3>BỘ TRƯỞNG ĐANG NẰM VIỆN</h3>
-        ${hospMs.length ? hospMs.map(m => `<p>• <b>${esc(m.name)}</b> (${esc(m.role)}) — còn ${m.inHospitalUntil - week()} tuần</p>`).join('') : '<p>Không có Bộ trưởng nào đang nằm viện.</p>'}
-      </div>`;
-  }
-
-  function openHospitalRoom() {
-    createHospitalDOM();
-    $('ncbV11HospitalModal').classList.add('open');
-    hospOpen = true;
-    renderHospitalSide(); drawHospitalScene();
-    cancelAnimationFrame(hospRaf);
-    const loop = () => { if (!hospOpen) return; drawHospitalScene(); hospRaf = requestAnimationFrame(loop); };
-    hospRaf = requestAnimationFrame(loop);
-  }
-  function closeHospitalRoom() { hospOpen = false; cancelAnimationFrame(hospRaf); $('ncbV11HospitalModal')?.classList.remove('open'); }
-
-  // -----------------------------------------------------------------------
-  // 6. TÒA ÁN 2D PIXEL (THEO ẢNH MẪU: ỐP GỖ, 8 THẨM PHÁN ÁO ĐỎ ĐEN)
-  // -----------------------------------------------------------------------
-  const COURT_QUESTIONS = [
-    {
-      prompt: 'Viện kiểm sát hỏi: "Thủ tướng biết rõ việc tiếp cận trung gian để tác động đến hồ sơ vụ án của cựu Bộ trưởng là vi phạm nguyên tắc độc lập tư pháp. Ngài giải thích thế nào?"',
-      options: [
-        { label: 'Thừa nhận sai sót trong chỉ đạo hành chính, mong Hội đồng xét xử xem xét công lao của bị cáo để giảm nhẹ.', score: 2, pow: -3, pub: 4, ten: -2 },
-        { label: 'Khẳng định chỉ chuyển thông tin kiến nghị xem xét lại quy trình, không can thiệp phán quyết.', score: 1, pow: -1, pub: 1, ten: 0 },
-        { label: 'Phủ nhận toàn bộ sự liên hệ cá nhân, đẩy trách nhiệm sang cấp dưới.', score: -1, pow: 2, pub: -4, ten: 4 },
-        { label: 'Cho rằng Tòa án đang hình sự hóa một vấn đề thuần túy chính trị.', score: -2, pow: 1, pub: -6, ten: 7 }
-      ]
-    },
-    {
-      prompt: 'Thẩm phán chủ tọa hỏi: "Bị cáo từng giữ trọng trách quan trọng trong Nội các. Theo Thủ tướng, hành vi sai phạm có mang động cơ vụ lợi cá nhân hay áp lực công việc?"',
-      options: [
-        { label: 'Cung cấp bằng chứng bị cáo từng hoàn thành nhiều nhiệm vụ khó khăn và tự nguyện khắc phục hậu quả.', score: 2, pow: -2, pub: 3, ten: -1 },
-        { label: 'Đề nghị Tòa tách bạch rõ lỗi cá nhân và thành tích công vụ trước đó.', score: 1, pow: 0, pub: 1, ten: 0 },
-        { label: 'Nói rằng mình không nắm rõ công việc chi tiết của bị cáo lúc đó.', score: 0, pow: 0, pub: -2, ten: 1 },
-        { label: 'Bác bỏ toàn bộ cáo trạng và yêu cầu trả tự do vô điều kiện ngay lập tức.', score: -2, pow: 2, pub: -6, ten: 6 }
-      ]
-    },
-    {
-      prompt: 'Đại diện công tố đặt câu hỏi về nguồn tiền trong việc "chạy án" bất thành: "Chính phủ có sử dụng ngân sách hay quyền lực công để che chắn cho bị cáo không?"',
-      options: [
-        { label: 'Cam kết công khai sao kê liên quan, sẵn sàng chịu giám sát tài chính độc lập.', score: 2, pow: -2, pub: 5, ten: -3 },
-        { label: 'Khẳng định toàn bộ chi phí phát sinh đều mang tính cá nhân, không dùng ngân sách công.', score: 1, pow: 0, pub: 2, ten: -1 },
-        { label: 'Từ chối bình luận chi tiết vì lý do bảo mật thông tin điều hành.', score: -1, pow: 1, pub: -4, ten: 3 },
-        { label: 'Phản đối câu hỏi và cho rằng Viện kiểm sát đang cố tình công kích Chính phủ.', score: -2, pow: 1, pub: -7, ten: 7 }
-      ]
-    },
-    {
-      prompt: 'Lời sau cùng trước khi nghị án: "Nếu được giảm án và trở về đời sống dân sự, liệu Chính phủ có xem xét khôi phục cơ hội công tác cho bị cáo không?"',
-      options: [
-        { label: 'Tôn trọng tuyệt đối bản án; nếu bị cáo chấp hành tốt sẽ cân nhắc theo đúng quy định pháp luật.', score: 2, pow: -1, pub: 3, ten: -2 },
-        { label: 'Việc bổ nhiệm hay không còn tùy vào sự đồng thuận của Quốc hội và dư luận sau này.', score: 1, pow: 0, pub: 1, ten: 0 },
-        { label: 'Tránh trả lời trực tiếp để giảm áp lực chính trị hiện tại.', score: 0, pow: 0, pub: -1, ten: 1 },
-        { label: 'Tuyên bố sẽ tái bổ nhiệm ngay khi bị cáo bước ra khỏi cửa tòa.', score: -2, pow: 2, pub: -8, ten: 8 }
-      ]
+      for(let i=list.length;i<14;i++){ministerModels[i]=addEmptySeat(i,seatDefs[i],'GHẾ TRỐNG',null,'vacant');}
     }
-  ];
 
-  let courtOpen = false, courtRaf = 0;
-  function createCourtDOM() {
-    if ($('ncbV11CourtModal')) return;
-    const m = document.createElement('div');
-    m.id = 'ncbV11CourtModal';
-    m.className = 'ncb11-modal';
-    m.innerHTML = `
-      <div class="ncb11-shell" role="dialog" aria-modal="true" aria-label="Tòa án Tối cao">
-        <div class="ncb11-head">
-          <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
-            <div class="ncb11-title">⚖️ TÒA ÁN HIẾN PHÁP &amp; TƯ PHÁP</div>
-            <div class="ncb11-sub" id="v11CourtSub">XÉT XỬ VỤ VIỆC LIÊN QUAN ĐẾN CHẠY ÁN</div>
-          </div>
-          <button type="button" class="ncb11-close" id="v11CourtClose">ĐÓNG ✕</button>
-        </div>
-        <div class="ncb11-main">
-          <div class="ncb11-scene"><canvas id="ncbV11CourtCanvas" width="960" height="580"></canvas></div>
-          <div class="ncb11-side" id="v11CourtSide"></div>
-        </div>
-      </div>`;
-    document.body.appendChild(m);
-    $('v11CourtClose').onclick = closeCourtRoom;
-    m.addEventListener('click', e => { if (e.target === m) closeCourtRoom(); });
-  }
+    // Props trang trí: cây xanh, đồng hồ, hồ sơ và bình nước dọc bàn.
+    function plant(x,z){const g=group(roomRoot,x,0,z);cyl(g,.34,.42,.62,M.darkWood,0,.32,0,10);cyl(g,.43,.43,.1,M.trim,0,.65,0,10);for(let i=0;i<7;i++){const a=i*Math.PI*2/7;sphere(g,.46,i%2?M.plant:M.plantLight,Math.cos(a)*.28,1.25+(i%3)*.12,Math.sin(a)*.28,8,6);}sphere(g,.42,M.plantLight,0,1.62,0,8,6);}
+    plant(-7.4,-8.7);plant(7.4,-8.7);plant(-7.4,8.2);plant(7.4,8.2);
+    // Tranh/đồng hồ hai bên tường.
+    [-1,1].forEach(side=>{const g=group(roomRoot,side*8.55,5.65,-8.2,side>0?-Math.PI/2:Math.PI/2);box(g,1.4,.78,.12,M.darkWood,0,0,0,false);box(g,1.23,.62,.04,M.wallLight,0,0,.08,false);box(g,.9,.07,.04,M.trim,0,.17,.11,false);box(g,.7,.05,.04,M.trim,0,.02,.11,false);});
 
-  function drawCourtScene() {
-    const c = $('ncbV11CourtCanvas')?.getContext('2d'); if (!c) return;
-    const W = 960, H = 580;
-    const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    const T = (txt, x, y, size = 10, col = '#f5d07a', align = 'center') => { c.fillStyle = col; c.font = `bold ${size}px monospace`; c.textAlign = align; c.fillText(txt, x, y); };
-
-    c.save(); c.imageSmoothingEnabled = false;
-
-    // 1. Trần & tường ốp gỗ nâu ấm (theo đúng ảnh mẫu)
-    R(0, 0, W, 62, '#693c1e');
-    for (let x = 32; x < W; x += 120) {
-      R(x, 12, 92, 34, '#87512b');
-      R(x + 28, 22, 36, 10, '#fff2c2'); // đèn trần âm
-    }
-    R(0, 62, W, 200, '#c99763'); // khung gỗ lớn
-    // Ba mảng tường kem be phía sau hội đồng thẩm phán
-    R(42, 74, 240, 178, '#dfd3be');
-    R(312, 74, 336, 178, '#e8dcc8');
-    R(678, 74, 240, 178, '#dfd3be');
-    // Cột gỗ chia ô tường
-    [0, 282, 648, 918].forEach(x => { R(x, 62, 42, 200, '#8f552d'); R(x + 8, 62, 26, 200, '#a66537'); });
-
-    // Huy hiệu hoa vàng trung lập ở chính giữa tường kem (không gắn cờ quốc gia thật)
-    c.fillStyle = '#c89b3c';
-    for (let a = 0; a < 5; a++) {
-      const ang = (a * 2 * Math.PI) / 5 - Math.PI / 2;
-      c.beginPath(); c.arc(480 + Math.cos(ang) * 18, 134 + Math.sin(ang) * 18, 16, 0, Math.PI * 2); c.fill();
-    }
-    c.fillStyle = '#f5dfa0'; c.beginPath(); c.arc(480, 134, 16, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#8a621c'; c.beginPath(); c.arc(480, 134, 10, 0, Math.PI * 2); c.fill();
-    T('CÔNG LÝ', 480, 180, 10, '#785024');
-
-    // 2. Hội đồng 8 Thẩm phán mặc áo choàng đỏ đen ngồi sau bục gỗ dài
-    const judgeXs = [92, 202, 312, 422, 538, 648, 758, 868];
-    judgeXs.forEach((jx, i) => {
-      // Ghế da nâu cao
-      R(jx - 22, 212, 44, 48, '#7a4b29'); R(jx - 18, 216, 36, 40, '#966139');
-      drawMinisterNPC(c, jx, 240, 1.05, {
-        coat: '#1e1b18', robeAccent: '#991b1b', shirt: '#f8fafc',
-        skin: ['#f0c8a4', '#e6b892', '#f2d0b2'][i % 3],
-        hair: i >= 5 ? '#94a3b8' : '#1e1a18',
-        glasses: i % 2 === 1, showFace: true
-      });
-    });
-
-    // Bục gỗ dài của Hội đồng Thẩm phán + màn hình máy tính trước mặt mỗi vị
-    R(0, 258, W, 62, '#8b4e24'); R(0, 254, W, 10, '#ad6834'); R(0, 314, W, 10, '#5e3316');
-    for (let x = 20; x < W; x += 120) R(x, 268, 96, 42, '#733e1b');
-    judgeXs.forEach(jx => { R(jx - 18, 248, 36, 14, '#1e293b'); R(jx - 14, 250, 28, 9, '#334155'); });
-
-    // 3. Khu vực trung tâm: Thư ký áo vest đen + bàn công tố/bào chữa + Thủ tướng & Bị cáo
-    R(0, 324, W, 256, '#b89468');
-    // Bàn thư ký ở giữa
-    R(355, 344, 250, 52, '#6b3b1a'); R(360, 340, 240, 8, '#96582c');
-    drawMinisterNPC(c, 420, 356, 0.92, { coat: '#18181b', shirt: '#f8fafc', showFace: true });
-    drawMinisterNPC(c, 540, 356, 0.92, { coat: '#18181b', shirt: '#f8fafc', showFace: true });
-    // Màn hình máy tính trên bàn thư ký
-    R(446, 352, 26, 20, '#1e293b'); R(448, 354, 22, 14, '#dbeafe');
-    R(488, 352, 26, 20, '#1e293b'); R(490, 354, 22, 14, '#dbeafe');
-
-    // Bên trái: Bục Thủ tướng / Bên bào chữa
-    R(80, 348, 175, 42, '#7d4620');
-    drawMinisterNPC(c, 165, 356, 0.98, { coat: '#1e293b', tie: '#b91c1c', showFace: true });
-    T('THỦ TƯỚNG', 165, 384, 8, '#fde68a');
-
-    // Bên phải: Bục Bị cáo (cựu Bộ trưởng bị bắt)
-    const courtCase = S.ncbV11ActiveCourt;
-    R(705, 348, 175, 42, '#7d4620');
-    drawMinisterNPC(c, 795, 356, 0.98, { coat: '#334155', shirt: '#e2e8f0', showFace: true });
-    T(courtCase ? String(courtCase.ministerName || 'BỊ CÁO').toUpperCase() : 'BỊ CÁO', 795, 384, 8, '#fca5a5');
-
-    // 4. Lan can gỗ & 2 hàng ghế dự thính quay lưng hướng lên bục (giống ảnh mẫu)
-    R(0, 412, W, 10, '#8c5328'); R(0, 422, W, 6, '#5c3416');
-    const rowYs = [455, 526];
-    rowYs.forEach((ry, ri) => {
-      R(0, ry - 16, W, 8, '#7d4721');
-      for (let gx = 68; gx < W - 40; gx += 78) {
-        drawMinisterNPC(c, gx, ry + 6, 0.96 + ri * 0.08, {
-          coat: ['#1e293b', '#27272a', '#2c3e3a', '#3f3026', '#1f2a38'][(gx + ri * 3) % 5],
-          hair: ['#1c1917', '#3b2618', '#475569'][gx % 3],
-          showFace: false
-        });
-      }
-    });
-
-    c.restore();
-  }
-
-  function startCourtCase(info) {
-    ensureV11State();
-    S.ncbV11ActiveCourt = {
-      ministerId: info.ministerId || null,
-      ministerName: info.ministerName || 'Cựu Bộ trưởng',
-      ministerRole: info.ministerRole || 'Bộ chuyên trách',
-      reason: info.reason || 'Liên quan đến việc chạy án bất thành',
-      questions: shuffle(COURT_QUESTIONS).map(q => ({ prompt: q.prompt, options: shuffle(q.options) })),
-      index: 0,
-      score: 0,
-      status: 'active',
-      resultText: ''
+    // Ba góc camera; mặc định là người chơi đang ngồi ở đầu phòng, nhìn thẳng vào các Bộ trưởng.
+    const views={
+      pm:{target:new T.Vector3(0,1.05,-1.15),yaw:0,pitch:.12,distance:11.2},
+      wide:{target:new T.Vector3(0,.8,-.45),yaw:0,pitch:.48,distance:17.8},
+      front:{target:new T.Vector3(0,1.1,-1.4),yaw:Math.PI,pitch:.12,distance:11.2}
     };
-    log(`⚖️ <strong>TÒA ÁN TRIỆU TẬP THỦ TƯỚNG:</strong> Phiên xét xử liên quan đến việc chạy án cho <strong>${S.ncbV11ActiveCourt.ministerName}</strong> đã mở!`, 'text-amber-300 font-bold');
-    toast('Tòa án đã triệu tập Thủ tướng tham dự phiên xét xử!', true);
-    refreshV11Nav();
-  }
+    function setView(key){const v=views[key]||views.pm;cameraGoal={target:v.target.clone(),yaw:v.yaw,pitch:v.pitch,distance:v.distance};document.querySelectorAll('#ncbCabinet3DControls [data-ncb3d-view]').forEach(b=>b.classList.toggle('active',b.dataset.ncb3dView===key));}
+    stage.querySelectorAll('[data-ncb3d-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.ncb3dView)));
+    function applyCamera(){
+      const cp=Math.cos(pitch),sp=Math.sin(pitch);
+      camera.position.set(target.x+Math.sin(yaw)*distance*cp,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*distance*cp);
+      camera.lookAt(target);
+    }
+    setView('pm');
 
-  function renderCourtSide() {
-    const box = $('v11CourtSide'); if (!box) return;
-    const c = S.ncbV11ActiveCourt;
-    if (!c) {
-      box.innerHTML = `
-        <div class="ncb11-card">
-          <h3>CHƯA CÓ PHIÊN XÉT XỬ</h3>
-          <p>Tòa án sẽ tự động triệu tập Thủ tướng sau <b>1–2 tuần</b> kể từ khi việc chạy án cho một Bộ trưởng bị bắt không thành công.</p>
-          <button type="button" class="ncb11-btn ncb11-primary" id="v11CourtDemoBtn">XEM THỬ PHIÊN XÉT XỬ</button>
-        </div>
-        <div class="ncb11-card">
-          <h3>ỨNG VIÊN ĐÃ ĐƯỢC GIẢM ÁN</h3>
-          ${S.ncbV11ReleasedPool.length ? S.ncbV11ReleasedPool.map(x => `<p>• <b>${esc(x.name)}</b> (cựu ${esc(x.role)})</p>`).join('') : '<p>Chưa có cựu Bộ trưởng nào được thả sớm.</p>'}
-        </div>`;
-      if ($('v11CourtDemoBtn')) {
-        $('v11CourtDemoBtn').onclick = () => {
-          const jailed = (S.ministers || []).find(m => m && m.arrested);
-          startCourtCase({
-            ministerId: jailed?.id || null,
-            ministerName: jailed?.name || 'Trần Minh Quân',
-            ministerRole: jailed?.role || 'Bộ Tài chính',
-            reason: 'Xét xử nghi vấn chạy án bất thành'
-          });
-          renderCourtSide(); drawCourtScene();
-        };
-      }
-      return;
+    const pointer = renderer.domElement;
+    pointer.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false,id:e.pointerId};pointer.setPointerCapture?.(e.pointerId);});
+    pointer.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;if(drag.moved){yaw-=dx*.0048;pitch=clamp(pitch+dy*.0048,-.05,.82);cameraGoal=null;}drag.lastX=e.clientX;drag.lastY=e.clientY;});
+    pointer.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const wasClick=!drag.moved;drag=null;if(wasClick)selectAt(e);});
+    pointer.addEventListener('pointercancel',()=>drag=null);
+    pointer.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance+e.deltaY*.012,8.2,22);cameraGoal=null;},{passive:false});
+    pointer.addEventListener('pointermove',e=>{if(!drag){const r=pointer.getBoundingClientRect();const ndc=new T.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects(clickable,false);pointer.style.cursor=hits.length?'pointer':'grab';}});
+
+    function selectAt(e){
+      const current=stateNow();if(current.phase!=='lobby')return;
+      const r=pointer.getBoundingClientRect();const ndc=new T.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+      raycaster.setFromCamera(ndc,camera);const hits=raycaster.intersectObjects(clickable,false);
+      if(!hits.length)return;
+      const index=hits[0].object.userData.ministerIndex;const m=current.ministers?.[index];
+      if(!m)return;
+      const model=ministerModels[index];
+      if(model?.empty){if(model.reason==='hearing')window.NCBV9Patch?.showAbsenceLetter?.(m);return;}
+      if(m.vacant||m.dismissed||m.sealed)return;
+      if(typeof window.selectMinister==='function')window.selectMinister(index);
+      selectedMinisterIndex=index;syncMinisterModels();
     }
 
-    if (c.status === 'active') {
-      const q = c.questions[c.index];
-      box.innerHTML = `
-        <div class="ncb11-card">
-          <h3>PHIÊN XÉT XỬ · CÂU ${c.index + 1}/${c.questions.length}</h3>
-          <p>Bị cáo: <b>${esc(c.ministerName)}</b> (${esc(c.ministerRole)})</p>
-          <p style="color:#fef3c7">${esc(q.prompt)}</p>
-          <div style="margin-top:8px">
-            ${q.options.map((o, i) => `<button type="button" class="ncb11-btn" data-court-opt="${i}">${esc(o.label)}</button>`).join('')}
-          </div>
-        </div>`;
-      box.querySelectorAll('[data-court-opt]').forEach(btn => {
-        btn.onclick = () => {
-          const opt = q.options[Number(btn.dataset.courtOpt)];
-          if (!opt) return;
-          c.score += opt.score;
-          S.power = Math.max(0, Number(S.power || 0) + opt.pow);
-          S.publicSupport = clamp(S.publicSupport + opt.pub);
-          S.tension = clamp(S.tension + opt.ten);
-          c.index++;
-          if (c.index >= c.questions.length) {
-            finishCourtCase(c);
-          }
-          renderCourtSide(); drawCourtScene(); window.updateUI?.(); persist();
-        };
-      });
-    } else {
-      box.innerHTML = `
-        <div class="ncb11-card">
-          <h3>TUYÊN ÁN</h3>
-          <p>${esc(c.resultText)}</p>
-          <button type="button" class="ncb11-btn ncb11-primary" id="v11CourtEndBtn">RỜI TÒA ÁN</button>
-        </div>`;
-      if ($('v11CourtEndBtn')) $('v11CourtEndBtn').onclick = () => { S.ncbV11ActiveCourt = null; closeCourtRoom(); };
+    function signatureFor(list,current){
+      const away=current.ncbV9ActiveMinisterHearing;const week=Number(current.round||current.week||1);
+      return list.slice(0,14).map((m,i)=>{
+        const absent=!!(away&&away.status==='active'&&Number(away.week)===week&&(Array.isArray(away.ministerIds)?away.ministerIds:[away.ministerId]).some(id=>Number(id)===Number(m.id)));
+        return [m.id,m.name,m.role,m.faction,m.suit,m.skin,m.hair,m.hasGlasses,!!m.vacant,!!m.dismissed,!!m.sealed,absent].join('|');
+      }).join('||');
     }
-  }
-
-  function finishCourtCase(c) {
-    c.status = 'done';
-    const reduced = c.score >= 3;
-    if (reduced) {
-      c.resultText = `Hội đồng xét xử ghi nhận tình tiết giảm nhẹ. Cựu Bộ trưởng ${c.ministerName} được giảm án, cho phép về sớm và quay lại danh sách ứng viên bổ nhiệm tân Bộ trưởng!`;
-      if (c.ministerId !== null) {
-        const m = (S.ministers || []).find(x => x && String(x.id) === String(c.ministerId));
-        if (m) {
-          m.arrested = false; m.dismissed = false; m.vacant = true; m.sealed = false;
-        }
-      }
-      S.ncbV11ReleasedPool.push({ name: c.ministerName, role: c.ministerRole, week: week() });
-      log(`⚖️ <strong>PHÁN QUYẾT GIẢM ÁN:</strong> ${c.ministerName} được trả tự do sớm và có thể được bổ nhiệm lại.`, 'text-emerald-300 font-bold');
-      toast(`Tòa án tuyên giảm án cho ${c.ministerName}!`);
-    } else {
-      c.resultText = `Tòa án bác bỏ kiến nghị giảm nhẹ. Cựu Bộ trưởng ${c.ministerName} phải tiếp tục chấp hành án phạt đầy đủ.`;
-      log(`⚖️ <strong>PHÁN QUYẾT GIỮ NGUYÊN ÁN:</strong> ${c.ministerName} tiếp tục thi hành án.`, 'text-rose-300 font-bold');
-      toast(`Tòa án giữ nguyên án với ${c.ministerName}.`, true);
-    }
-    S.ncbV11CourtHistory.push({ name: c.ministerName, reduced, week: week() });
-    refreshV11Nav();
-  }
-
-  function openCourtRoom() {
-    createCourtDOM();
-    $('ncbV11CourtModal').classList.add('open');
-    courtOpen = true;
-    renderCourtSide(); drawCourtScene();
-    cancelAnimationFrame(courtRaf);
-    const loop = () => { if (!courtOpen) return; drawCourtScene(); courtRaf = requestAnimationFrame(loop); };
-    courtRaf = requestAnimationFrame(loop);
-  }
-  function closeCourtRoom() { courtOpen = false; cancelAnimationFrame(courtRaf); $('ncbV11CourtModal')?.classList.remove('open'); }
-
-  // -----------------------------------------------------------------------
-  // 7. GẮN NÚT TÒA ÁN & BỆNH VIỆN VÀO THANH MENU + MỞ RỘNG NHÃN PHÒNG HỌP
-  // -----------------------------------------------------------------------
-  function mountV11Nav() {
-    const nav = $('ncbV6Nav');
-    if (!nav) return;
-    if (!$('ncbV11CourtBtn')) {
-      const b = document.createElement('button');
-      b.id = 'ncbV11CourtBtn'; b.type = 'button'; b.textContent = '⚖️ TÒA ÁN';
-      b.addEventListener('click', openCourtRoom);
-      nav.appendChild(b);
-    }
-    if (!$('ncbV11HospBtn')) {
-      const b = document.createElement('button');
-      b.id = 'ncbV11HospBtn'; b.type = 'button'; b.textContent = '🏥 BỆNH VIỆN';
-      b.addEventListener('click', openHospitalRoom);
-      nav.appendChild(b);
-    }
-    const count = nav.querySelectorAll('button').length;
-    nav.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
-    refreshV11Nav();
-  }
-
-  function refreshV11Nav() {
-    const cb = $('ncbV11CourtBtn');
-    if (cb) cb.classList.toggle('v11-alert', !!(S.ncbV11ActiveCourt?.status === 'active'));
-    const hb = $('ncbV11HospBtn');
-    if (hb) hb.classList.toggle('v11-alert', Number(S.ncbV11PMHospitalUntil || 0) > week());
-  }
-
-  // Mở rộng nhãn trạng thái góc phòng họp Nội các (NẰM VIỆN / ĐÌNH CHỈ)
-  function updateExtraBadges() {
-    const bar = $('ncbV103AbsentBar');
-    if (!bar) return;
-    const curW = week();
-    bar.querySelectorAll('.ncb11-extra').forEach(el => el.remove());
-
-    if (Number(S.ncbV11RoomClosedUntil || 0) > curW) {
-      const d = document.createElement('div');
-      d.className = 'ncb103-chip ncb11-chip-fire ncb11-extra';
-      d.innerHTML = `<span class="ncb103-tag">ĐÌNH CHỈ</span><span>Phòng họp đóng (${S.ncbV11RoomClosedUntil - curW} tuần)</span>`;
-      bar.appendChild(d);
-    }
-    (S.ministers || []).forEach(m => {
-      if (m && Number(m.inHospitalUntil || 0) > curW) {
-        const d = document.createElement('div');
-        d.className = 'ncb103-chip ncb11-chip-hosp ncb11-extra';
-        d.innerHTML = `<span class="ncb103-tag">NẰM VIỆN</span><span>${esc(m.role || m.name)} (${m.inHospitalUntil - curW}t)</span>`;
-        bar.appendChild(d);
-      }
-    });
-  }
-
-  // Chặn biểu quyết khi phòng họp bị cháy / đình chỉ
-  ['startVoting', 'openVoting'].forEach(fnName => {
-    const orig = window[fnName];
-    if (typeof orig === 'function' && !orig.__ncbV11) {
-      const wrap = function () {
-        if (Number(S.ncbV11RoomClosedUntil || 0) > week()) {
-          toast(`Phòng họp đang đóng do ${S.ncbV11RoomClosedReason}, chưa thể biểu quyết!`, true);
-          return;
-        }
-        return orig.apply(this, arguments);
-      };
-      wrap.__ncbV11 = true;
-      window[fnName] = wrap;
-    }
-  });
-
-  // Lắng nghe sự kiện tuần mới để kích hoạt khủng hoảng / ra viện / lịch Tòa án
-  let lastSeenWeek = week();
-  setInterval(() => {
-    enrichPendingHearings();
-    if (week() !== lastSeenWeek) {
-      lastSeenWeek = week();
-      maybeTriggerWeeklyCrisis();
-    }
-    updateExtraBadges();
-    refreshV11Nav();
-  }, 500);
-
-  // Xuất API tiện ích để các nút/hàm khác gọi lịch Tòa án hoặc sự kiện tấn công họp báo
-  window.NCBV11 = {
-    version: '11.0',
-    status: 'loaded',
-    getOutlet,
-    openCourtRoom,
-    openHospitalRoom,
-    triggerAttackInPress,
-    scheduleCourtForFailedBribe(minister) {
-      ensureV11State();
-      S.ncbV11CourtQueue.push({
-        week: week() + randInt(1, 2),
-        ministerId: minister?.id || null,
-        ministerName: minister?.name || 'Cựu Bộ trưởng',
-        ministerRole: minister?.role || 'Bộ chuyên trách',
-        reason: 'Nghi vấn chạy án bất thành'
-      });
-      log(`⚖️ Tòa án đã thụ lý hồ sơ liên quan đến việc chạy án cho <strong>${minister?.name || 'cựu Bộ trưởng'}</strong>. Dự kiến triệu tập Thủ tướng sau 1–2 tuần.`, 'text-amber-300');
-      persist();
-    }
-  };
-
-  mountV11Nav();
-  window.addEventListener('load', mountV11Nav, { once: true });
-  console.info('[NCB V11.0] Courtroom, Hospital, Crisis & Realistic Press Pack loaded.');
-})();
-/* NỘI CÁC BÓNG ĐÊM — V11.1 PRESS ATTACK ANIMATIONS (OVERLAY FX)
- * Dán sau V11.0 ở cuối file upgrade.js. Không đụng vào V10.2.
- */
-(function () {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  if (!window.NCBV11) return;
-
-  const REPORTER_ORIGINS = [
-    [150, 278], [290, 278], [670, 278], [810, 278],
-    [150, 344], [290, 344], [670, 344], [810, 344],
-    [150, 412], [290, 412], [670, 412], [810, 412],
-    [150, 478], [290, 478], [670, 478], [810, 478]
-  ];
-
-  function ensureOverlayCanvas() {
-    const base = $('ncbV10PressCanvas');
-    if (!base) return null;
-    const wrap = base.parentElement;
-    if (!wrap) return null;
-    if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
-
-    let fx = $('ncbV11AttackFX');
-    if (!fx) {
-      fx = document.createElement('canvas');
-      fx.id = 'ncbV11AttackFX';
-      fx.width = 960;
-      fx.height = 580;
-      fx.style.cssText = 'position:absolute;inset:6px 6px 26px 6px;width:calc(100% - 12px);height:calc(100% - 32px);object-fit:contain;pointer-events:none;image-rendering:pixelated;z-index:20;';
-      wrap.appendChild(fx);
-    }
-    return fx;
-  }
-
-  function playAttackFX(kind, onDone) {
-    const modal = $('ncbV10PressModal');
-    if (!modal || !modal.classList.contains('open')) {
-      onDone?.();
-      return;
-    }
-    const fx = ensureOverlayCanvas();
-    if (!fx) { onDone?.(); return; }
-    const c = fx.getContext('2d');
-    const W = 960, H = 580;
-    const origin = REPORTER_ORIGINS[Math.floor(Math.random() * REPORTER_ORIGINS.length)];
-    const duration = kind === 'knife' ? 1900 : 1450;
-    const start = performance.now();
-    const sparks = Array.from({ length: 18 }, (_, i) => ({
-      ang: (i / 18) * Math.PI * 2 + Math.random() * 0.3,
-      spd: 2.2 + Math.random() * 4.5,
-      size: 3 + Math.random() * 4
-    }));
-
-    function drawAttacker(x, y, step) {
-      const bob = Math.sin(step * 22) * 3;
-      c.save(); c.translate(Math.round(x), Math.round(y + bob));
-      c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(-14, 18, 28, 6);
-      // Chân chạy
-      c.fillStyle = '#0f172a';
-      c.fillRect(-9, 12 + Math.sin(step * 22) * 4, 7, 10);
-      c.fillRect(2, 12 - Math.sin(step * 22) * 4, 7, 10);
-      // Thân áo đen & băng đỏ
-      c.fillStyle = '#18181b'; c.fillRect(-13, -4, 26, 18);
-      c.fillStyle = '#dc2626'; c.fillRect(-13, 0, 26, 4);
-      // Đầu & mặt
-      c.fillStyle = '#e5b892'; c.fillRect(-9, -22, 18, 18);
-      c.fillStyle = '#111827'; c.fillRect(-10, -25, 20, 8);
-      c.fillStyle = '#dc2626'; c.fillRect(-10, -18, 20, 3);
-      // Tay cầm dao giơ lên
-      c.fillStyle = '#18181b'; c.fillRect(10, -14, 7, 14);
-      c.fillStyle = '#e2e8f0'; c.fillRect(11, -30, 5, 16); // lưỡi dao
-      c.fillStyle = '#ffffff'; c.fillRect(12, -32, 3, 6);
-      c.restore();
-    }
-
-    function frame(now) {
-      const elapsed = now - start;
-      const p = Math.min(1, elapsed / duration);
-      c.clearRect(0, 0, W, H);
-
-      let shakeX = 0, shakeY = 0;
-
-      if (kind === 'stone') {
-        // 0..0.25: nháy đỏ ở ghế phóng viên; 0.25..0.68: đá bay; 0.68..1: va chạm
-        if (p < 0.25) {
-          const pulse = Math.abs(Math.sin(p * 30));
-          c.strokeStyle = `rgba(239,68,68,${0.5 + pulse * 0.5})`;
-          c.lineWidth = 4;
-          c.beginPath(); c.arc(origin[0], origin[1] - 12, 26 + pulse * 8, 0, Math.PI * 2); c.stroke();
-        } else if (p < 0.68) {
-          const fly = (p - 0.25) / 0.43;
-          const x = origin[0] + (480 - origin[0]) * fly;
-          const y = origin[1] + (152 - origin[1]) * fly - Math.sin(fly * Math.PI) * 150;
-          const sz = 10 + (1 - fly) * 6;
-          c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x - sz / 2, y + 18, sz, 4);
-          c.fillStyle = '#64748b'; c.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-          c.fillStyle = '#cbd5e1'; c.fillRect(x - sz / 3, y - sz / 3, sz / 2, sz / 3);
-        } else {
-          const hit = (p - 0.68) / 0.32;
-          shakeX = (Math.random() - 0.5) * 18 * (1 - hit);
-          shakeY = (Math.random() - 0.5) * 14 * (1 - hit);
-          c.fillStyle = `rgba(239,68,68,${0.42 * (1 - hit)})`;
-          c.fillRect(0, 0, W, H);
-          sparks.forEach(s => {
-            const d = hit * 90 * s.spd / 4;
-            c.fillStyle = hit < 0.4 ? '#fef08a' : '#f87171';
-            c.fillRect(480 + Math.cos(s.ang) * d, 152 + Math.sin(s.ang) * d, s.size, s.size);
-          });
-          c.fillStyle = 'rgba(15,23,42,0.88)'; c.fillRect(240, 260, 480, 48);
-          c.strokeStyle = '#ef4444'; c.lineWidth = 2; c.strokeRect(240, 260, 480, 48);
-          c.fillStyle = '#fecaca'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
-          c.fillText('⚠️ BỊ NÉM ĐÁ TRÊN BỤC PHÁT BIỂU!', 480, 291);
-        }
-      } else {
-        // 0..0.62: kẻ quá khích chạy dọc thảm đỏ lên bục; 0.62..1: chém & chớp đỏ
-        if (p < 0.62) {
-          const run = p / 0.62;
-          const y = 555 - run * 365;
-          const x = 480 + Math.sin(run * Math.PI * 3) * 12;
-          drawAttacker(x, y, elapsed / 1000);
-          c.fillStyle = `rgba(220,38,38,${0.12 + run * 0.14})`;
-          c.fillRect(435, 190, 90, 365);
-        } else {
-          const hit = (p - 0.62) / 0.38;
-          shakeX = (Math.random() - 0.5) * 24 * (1 - hit);
-          shakeY = (Math.random() - 0.5) * 18 * (1 - hit);
-          drawAttacker(480, 190, elapsed / 1000);
-          // Vệt dao lóe sáng
-          if (hit < 0.45) {
-            c.strokeStyle = '#ffffff'; c.lineWidth = 6;
-            c.beginPath(); c.moveTo(435, 140); c.lineTo(525, 190); c.stroke();
-          }
-          c.fillStyle = `rgba(185,28,28,${0.55 * (1 - hit)})`;
-          c.fillRect(0, 0, W, H);
-          c.fillStyle = 'rgba(15,23,42,0.92)'; c.fillRect(210, 260, 540, 50);
-          c.strokeStyle = '#ef4444'; c.lineWidth = 2; c.strokeRect(210, 260, 540, 50);
-          c.fillStyle = '#fecaca'; c.font = 'bold 20px monospace'; c.textAlign = 'center';
-          c.fillText('🚨 KẺ QUÁ KHÍCH LAO LÊN TẤN CÔNG!', 480, 292);
-        }
-      }
-
-      const base = $('ncbV10PressCanvas');
-      if (base) base.style.transform = `translate(${shakeX}px, ${shakeY}px)`;
-
-      if (p < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        c.clearRect(0, 0, W, H);
-        if (base) base.style.transform = '';
-        onDone?.();
-      }
-    }
-    requestAnimationFrame(frame);
-  }
-
-  // Bọc lại hàm triggerAttackInPress của V11.0 để chạy animation trước khi mở phòng bệnh
-  const origTrigger = window.NCBV11.triggerAttackInPress;
-  window.NCBV11.triggerAttackInPress = function (targetMinister = null) {
-    const isKnife = Math.random() < 0.42;
-    playAttackFX(isKnife ? 'knife' : 'stone', () => {
-      if (typeof origTrigger === 'function') origTrigger(targetMinister);
-    });
-    return true;
-  };
-
-  // Hàm test nhanh hiệu ứng trong Console (không làm ảnh hưởng chỉ số game)
-  window.NCBV11.testAttackFX = function (kind = 'knife') {
-    playAttackFX(kind);
-  };
-
-  console.info('[NCB V11.1] Press Attack Overlay FX loaded.');
-})();
-/* =====================================================================
- * V12.0 — NÂNG CẤP CANVAS TÒA ÁN & BỆNH VIỆN (2D PIXEL)
- *         + TINH GỌN THANH MENU PHƯƠNG ÁN B (4 NÚT CỐ ĐỊNH + NÚT ĐỘNG)
- * Đã đồng bộ trực tiếp với #ncbV6Nav, NCBV9Patch, NCBV10Press, NCBV11.
- * Giữ nguyên toàn bộ logic V6.2.6 -> V11.1.
- * ===================================================================== */
-(function NCB_V12_UPGRADE() {
-  if (window.__NCB_V12_LOADED__) return;
-  window.__NCB_V12_LOADED__ = true;
-
-  const S = window.state;
-  const $ = (id) => document.getElementById(id);
-  const week = () => Number(S?.round) || 1;
-
-  /* -------------------------------------------------------------------
-   * 1. CSS TINH GỌN PHƯƠNG ÁN B & NỚI RỘNG CANVAS NỘI CÁC
-   * ------------------------------------------------------------------- */
-  const style = document.createElement('style');
-  style.id = 'ncb-v12-style';
-  style.textContent = `
-    #ncb-v12-dock {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(120px, 1fr));
-      gap: 6px;
-      padding: 6px;
-      background: rgba(12, 10, 9, 0.92);
-      border: 1px solid #3c2f26;
-      border-radius: 6px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    #ncb-v12-dock .v12-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 10px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      color: #f3e8d2;
-      background: linear-gradient(180deg, #2b221c 0%, #1c1612 100%);
-      border: 1px solid #594638;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, transform 0.1s;
-    }
-    #ncb-v12-dock .v12-btn:hover {
-      background: linear-gradient(180deg, #3a2d24 0%, #261d17 100%);
-      border-color: #c89d54;
-    }
-    #ncb-v12-dock .v12-btn:active { transform: translateY(1px); }
-
-    #ncb-v12-alerts {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    #ncb-v12-alerts:empty { display: none; margin-top: 0; }
-    .v12-alert-btn {
-      flex: 1;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #fff5f5;
-      background: linear-gradient(180deg, #8b1c1c 0%, #5e1111 100%);
-      border: 1px solid #ff6b6b;
-      border-radius: 4px;
-      cursor: pointer;
-      animation: ncbV12Pulse 1.15s infinite ease-in-out;
-    }
-    @keyframes ncbV12Pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.7); filter: brightness(1); }
-      50% { box-shadow: 0 0 12px 2px rgba(255, 82, 82, 0.55); filter: brightness(1.18); }
-    }
-
-    .v12-sub-preview {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed #4a3a2e;
-    }
-    .v12-sub-btn {
-      flex: 1;
-      font-size: 11px;
-      padding: 6px 8px;
-      color: #d6c5a9;
-      background: #1a1512;
-      border: 1px solid #44362c;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .v12-sub-btn:hover { border-color: #c89d54; color: #fff; }
-
-    .v12-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 16050;
-      background: rgba(6, 5, 5, 0.84);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-    .v12-modal-backdrop.open { display: flex; }
-    .v12-modal-card {
-      width: min(980px, 96vw);
-      background: #14100d;
-      border: 2px solid #6e5539;
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75);
-      color: #f3e8d2;
-    }
-    .v12-modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 14px;
-      background: #1e1813;
-      border-bottom: 1px solid #4e3b2b;
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.4px;
-    }
-    .v12-close-btn {
-      background: #2b211a;
-      border: 1px solid #5c4636;
-      color: #f3e8d2;
-      border-radius: 4px;
-      padding: 3px 10px;
-      cursor: pointer;
-      font-weight: 700;
-    }
-    .v12-close-btn:hover { background: #5a1f1f; border-color: #ff6b6b; }
-    .v12-canvas-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #0b0908;
-    }
-    .v12-canvas-wrap canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-    .v12-sub-tabs {
-      display: flex;
-      gap: 6px;
-      padding: 10px 14px;
-      background: #1a1410;
-      border-bottom: 1px solid #3c2f26;
-    }
-    .v12-tab-btn {
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #d8c8ad;
-      background: #241c16;
-      border: 1px solid #4b3a2e;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .v12-tab-btn.active {
-      background: #3d2f22;
-      border-color: #d4a656;
-      color: #fff3d6;
-    }
-    .v12-panel-body {
-      padding: 12px 14px;
-      font-size: 13px;
-      line-height: 1.5;
-      max-height: 55vh;
-      overflow-y: auto;
-    }
-
-    /* Giấu các nút cũ bị trùng trên #ncbV6Nav nhưng giữ nguyên DOM để hàm gốc vẫn gọi được */
-    #ncbV6Nav.v12-compact {
-      display: block !important;
-      padding: 0 !important;
-      background: transparent !important;
-      border: 0 !important;
-    }
-    #ncbV6Nav.v12-compact > button {
-      display: none !important;
-    }
-
-    #gameCanvas, #canvasWrapper {
-      max-width: none !important;
-    }
-  `;
-  document.head.appendChild(style);
-
-  /* -------------------------------------------------------------------
-   * 2. VẼ PIXEL-ART: TÒA ÁN HIẾN PHÁP (16:9, 640x360 pixel nội bộ)
-   * ------------------------------------------------------------------- */
-  function px(ctx, x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  }
-
-  function drawCourtroom(ctx, W, H, t = 0) {
-    px(ctx, 0, 0, W, 62, '#2d1e15');
-    for (let cx = 0; cx < W; cx += 80) {
-      px(ctx, cx, 0, 8, 62, '#1f140d');
-      px(ctx, cx + 8, 6, 64, 48, '#3a271b');
-      px(ctx, cx + 12, 10, 56, 40, '#271911');
-    }
-    px(ctx, 0, 58, W, 6, '#523725');
-
-    px(ctx, 0, 62, W, 148, '#4a3121');
-    px(ctx, 0, 62, 220, 74, '#b8a991');
-    px(ctx, 420, 62, 220, 74, '#b8a991');
-    for (const bx of [18, 105, 455, 542]) {
-      px(ctx, bx, 72, 74, 52, '#9f907a');
-      px(ctx, bx + 4, 76, 66, 44, '#c4b69e');
-    }
-    px(ctx, 210, 62, 220, 140, '#3e271a');
-    px(ctx, 224, 72, 192, 92, '#4d3222');
-    px(ctx, 232, 78, 176, 80, '#3b2518');
-
-    for (const pxX of [88, 196, 424, 532]) {
-      px(ctx, pxX, 58, 20, 152, '#c8b9a0');
-      px(ctx, pxX + 3, 64, 4, 140, '#e0d3bc');
-      px(ctx, pxX + 13, 64, 4, 140, '#9c8c75');
-      px(ctx, pxX - 4, 58, 28, 8, '#e3d5bd');
-      px(ctx, pxX - 4, 198, 28, 10, '#8d7d66');
-    }
-
-    for (const dx of [20, 566]) {
-      px(ctx, dx, 134, 54, 78, '#2b1b12');
-      px(ctx, dx + 4, 138, 22, 70, '#5a3a26');
-      px(ctx, dx + 28, 138, 22, 70, '#5a3a26');
-      px(ctx, dx + 22, 172, 3, 5, '#d4a64a');
-      px(ctx, dx + 29, 172, 3, 5, '#d4a64a');
-    }
-
-    const ex = 320, ey = 114;
-    ctx.strokeStyle = '#c89b3c';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(ex, ey, 30, 0.35 * Math.PI, 0.65 * Math.PI, true);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(ex, ey, 30, 0.35 * Math.PI, 1.65 * Math.PI, false);
-    ctx.stroke();
-    px(ctx, ex - 2, ey - 22, 4, 42, '#f0c85f');
-    px(ctx, ex - 10, ey + 18, 20, 5, '#d4a64a');
-    px(ctx, ex - 20, ey - 16, 40, 3, '#f0c85f');
-    px(ctx, ex - 20, ey - 14, 1, 14, '#e6bd53');
-    px(ctx, ex + 19, ey - 14, 1, 14, '#e6bd53');
-    px(ctx, ex - 27, ey, 15, 3, '#f0c85f');
-    px(ctx, ex + 12, ey, 15, 3, '#f0c85f');
-
-    const floorY = 204;
-    const rows = 9, cols = 20;
-    const tileH = (H - floorY) / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = floorY + r * tileH;
-      const spread = 1 + r * 0.08;
-      for (let c = 0; c < cols; c++) {
-        const w = (W / cols) * spread;
-        const x = W / 2 + (c - cols / 2) * w;
-        const isDark = (r + c) % 2 === 0;
-        px(ctx, x, y, w + 1, tileH + 1, isDark ? '#3a3430' : '#cfc7b9');
-      }
-    }
-
-    px(ctx, 272, floorY + 26, 96, H - floorY, '#7a1920');
-    px(ctx, 276, floorY + 26, 4, H - floorY, '#9e242c');
-    px(ctx, 360, floorY + 26, 4, H - floorY, '#9e242c');
-    px(ctx, 282, floorY + 26, 76, H - floorY, '#891d25');
-
-    px(ctx, 88, 198, 70, 14, '#6e1920');
-    px(ctx, 482, 198, 70, 14, '#6e1920');
-    px(ctx, 96, 186, 62, 12, '#7d1e26');
-    px(ctx, 482, 186, 62, 12, '#7d1e26');
-
-    const seatXs = [152, 200, 248, 296, 344, 392, 440, 488];
-    seatXs.forEach((sx, i) => {
-      const archY = Math.abs(i - 3.5) * 3.2;
-      px(ctx, sx - 13, 142 + archY, 26, 30, '#362118');
-      px(ctx, sx - 10, 145 + archY, 20, 24, '#4c3024');
-      px(ctx, sx - 9, 160 + archY, 18, 16, '#18181b');
-      px(ctx, sx - 2, 160 + archY, 4, 5, '#e8d9be');
-      px(ctx, sx - 5, 149 + archY, 10, 10, i % 2 === 0 ? '#d8b498' : '#c99f80');
-      px(ctx, sx - 6, 147 + archY, 12, 4, i % 3 === 0 ? '#cfd3d8' : '#2a201b');
-    });
-
-    px(ctx, 132, 174, 376, 46, '#5a3a25');
-    px(ctx, 128, 170, 384, 7, '#7d5438');
-    px(ctx, 132, 214, 376, 6, '#382214');
-    for (let bx = 148; bx < 496; bx += 44) {
-      px(ctx, bx, 182, 34, 26, '#482d1c');
-      px(ctx, bx + 4, 186, 26, 18, '#613f29');
-    }
-
-    for (const lx of [172, 224, 272, 320, 368, 416, 468]) {
-      const ly = 162;
-      px(ctx, lx - 1, ly + 4, 2, 6, '#b88b35');
-      px(ctx, lx - 5, ly, 10, 5, '#ffd773');
-      const grad = ctx.createRadialGradient(lx, ly + 2, 1, lx, ly + 2, 22);
-      grad.addColorStop(0, 'rgba(255, 220, 120, 0.35)');
-      grad.addColorStop(1, 'rgba(255, 200, 90, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(lx - 22, ly - 20, 44, 44);
-    }
-    for (const mx of [186, 286, 354, 454]) {
-      px(ctx, mx - 7, 161, 14, 10, '#1e2024');
-      px(ctx, mx - 5, 163, 10, 6, '#313a42');
-    }
-
-    px(ctx, 250, 224, 140, 26, '#5c3c27');
-    px(ctx, 246, 220, 148, 6, '#7a5236');
-    px(ctx, 264, 213, 18, 8, '#e8e0d0');
-    px(ctx, 308, 211, 16, 10, '#d8d0c0');
-    px(ctx, 360, 212, 8, 9, '#ffd773');
-
-    for (const lx of [154, 444]) {
-      px(ctx, lx, 228, 42, 42, '#543522');
-      px(ctx, lx - 4, 224, 50, 6, '#7c5236');
-      px(ctx, lx + 8, 236, 26, 24, '#3e2618');
-      px(ctx, lx + 12, 218, 18, 6, '#e2dacb');
-      px(ctx, lx + 20, 212, 2, 10, '#1f2328');
-    }
-
-    const railY = 278;
-    px(ctx, 0, railY, 270, 6, '#734c32');
-    px(ctx, 370, railY, 270, 6, '#734c32');
-    px(ctx, 0, railY + 24, 270, 6, '#482d1c');
-    px(ctx, 370, railY + 24, 270, 6, '#482d1c');
-    for (let rx = 12; rx < 264; rx += 14) {
-      px(ctx, rx, railY + 6, 6, 18, '#5a3a25');
-      px(ctx, rx + 1, railY + 10, 4, 10, '#7c5236');
-    }
-    for (let rx = 382; rx < 632; rx += 14) {
-      px(ctx, rx, railY + 6, 6, 18, '#5a3a25');
-      px(ctx, rx + 1, railY + 10, 4, 10, '#7c5236');
-    }
-    for (const postX of [0, 128, 260, 368, 498, 624]) {
-      px(ctx, postX, railY - 4, 14, 36, '#62402a');
-      px(ctx, postX + 2, railY - 2, 10, 4, '#8b5e3f');
-    }
-
-    for (const by of [318, 344]) {
-      px(ctx, 20, by, 215, 18, '#4a2f1d');
-      px(ctx, 20, by - 4, 215, 5, '#6d472e');
-      px(ctx, 405, by, 215, 18, '#4a2f1d');
-      px(ctx, 405, by - 4, 215, 5, '#6d472e');
-    }
-
-    for (const chX of [125, 198, 442, 515]) {
-      const sway = Math.sin(t * 0.001 + chX) * 0.6;
-      px(ctx, chX + sway - 1, 0, 2, 34, '#9a7432');
-      px(ctx, chX + sway - 18, 34, 36, 4, '#c89b3c');
-      for (const ox of [-16, -6, 6, 16]) {
-        px(ctx, chX + sway + ox - 2, 29, 4, 6, '#fff1b5');
-      }
-      const g = ctx.createRadialGradient(chX, 32, 4, chX, 32, 74);
-      g.addColorStop(0, 'rgba(255, 224, 140, 0.24)');
-      g.addColorStop(1, 'rgba(255, 200, 90, 0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(chX - 74, 0, 148, 120);
-    }
-  }
-
-  /* -------------------------------------------------------------------
-   * 3. VẼ PIXEL-ART: BỆNH VIỆN VIP — GÓC NHÌN THỨ 1 CỦA THỦ TƯỚNG
-   * ------------------------------------------------------------------- */
-  function drawHospitalPOV(ctx, W, H, t = 0) {
-    px(ctx, 0, 0, W, 38, '#544e47');
-    px(ctx, 0, 38, W, 148, '#b9b4a8');
-    px(ctx, 0, 128, W, 58, '#5c3c27');
-    px(ctx, 0, 124, W, 5, '#7c5337');
-
-    ctx.fillStyle = '#9c968a';
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(148, 38); ctx.lineTo(148, 186); ctx.lineTo(0, 260); ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#4f3321';
-    ctx.beginPath();
-    ctx.moveTo(0, 152); ctx.lineTo(148, 128); ctx.lineTo(148, 186); ctx.lineTo(0, 260); ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#9e978a';
-    ctx.beginPath();
-    ctx.moveTo(W, 0); ctx.lineTo(492, 38); ctx.lineTo(492, 186); ctx.lineTo(W, 260); ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#533522';
-    ctx.beginPath();
-    ctx.moveTo(W, 152); ctx.lineTo(492, 128); ctx.lineTo(492, 186); ctx.lineTo(W, 260); ctx.closePath();
-    ctx.fill();
-
-    for (const wx of [258, 374]) {
-      px(ctx, wx, 58, 56, 72, '#1f2b40');
-      ctx.fillStyle = '#1f2b40';
-      ctx.beginPath(); ctx.arc(wx + 28, 60, 28, Math.PI, 0); ctx.fill();
-      for (let i = 0; i < 16; i++) {
-        const lx = wx + 4 + ((i * 19 + wx) % 46);
-        const ly = 96 + ((i * 13) % 28);
-        px(ctx, lx, ly, 2, 2, i % 3 === 0 ? '#ffe599' : '#9cc2ff');
-      }
-      px(ctx, wx + 26, 32, 4, 98, '#563925');
-      px(ctx, wx, 78, 56, 4, '#563925');
-      px(ctx, wx, 104, 56, 4, '#563925');
-      px(ctx, wx - 6, 48, 12, 92, '#415566');
-      px(ctx, wx + 50, 48, 12, 92, '#415566');
-
-      const moon = ctx.createLinearGradient(wx, 60, wx - 40, 210);
-      moon.addColorStop(0, 'rgba(170, 205, 255, 0.22)');
-      moon.addColorStop(1, 'rgba(170, 205, 255, 0)');
-      ctx.fillStyle = moon;
-      ctx.beginPath();
-      ctx.moveTo(wx, 65); ctx.lineTo(wx + 56, 65); ctx.lineTo(wx - 20, 215); ctx.lineTo(wx - 90, 215); ctx.closePath();
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#5a3a26';
-    ctx.beginPath();
-    ctx.moveTo(548, 92); ctx.lineTo(618, 84); ctx.lineTo(618, 224); ctx.lineTo(548, 204); ctx.closePath();
-    ctx.fill();
-    px(ctx, 558, 104, 22, 40, '#c8d6d6');
-    px(ctx, 586, 101, 22, 42, '#c8d6d6');
-    px(ctx, 576, 158, 4, 10, '#d4a64a');
-    px(ctx, 585, 158, 4, 10, '#d4a64a');
-
-    px(ctx, 496, 60, 28, 126, '#d3cec2');
-    px(ctx, 502, 60, 4, 126, '#b8b1a3');
-    px(ctx, 514, 60, 4, 126, '#b8b1a3');
-
-    px(ctx, 0, 186, W, H - 186, '#9c988e');
-    for (let y = 186; y < H; y += 22) px(ctx, 0, y, W, 1, '#7e7a71');
-    for (let x = 0; x < W; x += 48) {
-      ctx.strokeStyle = 'rgba(80,75,68,0.4)';
-      ctx.beginPath(); ctx.moveTo(x, 186); ctx.lineTo(W / 2 + (x - W / 2) * 1.8, H); ctx.stroke();
-    }
-    px(ctx, 370, 240, 230, 88, '#6e5c4a');
-    px(ctx, 378, 246, 214, 76, '#87725c');
-    px(ctx, 386, 252, 198, 64, '#5e4e3e');
-
-    px(ctx, 378, 168, 94, 10, '#6a462f');
-    px(ctx, 386, 178, 8, 26, '#482d1c');
-    px(ctx, 456, 178, 8, 26, '#482d1c');
-    px(ctx, 434, 158, 24, 12, '#d8ceb9');
-    px(ctx, 412, 158, 14, 10, '#222');
-
-    for (const [cx, cy] of [[336, 184], [430, 192]]) {
-      px(ctx, cx, cy, 52, 46, '#2e2926');
-      px(ctx, cx + 4, cy + 4, 44, 34, '#433b36');
-      px(ctx, cx - 4, cy + 24, 12, 22, '#282320');
-      px(ctx, cx + 44, cy + 24, 12, 22, '#282320');
-    }
-
-    px(ctx, 84, 108, 4, 210, '#b5bbc2');
-    px(ctx, 64, 108, 44, 4, '#b5bbc2');
-    px(ctx, 66, 114, 22, 34, '#c7e3ee');
-    px(ctx, 70, 120, 14, 24, '#e6f5fa');
-    px(ctx, 94, 114, 18, 32, '#c7e3ee');
-    px(ctx, 98, 120, 10, 22, '#e6f5fa');
-    px(ctx, 128, 152, 54, 42, '#b8bec5');
-    px(ctx, 134, 158, 42, 28, '#16241f');
-    px(ctx, 150, 194, 10, 62, '#8d959e');
-    px(ctx, 132, 246, 46, 8, '#7a828a');
-
-    ctx.strokeStyle = '#47ff85';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let x = 0; x < 40; x++) {
-      const phase = ((x + t * 0.035) % 40) / 40;
-      let yOff = 0;
-      if (phase > 0.42 && phase < 0.47) yOff = -8;
-      else if (phase >= 0.47 && phase < 0.51) yOff = 6;
-      else if (phase >= 0.51 && phase < 0.56) yOff = -3;
-      const gx = 135 + x;
-      const gy = 172 + yOff;
-      if (x === 0) ctx.moveTo(gx, gy);
-      else ctx.lineTo(gx, gy);
-    }
-    ctx.stroke();
-
-    px(ctx, 0, 268, 72, 92, '#4a301e');
-    px(ctx, 16, 232, 34, 28, '#ffe08a');
-    px(ctx, 22, 260, 22, 16, '#c89b3c');
-    const lampG = ctx.createRadialGradient(32, 244, 6, 32, 244, 110);
-    lampG.addColorStop(0, 'rgba(255, 224, 140, 0.32)');
-    lampG.addColorStop(1, 'rgba(255, 190, 90, 0)');
-    ctx.fillStyle = lampG;
-    ctx.fillRect(0, 140, 160, 220);
-
-    px(ctx, 212, 216, 216, 18, '#c9c2b2');
-    px(ctx, 222, 222, 196, 8, '#8d877a');
-
-    const breath = Math.sin(t * 0.0022) * 2;
-    ctx.fillStyle = '#d9dfe6';
-    ctx.beginPath();
-    ctx.moveTo(118, H);
-    ctx.lineTo(204, 232 + breath);
-    ctx.lineTo(436, 232 + breath);
-    ctx.lineTo(522, H);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#5c768d';
-    ctx.beginPath();
-    ctx.moveTo(164, 274 + breath);
-    ctx.lineTo(476, 274 + breath);
-    ctx.lineTo(492, 294 + breath);
-    ctx.lineTo(148, 294 + breath);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#e0b392';
-    ctx.beginPath();
-    ctx.moveTo(200, H);
-    ctx.lineTo(232, 318);
-    ctx.lineTo(286, 312);
-    ctx.lineTo(300, 326);
-    ctx.lineTo(288, 344);
-    ctx.lineTo(238, H);
-    ctx.closePath();
-    ctx.fill();
-    px(ctx, 240, 324, 16, 5, '#f2eee4');
-    px(ctx, 245, 319, 6, 16, '#f2eee4');
-
-    ctx.strokeStyle = '#cfe8f2';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(240, 328);
-    ctx.quadraticCurveTo(132, 340, 78, 152);
-    ctx.stroke();
-  }
-
-  /* -------------------------------------------------------------------
-   * 4. TẠO MODAL XEM THỬ & MENU GỘP (CHÍNH PHỦ / TRUYỀN THÔNG)
-   * ------------------------------------------------------------------- */
-  function createModal(id, title, bodyHTML) {
-    const backdrop = document.createElement('div');
-    backdrop.id = id;
-    backdrop.className = 'v12-modal-backdrop';
-    backdrop.innerHTML = `
-      <div class="v12-modal-card">
-        <div class="v12-modal-head">
-          <span>${title}</span>
-          <button type="button" class="v12-close-btn" data-close="${id}">ĐÓNG</button>
-        </div>
-        ${bodyHTML}
-      </div>
-    `;
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop || e.target.dataset.close === id) {
-        backdrop.classList.remove('open');
-      }
-    });
-    document.body.appendChild(backdrop);
-    return backdrop;
-  }
-
-  const courtModal = createModal(
-    'v12-court-modal',
-    '⚖️ TÒA ÁN HIẾN PHÁP & TƯ PHÁP (BẢN VẼ V12)',
-    `<div class="v12-canvas-wrap"><canvas id="v12-court-canvas" width="640" height="360"></canvas></div>`
-  );
-  const hospitalModal = createModal(
-    'v12-hospital-modal',
-    '🏥 PHÒNG BỆNH VIP — GÓC NHÌN THỦ TƯỚNG (BẢN VẼ V12)',
-    `<div class="v12-canvas-wrap"><canvas id="v12-hospital-canvas" width="640" height="360"></canvas></div>`
-  );
-  const govModal = createModal(
-    'v12-gov-modal',
-    '🏛️ CHÍNH PHỦ & NGUỒN LỰC',
-    `
-      <div class="v12-sub-tabs">
-        <button class="v12-tab-btn active" data-tab="gov">Chính phủ</button>
-        <button class="v12-tab-btn" data-tab="res">Nguồn lực</button>
-      </div>
-      <div class="v12-panel-body" id="v12-gov-body">
-        <p>Quản lý nội các, nhiệm vụ các bộ và theo dõi nguồn lực điều hành tại đây.</p>
-        <div class="v12-sub-preview">
-          <button class="v12-sub-btn" id="v12-preview-court">⚖️ Xem thử Tòa án (V12)</button>
-          <button class="v12-sub-btn" id="v12-preview-hospital">🏥 Xem thử Bệnh viện (V12)</button>
-        </div>
-      </div>
-    `
-  );
-  const mediaModal = createModal(
-    'v12-media-modal',
-    '📰 TRUYỀN THÔNG (BÁO CHÍ & HỌP BÁO)',
-    `
-      <div class="v12-sub-tabs">
-        <button class="v12-tab-btn active" data-tab="press">Báo chí</button>
-        <button class="v12-tab-btn" data-tab="briefing">Họp báo</button>
-      </div>
-      <div class="v12-panel-body" id="v12-media-body">
-        <p>Chuyển nhanh giữa mục điểm tin <b>Báo chí</b> và điều hành <b>Họp báo</b>.</p>
-      </div>
-    `
-  );
-
-  function renderLoop(ts) {
-    if (courtModal.classList.contains('open')) {
-      const cv = $('v12-court-canvas');
-      if (cv) drawCourtroom(cv.getContext('2d'), cv.width, cv.height, ts);
-    }
-    if (hospitalModal.classList.contains('open')) {
-      const cv = $('v12-hospital-canvas');
-      if (cv) drawHospitalPOV(cv.getContext('2d'), cv.width, cv.height, ts);
-    }
-    requestAnimationFrame(renderLoop);
-  }
-  requestAnimationFrame(renderLoop);
-
-  /* -------------------------------------------------------------------
-   * 5. PHƯƠNG ÁN B: GẮN TRỰC TIẾP VÀO #ncbV6Nav & ĐỒNG BỘ NÚT GỐC
-   * ------------------------------------------------------------------- */
-  function clickNavButtonByText(regex) {
-    const nav = $('ncbV6Nav');
-    if (!nav) return false;
-    const btns = Array.from(nav.querySelectorAll('button'));
-    const target = btns.find((b) => regex.test((b.textContent || '').trim()));
-    if (target) {
-      target.click();
-      return true;
-    }
-    return false;
-  }
-
-  function mountCompactMenu() {
-    if ($('ncb-v12-dock-wrap')) return;
-    const nav = $('ncbV6Nav');
-    const host = nav || document.body;
-
-    if (nav) nav.classList.add('v12-compact');
-
-    const wrap = document.createElement('div');
-    wrap.id = 'ncb-v12-dock-wrap';
-    if (!nav) {
-      wrap.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:9000;width:300px;';
-    }
-    wrap.innerHTML = `
-      <div id="ncb-v12-dock">
-        <button type="button" class="v12-btn" id="v12-btn-gov">🏛️ CHÍNH PHỦ</button>
-        <button type="button" class="v12-btn" id="v12-btn-media">📰 TRUYỀN THÔNG</button>
-        <button type="button" class="v12-btn" id="v12-btn-parl">🏛️ QUỐC HỘI</button>
-        <button type="button" class="v12-btn" id="v12-btn-log">📜 NHẬT KÝ</button>
-      </div>
-      <div id="ncb-v12-alerts"></div>
-    `;
-    host.appendChild(wrap);
-
-    // 4 nút cố định gọi thẳng vào các module V6/V9/V10 thật
-    $('v12-btn-gov').onclick = () => govModal.classList.add('open');
-    $('v12-btn-media').onclick = () => mediaModal.classList.add('open');
-    $('v12-btn-parl').onclick = () => {
-      if (window.NCBV9Patch?.openParliamentRoom) window.NCBV9Patch.openParliamentRoom();
-      else $('ncbV9ParliamentBtn')?.click();
-    };
-    $('v12-btn-log').onclick = () => {
-      clickNavButtonByText(/nhật ký|diễn biến|lịch sử|log/i);
-    };
-
-    // 2 nút xem thử đồ họa V12 trong Chính phủ
-    $('v12-preview-court').onclick = () => {
-      govModal.classList.remove('open');
-      courtModal.classList.add('open');
-    };
-    $('v12-preview-hospital').onclick = () => {
-      govModal.classList.remove('open');
-      hospitalModal.classList.add('open');
-    };
-
-    // Chuyển tab trong Chính phủ & Nguồn lực
-    govModal.querySelectorAll('.v12-tab-btn').forEach((btn) => {
-      btn.onclick = () => {
-        govModal.querySelectorAll('.v12-tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        govModal.classList.remove('open');
-        if (btn.dataset.tab === 'res') clickNavButtonByText(/nguồn lực|kinh tế|ngân sách|tài chính/i);
-        else clickNavButtonByText(/chính phủ|nội các|bộ máy|tổng quan/i);
-      };
-    });
-
-    // Chuyển tab trong Truyền thông (Báo chí & Họp báo)
-    mediaModal.querySelectorAll('.v12-tab-btn').forEach((btn) => {
-      btn.onclick = () => {
-        mediaModal.querySelectorAll('.v12-tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        mediaModal.classList.remove('open');
-        if (btn.dataset.tab === 'briefing') {
-          if (window.NCBV10Press?.openPressRoom) window.NCBV10Press.openPressRoom();
-          else $('ncbV10PressBtn')?.click();
-        } else {
-          clickNavButtonByText(/báo chí|truyền thông|tin tức/i);
-        }
-      };
-    });
-  }
-
-  // Đồng bộ nút đỏ nhấp nháy theo đúng state thật của V11.0
-  function syncDynamicAlerts() {
-    const alertBox = $('ncb-v12-alerts');
-    if (!alertBox) return;
-
-    const courtActive = Boolean(
-      S?.ncbV11ActiveCourt?.status === 'active' || window.__NCB_COURT_SUMMONS__
-    );
-    const hospitalActive = Boolean(
-      Number(S?.ncbV11PMHospitalUntil || 0) > week() || window.__NCB_HOSPITAL_ACTIVE__
-    );
-
-    let html = '';
-    if (courtActive) {
-      html += `<button type="button" class="v12-alert-btn" id="v12-alert-court">⚖️ TÒA ÁN</button>`;
-    }
-    if (hospitalActive) {
-      html += `<button type="button" class="v12-alert-btn" id="v12-alert-hospital">🏥 BỆNH VIỆN</button>`;
-    }
-    alertBox.innerHTML = html;
-
-    const cBtn = $('v12-alert-court');
-    if (cBtn) {
-      cBtn.onclick = () => {
-        if (S?.ncbV11ActiveCourt?.status === 'active' && window.NCBV11?.openCourtRoom) {
-          window.NCBV11.openCourtRoom();
-        } else {
-          courtModal.classList.add('open');
-        }
-      };
-    }
-    const hBtn = $('v12-alert-hospital');
-    if (hBtn) {
-      hBtn.onclick = () => {
-        if (Number(S?.ncbV11PMHospitalUntil || 0) > week() && window.NCBV11?.openHospitalRoom) {
-          window.NCBV11.openHospitalRoom();
-        } else {
-          hospitalModal.classList.add('open');
-        }
-      };
-    }
-  }
-
-  window.NCBV12 = {
-    openCourt: () => courtModal.classList.add('open'),
-    openHospital: () => hospitalModal.classList.add('open'),
-    setAlerts({ court, hospital } = {}) {
-      if (typeof court === 'boolean') window.__NCB_COURT_SUMMONS__ = court;
-      if (typeof hospital === 'boolean') window.__NCB_HOSPITAL_ACTIVE__ = hospital;
-      syncDynamicAlerts();
-    },
-    drawCourtroom,
-    drawHospitalPOV,
-  };
-
-  function boot() {
-    mountCompactMenu();
-    syncDynamicAlerts();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
-  setInterval(() => {
-    mountCompactMenu();
-    syncDynamicAlerts();
-  }, 1200);
-})();
-
-/* ==================== NCB V12.0 — PURE JS MODULE (FOR upgrade.js) ==================== */
-(function () {
-  if (window.NCBV12 && window.NCBV12.__pureJsLoaded) return;
-
-  // 1. Tự chèn CSS bằng JS (không dùng thẻ <style> nên không lỗi Unexpected token '<')
-  if (!document.getElementById('ncb-v12-style')) {
-    const style = document.createElement('style');
-    style.id = 'ncb-v12-style';
-    style.textContent = `
-      #ncb-v12-threat-badge {
-        display: inline-flex; align-items: center; gap: 6px;
-        padding: 4px 10px; margin-left: 8px;
-        border: 1px solid #6b5344; background: #1b1512; color: #e8c99b;
-        font-family: monospace; font-size: 12px; font-weight: 700;
-        letter-spacing: 0.4px; border-radius: 2px; user-select: none;
-      }
-      #ncb-v12-threat-badge.lvl-mid { border-color: #c78b36; color: #f6c46d; }
-      #ncb-v12-threat-badge.lvl-high { border-color: #c9463d; color: #ff7b72; }
-      #ncb-v12-threat-badge.lvl-crit {
-        border-color: #ff3b30; background: #331010; color: #ffb4ae;
-        animation: ncbV12Pulse 1s infinite alternate;
-      }
-      #ncb-v12-court-btn {
-        margin-left: 6px; padding: 4px 8px;
-        border: 1px solid #8a6a50; background: #1b1512; color: #f2be6b;
-        font-family: monospace; font-size: 12px; font-weight: 700;
-        cursor: pointer; border-radius: 2px;
-      }
-      #ncb-v12-court-btn:hover { background: #2b211b; border-color: #f2be6b; }
-      #ncb-v12-event-overlay {
-        position: fixed; inset: 0; z-index: 99990;
-        background: rgba(8, 6, 5, 0.84);
-        display: flex; align-items: center; justify-content: center;
-        padding: 16px; font-family: monospace;
-      }
-      #ncb-v12-event-card {
-        width: min(760px, 96vw); background: #16110f;
-        border: 2px solid #7d5f47; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
-        color: #f0e6d8; overflow: hidden;
-      }
-      #ncb-v12-event-card.urgent {
-        border-color: #e03e36;
-        animation: ncbV12Shake 0.45s ease-in-out, ncbV12RedFlash 0.8s ease-out;
-      }
-      .ncb-v12-img-wrap {
-        position: relative; width: 100%; aspect-ratio: 16 / 9;
-        background: #0b0807; overflow: hidden; border-bottom: 2px solid #4a382c;
-      }
-      .ncb-v12-img-wrap img {
-        width: 100%; height: 100%; object-fit: cover;
-        image-rendering: pixelated; display: block;
-      }
-      .ncb-v12-caption-bar {
-        padding: 12px 16px 8px; background: #1e1714; border-bottom: 1px solid #3c2e25;
-      }
-      .ncb-v12-title {
-        margin: 0 0 6px; font-size: 16px; font-weight: 700;
-        color: #f2be6b; letter-spacing: 0.6px;
-      }
-      #ncb-v12-event-card.urgent .ncb-v12-title { color: #ff6b61; }
-      .ncb-v12-desc { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #e6dac8; }
-      .ncb-v12-impact {
-        display: inline-block; padding: 3px 8px; font-size: 11px;
-        color: #ffd38c; background: #2b2019; border: 1px solid #6b4f3a;
-      }
-      .ncb-v12-actions {
-        display: flex; flex-wrap: wrap; gap: 8px;
-        padding: 12px 16px 14px; background: #140f0d;
-      }
-      .ncb-v12-btn {
-        flex: 1 1 200px; padding: 10px 12px;
-        background: #2a201b; border: 1px solid #8a6a50; color: #f4e8d6;
-        font-family: monospace; font-size: 12px; font-weight: 700;
-        cursor: pointer; text-align: center;
-      }
-      .ncb-v12-btn:hover { background: #3b2c24; border-color: #d9a15b; }
-      .ncb-v12-btn.danger { background: #3a1919; border-color: #c9463d; color: #ffbdb8; }
-      .ncb-v12-btn.danger:hover { background: #4f2020; border-color: #ff6b61; }
-      .ncb-v12-btn.primary { background: #213022; border-color: #5c9160; color: #c8f0cb; }
-      .ncb-v12-btn.primary:hover { background: #2b422d; border-color: #82c987; }
-      @keyframes ncbV12Pulse {
-        from { box-shadow: 0 0 0 rgba(255, 59, 48, 0.2); }
-        to { box-shadow: 0 0 10px rgba(255, 59, 48, 0.75); }
-      }
-      @keyframes ncbV12Shake {
-        0%, 100% { transform: translate(0, 0); }
-        15% { transform: translate(-6px, 3px); }
-        30% { transform: translate(6px, -4px); }
-        45% { transform: translate(-5px, -2px); }
-        60% { transform: translate(5px, 3px); }
-        75% { transform: translate(-3px, 1px); }
-      }
-      @keyframes ncbV12RedFlash {
-        0% { box-shadow: 0 0 0 6px rgba(255, 45, 32, 0.9), 0 20px 60px rgba(0,0,0,0.85); }
-        100% { box-shadow: 0 0 0 0 rgba(255, 45, 32, 0), 0 20px 60px rgba(0,0,0,0.85); }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  // 2. Cấu hình 5 sự kiện an ninh
-  const IMG_BASE = 'assets/events/';
-  const EVENTS = {
-    riot_stones: {
-      img: 'riot_stones.png',
-      title: 'ĐỤNG ĐỘ TRƯỚC TRỤ SỞ',
-      desc: 'Đám đông quá khích tụ tập ném đá, chai lọ qua hàng rào nhằm vào {target}. Lực lượng an ninh đã dựng khiên cản phá nhưng hình ảnh chính phủ bị ảnh hưởng.',
-      impact: 'Uy tín giảm · Nguy cơ -20 · Cooldown 2 tuần',
-      urgent: false, heatDrop: 20, cooldownKey: 'minor', cooldownWeeks: 2
-    },
-    car_paint: {
-      img: 'car_paint.png',
-      title: 'PHỤC KÍCH XE CÔNG VỤ',
-      desc: 'Xe chở {target} bị đám đông vây chặn và tạt sơn giữa phố đêm. Vệ sĩ đã kịp bảo vệ an toàn, nhưng hoạt động của Bộ sẽ đình trệ nhẹ.',
-      impact: 'Hiệu suất Bộ giảm {weeks} tuần · Trung thành giảm nhẹ · Nguy cơ -20',
-      urgent: false, heatDrop: 20, cooldownKey: 'minor', cooldownWeeks: 2
-    },
-    press_attack: {
-      img: 'press_attack.png',
-      title: 'KHẨN CẤP: TẤN CÔNG CÁ NHÂN',
-      desc: 'Một kẻ quá khích lao vào tấn công {target} ngay giữa buổi họp báo. Vệ sĩ đã khống chế thủ phạm và đưa nạn nhân rời hiện trường cấp cứu.',
-      impact: '{severity} · Nguy cơ -45 · Cooldown 6 tuần',
-      urgent: true, heatDrop: 45, cooldownKey: 'major', cooldownWeeks: 6
-    },
-    hq_fire: {
-      img: 'hq_fire.png',
-      title: 'THẢM HỌA: CHÁY TRỤ SỞ',
-      desc: 'Đám cháy lớn bùng phát tại {building} trong đêm. Lực lượng cứu hỏa đã được huy động tối đa; toàn bộ chính quyền chuyển sang trạng thái khẩn cấp.',
-      impact: 'Uy tín & Ngân sách giảm mạnh · Nguy cơ -55 · Cooldown 6 tuần',
-      urgent: true, heatDrop: 55, cooldownKey: 'major', cooldownWeeks: 6
-    },
-    secret_warning: {
-      img: 'secret_warning.png',
-      title: 'BÁO CÁO AN NINH MẬT (MỐC {milestone})',
-      descByMilestone: {
-        30: 'Dư luận bắt đầu kích động, xuất hiện các nhóm tụ tập tự phát quanh khu vực chính phủ.',
-        60: 'Tình báo ghi nhận nguy cơ tấn công cá nhân nhằm vào Thủ tướng hoặc Bộ trưởng.',
-        85: 'Báo động đặc biệt: Nguy cơ bạo loạn đốt phá và ám sát rất cao trong tuần tới.'
-      },
-      impact: 'Cảnh báo sớm · Chỉ hiện 1 lần mỗi mốc',
-      urgent: false
-    }
-  };
-
-  // 3. State helpers
-  function getState() {
-    if (typeof window.state === 'object' && window.state) return window.state;
-    if (typeof state === 'object' && state) return state;
-    window.__ncbFallbackState = window.__ncbFallbackState || {};
-    return window.__ncbFallbackState;
-  }
-
-  function ensureFields() {
-    const s = getState();
-    if (typeof s.ncbV12ThreatHeat !== 'number') s.ncbV12ThreatHeat = 0;
-    if (!s.ncbV12Cooldowns) s.ncbV12Cooldowns = { minor: 0, major: 0 };
-    if (!s.ncbV12WarnedMilestones) s.ncbV12WarnedMilestones = { 30: false, 60: false, 85: false };
-    if (!s.ncbV12MinisterStatus) s.ncbV12MinisterStatus = {};
-    if (typeof s.ncbV12HospitalAlert !== 'boolean') s.ncbV12HospitalAlert = false;
-    return s;
-  }
-
-  const clamp = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)));
-
-  function getApproval() {
-    const s = getState();
-    if (typeof s.publicSupport === 'number') return s.publicSupport;
-    if (typeof s.approval === 'number') return s.approval;
-    if (typeof s.trust === 'number') return s.trust;
-    return 50;
-  }
-
-  function applyStatDelta(delta) {
-    const s = getState();
-    if (delta.approval) {
-      if (typeof s.publicSupport === 'number') s.publicSupport = clamp(s.publicSupport + delta.approval, 0, 100);
-      else if (typeof s.approval === 'number') s.approval = clamp(s.approval + delta.approval, 0, 100);
-      else if (typeof s.trust === 'number') s.trust = clamp(s.trust + delta.approval, 0, 100);
-    }
-    if (delta.budget && typeof s.budget === 'number') s.budget = Math.max(0, Math.round(s.budget + delta.budget));
-    if (delta.loyalty && Array.isArray(s.ministers)) {
-      s.ministers.forEach(m => {
-        if (typeof m.loyalty === 'number') m.loyalty = clamp(m.loyalty + delta.loyalty, 0, 100);
+    function syncMinisterModels(){
+      const current=stateNow();const list=Array.isArray(current.ministers)?current.ministers:[];
+      const sig=signatureFor(list,current);
+      if(sig!==lastSignature){lastSignature=sig;rebuildMinisters();}
+      list.slice(0,14).forEach((m,i)=>{
+        const model=ministerModels[i];if(!model||model.empty)return;
+        const mood=m.fearReaction?'fear':(Number(m.support)>=60?'support':Number(m.support)<35?'oppose':'neutral');
+        const selected=Number(current.selectedId)===i||selectedMinisterIndex===i;
+        model.ring.material.color.setHex(selected?0xffd54b:(FACTION[m.faction]||FACTION.economy).color);
+        model.ring.material.opacity=selected?.98:.5;
+        model.sweat.visible=!!(m.sweating||m.fearReaction);
+        model.body.rotation.z=m.fearReaction?Math.sin(performance.now()*.018+i)*.035:(mood==='oppose'?.018:0);
+        model.head.rotation.z=mood==='oppose'?.045:mood==='support'?-.025:0;
+        if(m.scandal)model.voteLed.material.color.setHex(0xd33b35);
+        else if(m.voteResult===true)model.voteLed.material.color.setHex(0x20b36b);
+        else if(m.voteResult===false)model.voteLed.material.color.setHex(0xd34b4b);
+        else model.voteLed.material.color.setHex(0x7c858e);
+        model.voteLed.material.emissive.setHex(m.voteResult===true?0x0c6b3f:m.voteResult===false?0x721b1b:0x111111);
       });
     }
-    if (delta.heat) addThreat(delta.heat);
-    if (typeof window.render === 'function') { try { window.render(); } catch (_) {} }
-    updateBadge();
-  }
 
-  function addThreat(delta) {
-    const s = ensureFields();
-    s.ncbV12ThreatHeat = clamp(s.ncbV12ThreatHeat + delta, 0, 100);
-    updateBadge();
-    return s.ncbV12ThreatHeat;
-  }
+    const observer = typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;
+    function resize(){const w=Math.max(320,wrapper.clientWidth||960),h=Math.max(280,wrapper.clientHeight||540);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+    observer?.observe(wrapper);window.addEventListener('resize',resize);resize();
 
-  function setThreat(n) {
-    const s = ensureFields();
-    s.ncbV12ThreatHeat = clamp(Number(n) || 0, 0, 100);
-    updateBadge();
-    return s.ncbV12ThreatHeat;
-  }
-
-  function getThreat() {
-    return ensureFields().ncbV12ThreatHeat;
-  }
-
-  function updateBadge() {
-    const s = ensureFields();
-    let badge = document.getElementById('ncb-v12-threat-badge');
-    if (!badge) {
-      const anchor = document.querySelector('#ncb-v12-nav, .ncb-v12-toolbar, .ncb-nav, nav, header') || document.body;
-      badge = document.createElement('span');
-      badge.id = 'ncb-v12-threat-badge';
-      anchor.appendChild(badge);
+    function setActive(isOn){if(active===isOn)return;active=isOn;if(isOn){stage.classList.add('ncb3d-active');gameCanvas.classList.add('ncb3d-hidden');}else{stage.classList.remove('ncb3d-active');gameCanvas.classList.remove('ncb3d-hidden');}}
+    function loop(){if(destroyed)return;frame=requestAnimationFrame(loop);const current=stateNow();const gameStarted=current.phase!=='start'&&current.phase!=='ended' ? true : current.phase==='ended';setActive(gameStarted);
+      if(!active)return;
+      if(cameraGoal){const k=.075;target.lerp(cameraGoal.target,k);yaw+=(cameraGoal.yaw-yaw)*k;pitch+=(cameraGoal.pitch-pitch)*k;distance+=(cameraGoal.distance-distance)*k;if(target.distanceTo(cameraGoal.target)<.015&&Math.abs(yaw-cameraGoal.yaw)<.005&&Math.abs(pitch-cameraGoal.pitch)<.005&&Math.abs(distance-cameraGoal.distance)<.03)cameraGoal=null;}
+      applyCamera();syncMinisterModels();
+      if(dust){const a=dust.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-.0025;if(y<.3)y=5.8;a.setY(i,y);}a.needsUpdate=true;}
+      renderer.render(scene,camera);
     }
-    const h = s.ncbV12ThreatHeat;
-    badge.className = h >= 85 ? 'lvl-crit' : h >= 60 ? 'lvl-high' : h >= 30 ? 'lvl-mid' : '';
-    badge.textContent = `Nguy cơ: ${h}/100`;
-
-    // Gắn nút ⚖️ PHIÊN TÒA cạnh nhãn Nguy cơ nếu NCBV11 có sẵn openCourtRoom
-    if (!document.getElementById('ncb-v12-court-btn') && window.NCBV11 && typeof window.NCBV11.openCourtRoom === 'function') {
-      const btn = document.createElement('button');
-      btn.id = 'ncb-v12-court-btn';
-      btn.type = 'button';
-      btn.textContent = '⚖️ PHIÊN TÒA';
-      btn.onclick = () => window.NCBV11.openCourtRoom();
-      badge.insertAdjacentElement('afterend', btn);
-    }
+    window.NCBCabinet3D={initialized:true,status:'loaded',version:'1.0',renderer,scene,camera,open:()=>setActive(true),close:()=>setActive(false),setView};
+    if(window.NCBV9Patch)window.NCBV9Patch.version='9.3.1';
+    if(window.NCBV9Patch)window.NCBV9Patch.version='9.3.1';
+    loop();
+    console.info('[NCB Cabinet 3D] Phòng Nội các 3D đã khởi tạo; bàn chữ U và 14 NPC đồng bộ với state.');
   }
 
-  function pickMinisterTarget(hotspotHint) {
-    const s = getState();
-    const list = Array.isArray(s.ministers) && s.ministers.length ? s.ministers : [
-      { id: 'finance', name: 'Bộ trưởng Tài chính', role: 'Tài chính' },
-      { id: 'interior', name: 'Bộ trưởng Nội vụ', role: 'Nội vụ' },
-      { id: 'economy', name: 'Bộ trưởng Kinh tế', role: 'Kinh tế' },
-      { id: 'justice', name: 'Bộ trưởng Tư pháp', role: 'Tư pháp' }
-    ];
-    if (hotspotHint) {
-      const m = list.find(x => (x.role || '').toLowerCase().includes(hotspotHint) || (x.name || '').toLowerCase().includes(hotspotHint));
-      if (m) return m;
-    }
-    const scandal = list.find(x => x.hasScandal || x.scandal);
-    if (scandal && Math.random() < 0.65) return scandal;
-    return list[Math.floor(Math.random() * list.length)];
-  }
-
-  function setNextWeekLocked(locked) {
-    document.querySelectorAll('#next-week, #btn-next-week, .btn-next-week, button[data-action="next-week"]').forEach(btn => {
-      btn.disabled = locked;
-      btn.style.opacity = locked ? '0.45' : '';
-    });
-  }
-
-  function closePopup() {
-    const old = document.getElementById('ncb-v12-event-overlay');
-    if (old) old.remove();
-    setNextWeekLocked(false);
-    if (window.NCBV12Audio) window.NCBV12Audio.stop();
-  }
-
-  function showPopup(eventKey, opts) {
-    opts = opts || {};
-    const s = ensureFields();
-    const def = EVENTS[eventKey];
-    if (!def) return;
-
-    closePopup();
-    setNextWeekLocked(true);
-
-    const isPM = opts.targetType !== 'minister';
-    const targetObj = isPM ? { name: 'Thủ tướng' } : (opts.minister || pickMinisterTarget(opts.hotspotHint));
-    const targetName = isPM ? 'Thủ tướng' : (targetObj.name || targetObj.role || 'Bộ trưởng');
-    const weeks = opts.weeks || (1 + Math.floor(Math.random() * 2));
-    const severityText = opts.severity || (isPM ? 'Nhập viện khẩn cấp' : 'Nguy kịch / xem xét từ chức');
-    const building = isPM ? 'Phủ Thủ tướng' : `Trụ sở ${targetObj.role || 'Bộ chủ quản'}`;
-    const milestone = opts.milestone || 30;
-
-    const title = def.title.replace('{milestone}', milestone);
-    const desc = def.descByMilestone
-      ? def.descByMilestone[milestone]
-      : def.desc.replace('{target}', targetName).replace('{building}', building);
-    const impact = def.impact.replace('{weeks}', weeks).replace('{severity}', severityText);
-
-    const overlay = document.createElement('div');
-    overlay.id = 'ncb-v12-event-overlay';
-
-    const card = document.createElement('div');
-    card.id = 'ncb-v12-event-card';
-    if (def.urgent) card.classList.add('urgent');
-
-    card.innerHTML = `
-      <div class="ncb-v12-img-wrap">
-        <img src="${IMG_BASE + def.img}" alt="${title}">
-      </div>
-      <div class="ncb-v12-caption-bar">
-        <h3 class="ncb-v12-title">${title}</h3>
-        <p class="ncb-v12-desc">${desc}</p>
-        <span class="ncb-v12-impact">${impact}</span>
-      </div>
-      <div class="ncb-v12-actions" id="ncb-v12-action-row"></div>
-    `;
-
-    const actionRow = card.querySelector('#ncb-v12-action-row');
-    if (eventKey === 'secret_warning') {
-      const btnOk = document.createElement('button');
-      btnOk.className = 'ncb-v12-btn primary';
-      btnOk.textContent = 'Đã nắm tình hình';
-      btnOk.onclick = closePopup;
-      actionRow.appendChild(btnOk);
-    } else {
-      if (def.heatDrop) addThreat(-def.heatDrop);
-      if (def.cooldownKey) s.ncbV12Cooldowns[def.cooldownKey] = def.cooldownWeeks;
-      if (eventKey === 'hq_fire') applyStatDelta({ approval: -8, budget: -120 });
-      else if (eventKey === 'riot_stones') applyStatDelta({ approval: -4 });
-      else if (eventKey === 'car_paint') applyStatDelta({ approval: -2, loyalty: -3 });
-
-      const btn1 = document.createElement('button');
-      btn1.className = 'ncb-v12-btn primary';
-      btn1.textContent = '1. Vào viện thăm & tăng an ninh';
-      btn1.onclick = () => {
-        applyStatDelta({ budget: -50, loyalty: 6, heat: -10 });
-        closePopup();
-      };
-
-      const btn2 = document.createElement('button');
-      btn2.className = 'ncb-v12-btn danger';
-      btn2.textContent = '2. Họp báo cứng rắn / truy quét';
-      btn2.onclick = () => {
-        applyStatDelta({ approval: 3, heat: 6 });
-        if (eventKey === 'press_attack' && window.NCBV11 && typeof window.NCBV11.triggerAttackInPress === 'function') {
-          try { window.NCBV11.triggerAttackInPress(); } catch (_) {}
-        }
-        closePopup();
-      };
-
-      const btn3 = document.createElement('button');
-      btn3.className = 'ncb-v12-btn';
-      btn3.textContent = '3. Tạm quyền / chấp nhận từ chức';
-      btn3.onclick = () => {
-        applyStatDelta({ approval: -3, heat: -6 });
-        closePopup();
-      };
-
-      actionRow.append(btn1, btn2, btn3);
-    }
-
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-
-    if (window.NCBV12Audio) {
-      if (eventKey === 'press_attack') window.NCBV12Audio.play('queen');
-      else if (eventKey === 'hq_fire') window.NCBV12Audio.play('cathedral');
-      else window.NCBV12Audio.play('storm');
-    }
-  }
-
-  function showSummonsPopup(latestCase) {
-    if (document.getElementById('ncb-v12-event-overlay')) return;
-    const ministerName =
-      (latestCase && (latestCase.ministerName || latestCase.name || latestCase.target)) ||
-      'Bộ trưởng liên quan';
-
-    const overlay = document.createElement('div');
-    overlay.id = 'ncb-v12-event-overlay';
-    overlay.innerHTML = `
-      <div id="ncb-v12-event-card" class="urgent">
-        <div class="ncb-v12-caption-bar">
-          <h3 class="ncb-v12-title">⚖️ TRÁT HẦU TÒA KHẨN CẤP</h3>
-          <p class="ncb-v12-desc">
-            Tòa án vừa gửi trát yêu cầu <b>Thủ tướng</b> trực tiếp có mặt để hỏi đáp liên quan đến vụ chạy án bất thành của <b>${ministerName}</b>.
-          </p>
-          <span class="ncb-v12-impact">Phiên tòa bắt buộc · Có thể ảnh hưởng trực tiếp tới uy tín Nội các</span>
-        </div>
-        <div class="ncb-v12-actions">
-          <button class="ncb-v12-btn danger" id="ncb-go-court-now">Vào phòng xử án ngay</button>
-          <button class="ncb-v12-btn" id="ncb-go-court-later">Đọc sau (giữ trát)</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(overlay);
-
-    document.getElementById('ncb-go-court-now').onclick = () => {
-      overlay.remove();
-      if (window.NCBV11 && typeof window.NCBV11.openCourtRoom === 'function') window.NCBV11.openCourtRoom();
-    };
-    document.getElementById('ncb-go-court-later').onclick = () => overlay.remove();
-  }
-
-  function rollWeeklyEvent(ctx) {
-    ctx = ctx || {};
-    const s = ensureFields();
-    if (s.ncbV12Cooldowns.minor > 0) s.ncbV12Cooldowns.minor--;
-    if (s.ncbV12Cooldowns.major > 0) s.ncbV12Cooldowns.major--;
-
-    const approval = getApproval();
-    if (approval < 40) addThreat(6 + Math.floor(Math.random() * 5));
-    else if (approval >= 60 && !ctx.highTension) addThreat(-8);
-    if (ctx.highTension) addThreat(8);
-
-    const h = s.ncbV12ThreatHeat;
-    const minorReady = s.ncbV12Cooldowns.minor === 0;
-    const majorReady = s.ncbV12Cooldowns.major === 0;
-    const chooseTarget = (mc) => (Math.random() < mc ? 'minister' : 'pm');
-    let triggeredKey = null, targetType = 'pm';
-
-    if (h >= 100 && majorReady) {
-      triggeredKey = Math.random() < 0.5 ? 'hq_fire' : 'press_attack';
-      targetType = chooseTarget(0.35);
-    } else if (h >= 85) {
-      if (majorReady && Math.random() < 0.25) { triggeredKey = 'hq_fire'; targetType = chooseTarget(0.35); }
-      else if (majorReady && Math.random() < 0.20) { triggeredKey = 'press_attack'; targetType = chooseTarget(0.35); }
-    } else if (h >= 60) {
-      if (majorReady && Math.random() < 0.20) { triggeredKey = 'press_attack'; targetType = chooseTarget(0.45); }
-      else if (minorReady && Math.random() < 0.35) { targetType = chooseTarget(0.45); triggeredKey = targetType === 'minister' ? 'car_paint' : 'riot_stones'; }
-    } else if (h >= 30 && minorReady && Math.random() < (0.25 + (ctx.inPressBriefing ? 0.10 : 0))) {
-      targetType = chooseTarget(0.60);
-      triggeredKey = targetType === 'minister' ? 'car_paint' : 'riot_stones';
-    }
-
-    if (triggeredKey) {
-      showPopup(triggeredKey, { targetType, hotspotHint: ctx.hotspotHint });
-      return triggeredKey;
-    }
-    for (const m of [85, 60, 30]) {
-      if (h >= m && !s.ncbV12WarnedMilestones[m]) {
-        s.ncbV12WarnedMilestones[m] = true;
-        showPopup('secret_warning', { milestone: m });
-        return `warning_${m}`;
-      }
-    }
-    return null;
-  }
-
-  // 4. Audio Manager V12 (1 nút duy nhất, tự bắt & tạm dừng mọi new Audio() cũ)
-  const oldAudios = new Set();
-  const origPlay = HTMLMediaElement.prototype.play;
-  let currentKey = null, currentAudio = null, fadeTimer = null, activeEventLock = false;
-  const savedOldState = new Map();
-
-  HTMLMediaElement.prototype.play = function () {
-    if (this.tagName === 'AUDIO' && !this.dataset.ncbV12) {
-      oldAudios.add(this);
-      if (activeEventLock || (currentAudio && !currentAudio.paused)) {
-        this.pause();
-        return Promise.resolve();
-      }
-    }
-    return origPlay.apply(this, arguments);
-  };
-
-  const TRACKS = {
-    queen:     { file: 'queen_of_the_night.mp3', vol: 0.72, loop: false },
-    waltz:     { file: 'waltz_no2.mp3',          vol: 0.38, loop: true  },
-    cathedral: { file: 'the_cathedral.mp3',      vol: 0.65, loop: true  },
-    storm:     { file: 'the_storm.mp3',          vol: 0.50, loop: true  }
-  };
-  const pool = {};
-  Object.entries(TRACKS).forEach(([k, cfg]) => {
-    const a = new Audio('audio/v12/' + cfg.file);
-    a.loop = cfg.loop; a.volume = 0; a.preload = 'metadata'; a.dataset.ncbV12 = '1';
-    pool[k] = a;
-  });
-
-  function suspendOld() {
-    document.querySelectorAll('audio').forEach(el => { if (!el.dataset.ncbV12) oldAudios.add(el); });
-    oldAudios.forEach(el => {
-      if (!savedOldState.has(el)) savedOldState.set(el, { volume: el.volume, wasPlaying: !el.paused && !el.ended });
-      if (!el.paused) { try { el.pause(); } catch (_) {} }
-    });
-  }
-  function restoreOld() {
-    savedOldState.forEach((info, el) => {
-      try {
-        el.volume = info.volume;
-        if (info.wasPlaying) origPlay.call(el).catch(() => {});
-      } catch (_) {}
-    });
-    savedOldState.clear();
-  }
-  function fadeVol(audio, target, ms, done) {
-    if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
-    const steps = 14, start = audio.volume, diff = target - start;
-    let i = 0;
-    fadeTimer = setInterval(() => {
-      i++;
-      audio.volume = Math.max(0, Math.min(1, start + (diff * i) / steps));
-      if (i >= steps) { clearInterval(fadeTimer); fadeTimer = null; if (done) done(); }
-    }, Math.max(20, Math.round(ms / steps)));
-  }
-
-  window.NCBV12Audio = {
-    play: (key) => {
-      const cfg = TRACKS[key], next = pool[key];
-      if (!cfg || !next) return;
-      activeEventLock = true;
-      suspendOld();
-      const startNext = () => {
-        currentKey = key; currentAudio = next;
-        next.currentTime = 0; next.volume = 0;
-        origPlay.call(next).then(() => fadeVol(next, cfg.vol, 450)).catch(() => {});
-        if (!cfg.loop) {
-          next.onended = () => { if (currentKey === key) { window.NCBV12Audio.stop(); } };
-        }
-      };
-      if (currentAudio && currentAudio !== next && !currentAudio.paused) {
-        const prev = currentAudio;
-        fadeVol(prev, 0, 300, () => { prev.pause(); startNext(); });
-      } else {
-        startNext();
-      }
-    },
-    stop: () => {
-      activeEventLock = false;
-      const prev = currentAudio;
-      currentKey = null; currentAudio = null;
-      if (prev && !prev.paused) fadeVol(prev, 0, 350, () => { prev.pause(); prev.currentTime = 0; restoreOld(); });
-      else restoreOld();
-    }
-  };
-
-  // 5. Tự theo dõi hàng đợi tòa án để bật popup TRÁT HẦU TÒA
-  let lastCourtCount = -1;
-  setInterval(() => {
-    try {
-      const s = (typeof window.state === 'object' && window.state)
-        || JSON.parse(localStorage.getItem('noi_cac_bong_dem_save_v1') || '{}');
-      const q = Array.isArray(s.ncbV11CourtQueue) ? s.ncbV11CourtQueue : [];
-      if (lastCourtCount === -1) { lastCourtCount = q.length; return; }
-      if (q.length > lastCourtCount) {
-        showSummonsPopup(q[q.length - 1]);
-        addThreat(25);
-      }
-      lastCourtCount = q.length;
-    } catch (_) {}
-  }, 1500);
-
-  // Xuất API
-  window.NCBV12 = {
-    __pureJsLoaded: true,
-    getThreat, setThreat, addThreat, rollWeeklyEvent, closePopup,
-    onHarshDecision: () => addThreat(12),
-    onConcessionSuccess: () => addThreat(-12),
-    onScandalExposed: () => addThreat(25),
-    testEvent: (key, targetType = 'minister', milestone = 60) => showPopup(key, { targetType, milestone }),
-    testSummons: (name = 'Bộ trưởng Tư pháp') => showSummonsPopup({ ministerName: name })
-  };
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', updateBadge);
-  else updateBadge();
-
-  console.log('[NCB V12.0] Pure JS Threat Heat, Audio Manager & Court Summons loaded.');
+  loadThree().then(init).catch(showLoadError);
 })();
